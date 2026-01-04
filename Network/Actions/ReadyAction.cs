@@ -7,31 +7,33 @@ namespace MetaMystia;
 public partial class ReadyAction : NetAction
 {
     public override ActionType Type => ActionType.READY;
-    public bool IsReady {get; set; }
-    public override void OnReceived()
+    public bool AllReady = false;
+    public override void OnReceivedDerived()
     {
-        LogActionReceived();
         if (MpManager.LocalScene != Common.UI.Scene.DayScene)
         {
             Log.LogWarning("READY action received outside DayScene, ignoring.");
             return;
         }
-        KyoukoManager.IsReady = true;
-        if (MystiaManager.IsReady)
+        if (AllReady)
         {
             PluginManager.Instance.RunOnMainThread(DaySceneManagerPatch.OnDayOver_Original);
+            return;
         }
-        // else: 00->01: Nope
-        Log.LogInfo("Kyouko is ready");
-        Notify.ShowOnMainThread($"对方已经准备好营业啦！");
+        Sender.IsReady = true;
+        MpManager.DayOver(SenderId);
+        Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHN(SenderId)} 已经准备好营业啦！");
     }
 
     public static void Send()
     {
-        NetPacket packet = new([new ReadyAction
-        {
-            IsReady = true
-        }]);
+        var packet = NetPacket.FromSingleAction(new ReadyAction());
+        SendToPeer(packet);
+    }
+
+    public static void Broadcast()
+    {
+        var packet = NetPacket.FromSingleAction(new ReadyAction{AllReady = true});
         SendToPeer(packet);
     }
 }

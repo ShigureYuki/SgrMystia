@@ -2,9 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Common.UI;
-using GameData.Core.Collections.DaySceneUtility.Collections;
-using HarmonyLib;
-using Iced.Intel;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 
@@ -172,10 +169,10 @@ public partial class PluginManager : MonoBehaviour
         switch (CurrentGameScene)
         {
             case Scene.DayScene:
-                KyoukoManager.OnFixedUpdate();
+                MpManager.PeerList.ForEach((peer) => peer.OnFixedUpdate());
                 break;
             case Scene.WorkScene:
-                KyoukoManager.OnFixedUpdate();
+                MpManager.PeerList.ForEach((peer) => peer.OnFixedUpdate());
                 break;
             default:
                 break;

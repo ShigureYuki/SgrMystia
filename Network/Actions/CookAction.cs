@@ -11,7 +11,7 @@ public partial class CookAction : NetAction
     public int GridIndex { get; set; }
     public int RecipeId {get; set; }
     public SellableFood Food { get; set; }
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
         Log.LogInfo($"Received COOK: CookerIndex={GridIndex}, FoodId={Food.FoodId}, Modifiers=[{string.Join(",", Food.ModifierIds)}]");
         if (MpManager.InStory)

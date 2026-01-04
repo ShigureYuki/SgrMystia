@@ -32,7 +32,7 @@ public partial class NightSceneManagerPatch
             execute: () =>
             {
                 var position = MystiaManager.Instance.GetPosition();
-                KyoukoManager.SpawnNightKyouko(position, true, true);
+                MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
                 NightGuestManager.ModifyWorkTimeLeft(SceneManager.NIGHT_WHOLE_TIME * 2);
             },
             timeoutSeconds: 120

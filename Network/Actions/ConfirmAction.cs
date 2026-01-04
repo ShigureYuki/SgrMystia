@@ -2,46 +2,38 @@ using MemoryPack;
 
 namespace MetaMystia;
 
+// Only allowed send from host
 [MemoryPackable]
-public partial class ConfirmAction : NetAction
+public partial class MapDecidedAction : NetAction
 {
-    public override ActionType Type => ActionType.CONFIRM;
-    public string MapLabel { get; set; } = "";
-    public int Level { get; set; } = 0;
-    public override void OnReceived()
+    public override ActionType Type => ActionType.MAP_DECIDED;
+    public MapVote Decided;
+    public override void OnReceivedDerived()
     {
-        // 接收 CONFIRM 包 
-        // -> 检查已有选择，不匹配则应强制修改
-        // -> 展示「确认」对话
-        // -> 对话回调中调用 _OnGuideMapInitialize_b__21_0 以结束
-        LogActionReceived();
-
-        PluginManager.Instance.RunOnMainThread(() =>
-        {
-            IzakayaSelectorPanelPatch.cachedSpots.TryGetValue(MapLabel, out var spot);
-            var targetLevel = (Common.UI.IzakayaLevel)Level;
-            KyoukoManager.IzakayaLevel = Level;
-            KyoukoManager.IzakayaMapLabel = MapLabel;
-
-            Dialog.ShowConfirmDialog(MapLabel, () =>
-            {
-                IzakayaSelectorPanelPatch.instanceRef.m_CurrentSelectedSpot = spot;
-                IzakayaSelectorPanelPatch.instanceRef.m_CurrentSelectedIzakayaLevel = targetLevel;
-                IzakayaSelectorPanelPatch._skipPatchIzakayaSelectionConfirmation = true;
-                SgrYuki.Utils.Panel.CloseActivePanelsBeforeSceneTransit();
-                IzakayaSelectorPanelPatch.instanceRef._OnGuideMapInitialize_b__21_0();
-                IzakayaSelectorPanelPatch._skipPatchIzakayaSelectionConfirmation = false;
-            });
-        });
+        ShowDialogAndEnterPrepSceneOnMainThread(Decided);
     }
 
-    public static void Send(string mapLabel, int level)
+    public static void Broadcast(MapVote vote)
     {
-        NetPacket packet = new([new ConfirmAction
+        NetPacket packet = new([new MapDecidedAction
         {
-            MapLabel = mapLabel,
-            Level = level
+            Decided = vote
         }]);
         SendToPeer(packet);
+    }
+
+    public static void ShowDialogAndEnterPrepSceneOnMainThread(MapVote Decided)
+    {
+        PluginManager.Instance.RunOnMainThread(() =>
+        {
+            Dialog.ShowConfirmDialog(Decided.Label, () =>
+            {
+                IzakayaSelectorPanelPatch.cachedSpots.TryGetValue(Decided.Label, out var spot);
+                IzakayaSelectorPanelPatch.instanceRef.m_CurrentSelectedSpot = spot;
+                IzakayaSelectorPanelPatch.instanceRef.m_CurrentSelectedIzakayaLevel = (Common.UI.IzakayaLevel)Decided.Level;
+                SgrYuki.Utils.Panel.CloseActivePanelsBeforeSceneTransit();
+                IzakayaSelectorPanelPatch._OnGuideMapInitialize_b__21_0_Original(IzakayaSelectorPanelPatch.instanceRef);
+            });
+        });
     }
 }

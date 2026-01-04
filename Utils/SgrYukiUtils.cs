@@ -466,6 +466,8 @@ public static partial class CommandScheduler
         });
     }
 
+    public static void EnqueueWithNoCondition(Action execute) => Enqueue(() => true, execute);
+    
     // ================================
     // Main-thread tick 
     // ================================

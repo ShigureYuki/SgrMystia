@@ -14,21 +14,19 @@ public partial class SyncAction : NetAction
     public bool IsSprinting{get; set;}
     public string MapLabel {get; set; }
 
-    public override void LogActionSend(bool onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
-    }
+    public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
+    public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
 
-    public override void OnReceived()
+
+    public override void OnReceivedDerived()
     {
-        LogActionReceived(BepInEx.Logging.LogLevel.Debug);
         if (MpManager.LocalScene != Common.UI.Scene.DayScene || MpManager.InStory)
         {
             Log.Info("skipping on received");
             return;
         }
         PluginManager.Instance.RunOnMainThread(() =>
-            KyoukoManager.SyncFromPeer(MapLabel, IsSprinting,
+            Sender.SyncFromPeer(MapLabel, IsSprinting,
                 new UnityEngine.Vector2(Vx, Vy), new UnityEngine.Vector2(Px, Py)));
     }
 

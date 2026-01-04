@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 
 namespace MetaMystia;
@@ -20,20 +21,26 @@ public partial class GameTimeManagerPatch
     [HarmonyPrefix]
     public static void OnPlayableDirectorPlayed_Prefix(Common.TimelineExtestion.GameTimeManager __instance, ref UnityEngine.Playables.PlayableDirector playableDirector)
     {
-        var prevCollisionSetting = KyoukoManager.GetIgnoreCollision();
+        var prevCollisionSettings = MpManager.PeerList.Select(peer => peer.GetIgnoreCollision()).ToList();
         var onStopped = (UnityEngine.Playables.PlayableDirector _) =>
         {
             SgrYuki.Utils.CommandScheduler.Enqueue(
                 executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-                executeInfo: $"set ignore collision to {prevCollisionSetting}",
-                execute: () => KyoukoManager.IgnoreCollisionWithSelf(prevCollisionSetting)
+                executeInfo: $"set ignore collision to {prevCollisionSettings.ToString()}",
+                execute: () =>
+                {
+                    for (int i = 0; i < prevCollisionSettings.Count; i++)
+                    {
+                        MpManager.PeerList[i].IgnoreCollisionWithSelf(prevCollisionSettings[i]);
+                    }
+                }
             );
         };
         playableDirector.add_stopped(onStopped);
         SgrYuki.Utils.CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
             executeInfo: $"set ignore collision to true",
-            execute: () => KyoukoManager.IgnoreCollisionWithSelf(true)
+            execute: () => MpManager.PeerList.ForEach((peer) => peer.IgnoreCollisionWithSelf(true)) 
         );
     }
 }

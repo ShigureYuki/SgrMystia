@@ -10,9 +10,9 @@ public partial class GuestInviteAction : NetAction
 {
     public override ActionType Type => ActionType.GUEST_INVITE;
     public List<int> InvitedGuestIDs;
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
-        LogActionReceived();
+        
         PluginManager.Instance.RunOnMainThread(() =>
         {
             foreach (var item in InvitedGuestIDs.Where(item => DLCManager.SpecialGuestAvailable(item)))

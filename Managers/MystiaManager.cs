@@ -6,6 +6,7 @@ namespace MetaMystia;
 [AutoLog]
 public partial class MystiaManager
 {
+    public const string Mystia_ID = "Mystia";
     private static MystiaManager _instance;
     private static readonly object _lock = new object();
     
@@ -14,9 +15,10 @@ public partial class MystiaManager
     public static bool IsSprinting { get; set; } = false;
     public static Vector2 InputDirection { get; set; } = Vector2.zero;
 
-    public static bool IsReady = false;
-
     public static bool CharacterSpawnedAndInitialized => Common.SceneDirector.instance.characterCollection.ContainsKey("Self");
+
+    public static MapVote MyVote;
+    public static bool IsDayOver = false;
 
     public static MystiaManager Instance
     {
@@ -45,7 +47,8 @@ public partial class MystiaManager
         MapLabel = "";
         IsSprinting = false;
         InputDirection = Vector2.zero;
-        IsReady = false;
+        MyVote = null;
+        IsDayOver = false;
     }
 
     public DayScene.Input.DayScenePlayerInputGenerator GetInputGenerator(bool forceRefresh = false)

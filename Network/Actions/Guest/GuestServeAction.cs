@@ -30,9 +30,9 @@ public partial class GuestServeAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
-        LogActionReceived();
+        
         if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             return;

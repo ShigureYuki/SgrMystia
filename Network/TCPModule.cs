@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -40,6 +41,15 @@ public partial class NetPacket
     public NetPacket(NetAction[] Actions)
     {
         this.Actions = Actions;
+    }
+
+    public static NetPacket FromSingleAction(NetAction action) => new([action]);
+    public void ChangeSender(long sender)
+    {
+        foreach(var action in Actions)
+        {
+            action.ChangeSender(sender);
+        }
     }
 }
 
@@ -95,60 +105,127 @@ public class PacketBuffer
 [AutoLog]
 public sealed partial class TcpServer : IDisposable
 {
+    // =========================
+    // ClientSession
+    // =========================
+
+    public sealed class ClientSession
+    {
+        public long ClientId { get; }
+        public Guid ReconnectToken { get; }
+
+        public TcpClient TcpClient { get; private set; }
+        public bool IsConnected { get; private set; }
+        public DateTime LastDisconnectedTime { get; private set; }
+
+        public readonly object SendLock = new();
+
+        public ClientSession(long clientId, TcpClient tcpClient)
+        {
+            ClientId = clientId;
+            TcpClient = tcpClient;
+            ReconnectToken = Guid.NewGuid();
+            IsConnected = true;
+        }
+
+        public void AttachTcpClient(TcpClient tcpClient)
+        {
+            try { TcpClient?.Close(); } catch { }
+            TcpClient = tcpClient;
+            IsConnected = true;
+        }
+
+        public void MarkDisconnected()
+        {
+            IsConnected = false;
+            LastDisconnectedTime = DateTime.UtcNow;
+        }
+
+        public IPEndPoint RemoteEndPoint =>
+            TcpClient?.Client?.RemoteEndPoint as IPEndPoint;
+    }
+
+    // =========================
+    // Fields
+    // =========================
 
     private readonly TcpListener listener;
-    private TcpClient currentClient;
-
+    private readonly Dictionary<long, ClientSession> clients = new();
     private readonly object lockObj = new();
 
     private volatile bool running;
     private Thread heartbeatThread;
 
-    private const int HeartbeatLoopInterval = 3000;
+    private long nextClientId = 1;
+
+    private const int MaxClients = 3;
     private const int BufferLen = 4096;
-    public string GetRealConnectedIp => ((IPEndPoint)currentClient.Client.RemoteEndPoint).Address.ToString();
+    private const int HeartbeatIntervalMs = 3000;
+    private const int ReconnectTimeoutSeconds = 30;
+    private const int HelloAckTimeoutSeconds = 10;
+
+    // =========================
+    // Ctor / Lifecycle
+    // =========================
 
     public TcpServer(int port)
     {
         listener = new TcpListener(IPAddress.Any, port);
     }
 
-    // =========================
-    // 生命周期
-    // =========================
-
     public void Start()
     {
         lock (lockObj)
         {
-            if (running) return;
+            if (running)
+                return;
+
             running = true;
         }
 
         listener.Start();
         Log.LogMessage("[S] Server started.");
-
         BeginAccept();
+        EnsureHeartbeatStarted();
     }
 
     public void Stop()
     {
         lock (lockObj)
         {
-            if (!running) return;
+            if (!running)
+                return;
+
             running = false;
         }
 
         try { listener.Stop(); } catch { }
 
-        CloseClientInternal();
+        CloseAllClients();
 
+        heartbeatThread = null;
         Log.LogMessage("[S] Server stopped.");
     }
 
-    public void Dispose()
+    public void Dispose() => Stop();
+
+    // =========================
+    // Status
+    // =========================
+
+    public bool HasAliveClient
     {
-        Stop();
+        get
+        {
+            lock (lockObj)
+            {
+                if (!running)
+                    return false;
+
+                return clients.Values.Any(s =>
+                    s.IsConnected && IsTcpClientAlive_NoLock(s.TcpClient));
+            }
+        }
     }
 
     // =========================
@@ -161,69 +238,180 @@ public sealed partial class TcpServer : IDisposable
         {
             listener.BeginAcceptTcpClient(AcceptCallback, null);
         }
-        catch (ObjectDisposedException)
-        {
-            // 正常 Stop
-        }
+        catch { }
     }
 
     private void AcceptCallback(IAsyncResult ar)
     {
-        TcpClient client;
+        TcpClient tcpClient;
 
         try
         {
-            client = listener.EndAcceptTcpClient(ar);
+            tcpClient = listener.EndAcceptTcpClient(ar);
         }
-        catch (ObjectDisposedException)
+        catch
         {
             return;
         }
-        catch (Exception ex)
-        {
-            Log.LogWarning($"[S] Accept failed: {ex.Message}");
-            return;
-        }
 
-        bool accepted = false;
-
-        lock (lockObj)
+        ThreadPool.QueueUserWorkItem(_ =>
         {
-            if (!running)
+            Log.Info($"Accept connection from {tcpClient?.Client?.RemoteEndPoint as IPEndPoint}");
+            if (!HandleHelloHandshake(tcpClient))
             {
-                client.Close();
-                return;
+                Log.Info($"HandleHelloHandshake fail from {tcpClient?.Client?.RemoteEndPoint as IPEndPoint}");
+
+                try { tcpClient.Close(); } catch { }
             }
-
-            if (currentClient == null)
-            {
-                currentClient = client;
-                accepted = true;
-            }
-        }
-
-        if (!accepted)
-        {
-            Log.LogMessage("[S] Rejecting connection: already have a client.");
-            client.Close();
-            BeginAccept();
-            return;
-        }
-
-        Log.LogMessage("[S] Client connected.");
-        MpManager.OnConnected(GetRealConnectedIp);
-
-        StartHeartbeat();
-        StartReceiveLoop(client);
+        });
 
         BeginAccept();
     }
 
     // =========================
-    // 接收循环
+    // Hello Handshake (支持拆包)
     // =========================
 
-    private void StartReceiveLoop(TcpClient client)
+    private bool HandleHelloHandshake(TcpClient tcpClient)
+    {
+        var stream = tcpClient.GetStream();
+        var buffer = new PacketBuffer();
+        var recv = new byte[BufferLen];
+        var start = DateTime.UtcNow;
+
+        try
+        {
+            while ((DateTime.UtcNow - start).TotalSeconds < HelloAckTimeoutSeconds)
+            {
+                if (!stream.DataAvailable)
+                {
+                    Thread.Sleep(10);
+                    continue;
+                }
+                int read = stream.Read(recv, 0, recv.Length);
+                if (read <= 0)
+                    return false;
+
+                buffer.Write(recv, 0, read);
+                foreach (var packet in buffer.ExtractPackets())
+                {
+                    foreach (var action in packet.Actions)
+                    {
+                        if (action is HelloAction hello)
+                        {
+                            return HandleHelloAction(tcpClient, hello);
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private bool HandleHelloAction(TcpClient tcpClient, HelloAction hello)
+    {
+        hello.OnReceived();
+
+        return hello.IsReconnect
+            ? HandleReconnectHello(tcpClient, hello)
+            : HandleNewHello(tcpClient, hello);
+    }
+
+    private bool HandleNewHello(TcpClient tcpClient, HelloAction hello)
+    {
+        ClientSession session;
+
+        lock (lockObj)
+        {
+            if (!running || clients.Count >= MaxClients)
+            {
+                SendHelloAck(tcpClient, false, 0, Guid.Empty, "Server full");
+                return false;
+            }
+
+            session = new ClientSession(nextClientId++, tcpClient);
+            clients.Add(session.ClientId, session);
+        }
+
+        if (!hello.SessionEstablished(out var peer))
+            return false;
+
+        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null);
+        peer.IPAddress = session.RemoteEndPoint.Address.ToString();
+
+        MpManager.OnConnected(session.ClientId, peer);
+        StartReceiveLoop(session);
+        Log.LogMessage($"[S] Client connected. Id={session.ClientId}");
+        return true;
+    }
+
+    private bool HandleReconnectHello(TcpClient tcpClient, HelloAction hello)
+    {
+        ClientSession session;
+
+        lock (lockObj)
+        {
+            if (!clients.TryGetValue(hello.ClientId, out session))
+            {
+                SendHelloAck(tcpClient, false, 0, Guid.Empty, "Invalid ClientId");
+                return false;
+            }
+
+            if (session.IsConnected)
+            {
+                SendHelloAck(tcpClient, false, 0, Guid.Empty, "Already connected");
+                return false;
+            }
+
+            if (session.ReconnectToken != hello.ReconnectToken)
+            {
+                SendHelloAck(tcpClient, false, 0, Guid.Empty, "Invalid token");
+                return false;
+            }
+
+            if ((DateTime.UtcNow - session.LastDisconnectedTime).TotalSeconds >
+                ReconnectTimeoutSeconds)
+            {
+                SendHelloAck(tcpClient, false, 0, Guid.Empty, "Reconnect expired");
+                return false;
+            }
+
+            session.AttachTcpClient(tcpClient);
+        }
+
+        if (!hello.SessionEstablished(out var peer))
+            return false;
+
+        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null);
+        peer.IPAddress = session.RemoteEndPoint.Address.ToString();
+
+        MpManager.OnReconnected(session.ClientId, peer);
+        StartReceiveLoop(session);
+        Log.LogMessage($"[S] Client reconnected. Id={session.ClientId}");
+        return true;
+    }
+
+    private void SendHelloAck(
+        TcpClient client, bool success, long clientId, Guid token, string reason)
+    {
+        var ack = new HelloAckAction
+        {
+            Success = success,
+            ClientId = clientId,
+            ReconnectToken = token,
+            RejectReason = reason
+        };
+        ack.LogActionSend(false, "");
+        var data = NetPacket.FromSingleAction(ack).ToBytesWithLength();
+        client.GetStream().Write(data, 0, data.Length);
+    }
+
+    // =========================
+    // Receive Loop
+    // =========================
+
+    private void StartReceiveLoop(ClientSession session)
     {
         ThreadPool.QueueUserWorkItem(_ =>
         {
@@ -232,10 +420,9 @@ public sealed partial class TcpServer : IDisposable
 
             try
             {
-                while (IsClientAlive(client))
+                while (IsClientAlive(session))
                 {
-                    var stream = client.GetStream();
-                    int read = stream.Read(recv, 0, recv.Length);
+                    int read = session.TcpClient.GetStream().Read(recv, 0, recv.Length);
                     if (read == 0)
                         break;
 
@@ -245,7 +432,7 @@ public sealed partial class TcpServer : IDisposable
                     {
                         foreach (var action in packet.Actions)
                         {
-                            MpManager.OnAction(action);
+                            MpManager.OnAction(session.ClientId, action);
                         }
                     }
                 }
@@ -257,156 +444,208 @@ public sealed partial class TcpServer : IDisposable
             }
             finally
             {
-                HandleClientDisconnected(client);
+                HandleClientDisconnected(session);
             }
         });
     }
 
     // =========================
-    // 心跳
+    // Heartbeat
     // =========================
 
-    private void StartHeartbeat()
+    private void EnsureHeartbeatStarted()
     {
-        heartbeatThread = new Thread(() =>
+        lock (lockObj)
         {
-            while (true)
+            if (heartbeatThread != null)
+                return;
+
+            heartbeatThread = new Thread(() =>
             {
-                TcpClient client;
-
-                lock (lockObj)
+                while (running)
                 {
-                    if (!running)
-                        break;
+                    List<ClientSession> snapshot;
+                    var now = DateTime.UtcNow;
 
-                    client = currentClient;
+                    lock (lockObj)
+                    {
+                        snapshot = clients.Values.ToList();
+                    }
+
+                    foreach (var s in snapshot)
+                    {
+                        if (!s.IsConnected)
+                        {
+                            if ((now - s.LastDisconnectedTime).TotalSeconds >
+                                ReconnectTimeoutSeconds)
+                            {
+                                RemoveExpiredSession(s.ClientId);
+                            }
+                            continue;
+                        }
+
+                        try { MpManager.SendPing(s.ClientId); } catch { }
+                    }
+
+                    Thread.Sleep(HeartbeatIntervalMs);
                 }
+            })
+            { IsBackground = true };
 
-                if (client == null)
-                    break;
-
-                try
-                {
-                    MpManager.SendPing();
-                }
-                catch
-                {
-                    // SendPing 内部失败会由接收线程清理
-                }
-
-                Thread.Sleep(HeartbeatLoopInterval);
-            }
-
-            Log.LogMessage("[S] Heartbeat thread terminated.");
-        })
-        {
-            IsBackground = true
-        };
-
-        heartbeatThread.Start();
+            heartbeatThread.Start();
+        }
     }
 
     // =========================
-    // 发送
+    // Send API
     // =========================
 
-    public void Send(NetPacket packet)
+    public bool Send(long clientId, NetPacket packet)
     {
-        TcpClient client;
+        ClientSession session;
 
         lock (lockObj)
         {
-            if (!running || currentClient == null)
+            if (!running || !clients.TryGetValue(clientId, out session))
+               
             {
                 Log.LogWarning($"[S] Send failed: not running or currentClient is null");
-                return;
+                return false;
             }
 
-            client = currentClient;
+            if (!session.IsConnected)
+                return false;
         }
 
         try
         {
-            var stream = client.GetStream();
-            byte[] data = packet.ToBytesWithLength();
-            stream.Write(data, 0, data.Length);
-        }
-        catch (Exception ex)
-        {
-            Log.LogWarning($"[S] Send failed: {ex.Message}, {ex.StackTrace}");
-            CloseClientInternal();
-        }
-    }
-
-    // =========================
-    // 断开处理（唯一出口）
-    // =========================
-
-    public void DisconnectClient() => CloseClientInternal();
-
-    private void HandleClientDisconnected(TcpClient client)
-    {
-        bool shouldNotify = false;
-
-        lock (lockObj)
-        {
-            if (currentClient == client)
+            lock (session.SendLock)
             {
-                currentClient = null;
-                shouldNotify = true;
+                var data = packet.ToBytesWithLength();
+                session.TcpClient.GetStream().Write(data, 0, data.Length);
             }
+            return true;
         }
-
-        try { client.Close(); } catch { }
-
-        if (shouldNotify)
+        catch
         {
-            Log.LogMessage("[S] Client disconnected.");
-            MpManager.OnDisconnected();
+            HandleClientDisconnected(session);
+            return false;
         }
     }
 
-    private void CloseClientInternal()
+    public void SendWhere(Func<ClientSession, bool> predicate, NetPacket packet)
     {
-        TcpClient client = null;
+        List<ClientSession> targets;
 
         lock (lockObj)
         {
-            client = currentClient;
-            currentClient = null;
+            targets = clients.Values
+                .Where(predicate)
+                .Where(s => s.IsConnected)
+                .ToList();
         }
 
-        if (client != null)
+        foreach (var session in targets)
         {
-            try { client.Close(); } catch { }
-            Log.LogMessage("[S] Client disconnected.");
-            MpManager.OnDisconnected();
+            var action = packet.GetFirstAction();
+            Log.Info($"[S] Dispatching {action.Type} from {MpManager.GetIdentifier(action.SenderId)} to {MpManager.GetIdentifier(session.ClientId)}");
+            Send(session.ClientId, packet);
+        }
+    }
+
+    public void Broadcast(NetPacket packet)
+    {
+        List<long> targets;
+
+        lock (lockObj)
+        {
+            targets = clients.Values
+                .Where(s => s.IsConnected)
+                .Select(s => s.ClientId)
+                .ToList();
+        }
+
+        foreach (var id in targets)
+        {
+            Send(id, packet);
         }
     }
 
     // =========================
-    // 工具
+    // Disconnect / Cleanup
     // =========================
 
-    private bool IsClientAlive(TcpClient client)
+    public void CloseSession(long clientId, string reason = null)
+    {
+        ClientSession session;
+
+        lock (lockObj)
+        {
+            if (!clients.Remove(clientId, out session))
+                return;
+        }
+
+        try { session.TcpClient.Close(); } catch { }
+        MpManager.OnDisconnected(clientId);
+        Log.LogMessage($"[S] Session closed. Id={clientId}, Reason={reason}");
+    }
+
+    private void HandleClientDisconnected(ClientSession session)
     {
         lock (lockObj)
         {
-            return running && currentClient == client;
+            if (!clients.TryGetValue(session.ClientId, out var s))
+                return;
+
+            if (!s.IsConnected)
+                return;
+
+            s.MarkDisconnected();
+        }
+
+        try { session.TcpClient.Close(); } catch { }
+        MpManager.OnDisconnected(session.ClientId);
+        Log.LogMessage($"[S] Client disconnected. Id={session.ClientId}");
+    }
+
+    private void RemoveExpiredSession(long clientId)
+    {
+        lock (lockObj)
+        {
+            clients.Remove(clientId);
+        }
+
+        Log.LogMessage($"[S] Client expired. Id={clientId}");
+    }
+
+    private void CloseAllClients()
+    {
+        List<ClientSession> snapshot;
+
+        lock (lockObj)
+        {
+            snapshot = clients.Values.ToList();
+            clients.Clear();
+        }
+
+        foreach (var s in snapshot)
+        {
+            try { s.TcpClient.Close(); } catch { }
+            MpManager.OnDisconnected(s.ClientId);
         }
     }
 
-    public bool HasAliveClient
-    {
-        get
-        {
-            lock (lockObj)
-            {
-                if (!running || currentClient == null)
-                    return false;
+    // =========================
+    // Utils
+    // =========================
 
-                return IsTcpClientAlive_NoLock(currentClient);
-            }
+    private bool IsClientAlive(ClientSession session)
+    {
+        lock (lockObj)
+        {
+            return running &&
+                   session.IsConnected &&
+                   IsTcpClientAlive_NoLock(session.TcpClient);
         }
     }
 
@@ -433,6 +672,7 @@ public sealed partial class TcpServer : IDisposable
     }
 }
 
+
 // ===================== TCP Client with Heartbeat & Auto-Reconnect =====================
 [AutoLog]
 public sealed partial class TcpClientWrapper : IDisposable
@@ -453,14 +693,17 @@ public sealed partial class TcpClientWrapper : IDisposable
     private int closed = 0;
     private int connected = 0;
 
+    private long clientId;
+    private Guid reconnectToken;
+    private volatile bool helloCompleted;
+
     private const int BufferLen = 4096;
     private const int ConnectTimeoutMs = 10000;
     private const int HeartbeatIntervalMs = 3000;
     private const int ReconnectDelayMs = 3000;
 
-    public bool IsConnected => Volatile.Read(ref connected) == 1;
-
-    public string GetRealConnectedIp => ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
+    public bool IsConnected => Volatile.Read(ref connected) == 1 && helloCompleted;
+    public long ClientId => clientId;
 
     public TcpClientWrapper(string host, int port)
     {
@@ -469,7 +712,7 @@ public sealed partial class TcpClientWrapper : IDisposable
     }
 
     // =========================
-    // 生命周期入口
+    // 生命周期
     // =========================
 
     public async Task StartAsync(CancellationToken token = default)
@@ -508,21 +751,51 @@ public sealed partial class TcpClientWrapper : IDisposable
             client = tcp;
             stream = client.GetStream();
             buffer = new PacketBuffer();
+            helloCompleted = false;
 
             cts = new CancellationTokenSource();
             var loopToken = cts.Token;
 
             receiveTask = Task.Run(() => ReceiveLoopAsync(loopToken), loopToken);
-            heartbeatTask = Task.Run(() => HeartbeatLoopAsync(loopToken), loopToken);
+
+            Log.LogMessage("[C] TCP connected, waiting for HelloAck...");
+
+            // ⚠️ TCP 连上后，第一件事：Hello
+            await SendHelloAsync();
 
             Volatile.Write(ref connected, 1);
-            Log.LogMessage("[C] Connected.");
         }
         catch
         {
             tcp.Dispose();
             throw;
         }
+    }
+
+    private async Task SendHelloAsync()
+    {
+        var hello = new HelloAction
+        {
+            IsReconnect = clientId != 0,
+            ClientId = clientId,
+            ReconnectToken = reconnectToken
+        };
+        hello.LogActionSend(false, "");
+        byte[] data = NetPacket.FromSingleAction(hello).ToBytesWithLength();
+        stream.Write(data, 0, data.Length);
+
+        // 等待 HelloAck（由 ReceiveLoop 设置 helloCompleted）
+        var start = Environment.TickCount;
+        while (!helloCompleted)
+        {
+            if (Environment.TickCount - start > ConnectTimeoutMs)
+                throw new TimeoutException("HelloAck timeout");
+
+            await Task.Delay(50);
+        }
+
+        // 心跳必须在 Hello 完成后启动
+        heartbeatTask = Task.Run(() => HeartbeatLoopAsync(cts.Token), cts.Token);
     }
 
     private async Task ScheduleReconnectAsync()
@@ -537,9 +810,10 @@ public sealed partial class TcpClientWrapper : IDisposable
 
         MpManager.OnDisconnected();
         Log.LogWarning("[C] Disconnected. Reconnecting...");
+
         try
         {
-            await Task.Delay(ReconnectDelayMs, cts.Token);
+            await Task.Delay(ReconnectDelayMs, CancellationToken.None);
             await ConnectInternalAsync(CancellationToken.None);
         }
         catch (Exception ex)
@@ -566,11 +840,29 @@ public sealed partial class TcpClientWrapper : IDisposable
 
                 buffer.Write(recv, 0, read);
 
-                var packets = buffer.ExtractPackets();
-                foreach (var packet in packets)
+                foreach (var packet in buffer.ExtractPackets())
                 {
                     foreach (var action in packet.Actions)
                     {
+                        // HelloAck 特殊处理
+                        if (!helloCompleted && action is HelloAckAction ack)
+                        {
+                            ack.OnReceived();
+                            if (ack.Success && ack.SessionEstablished(out var peer))
+                            {
+                                clientId = ack.ClientId;
+                                reconnectToken = ack.ReconnectToken;
+                                helloCompleted = true;
+                                peer.IPAddress = client.Client?.RemoteEndPoint.ToString();
+                                MpManager.OnConnected(MpManager.SERVER_ID, peer);
+                                continue;
+                            }
+                            throw new Exception($"Hello rejected: {ack.RejectReason}");
+                        }
+
+                        if (!helloCompleted)
+                            continue;
+
                         MpManager.OnAction(action);
                     }
                 }
@@ -578,11 +870,10 @@ public sealed partial class TcpClientWrapper : IDisposable
         }
         catch (OperationCanceledException)
         {
-            // 正常退出
         }
         catch (Exception ex)
         {
-            Log.LogWarning($"[C] ReceiveLoop error: {ex.Message}");
+            Log.LogWarning($"[C] ReceiveLoop error: {ex.Message}, {ex.StackTrace}");
             await ScheduleReconnectAsync();
         }
         finally
@@ -592,7 +883,7 @@ public sealed partial class TcpClientWrapper : IDisposable
     }
 
     // =========================
-    // 心跳循环
+    // 心跳
     // =========================
 
     private async Task HeartbeatLoopAsync(CancellationToken token)
@@ -601,26 +892,13 @@ public sealed partial class TcpClientWrapper : IDisposable
         {
             while (!token.IsCancellationRequested)
             {
-                try
-                {
-                    MpManager.SendPing();
-                }
-                catch (Exception ex)
-                {
-                    Log.LogWarning($"[C] Heartbeat failed: {ex.Message}");
-                    await ScheduleReconnectAsync();
-                    return;
-                }
-
+                MpManager.SendPing(MpManager.SERVER_ID);
                 await Task.Delay(HeartbeatIntervalMs, token);
             }
         }
-        catch (OperationCanceledException)
+        catch
         {
-        }
-        finally
-        {
-            Log.LogWarning("[C] HeartbeatLoop terminated.");
+            await ScheduleReconnectAsync();
         }
     }
 
@@ -665,9 +943,9 @@ public sealed partial class TcpClientWrapper : IDisposable
     private void CloseInternal(bool resetClosedFlag)
     {
         Volatile.Write(ref connected, 0);
+        helloCompleted = false;
 
         try { cts?.Cancel(); } catch { }
-
         try { stream?.Dispose(); } catch { }
         try { client?.Dispose(); } catch { }
 

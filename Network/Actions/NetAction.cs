@@ -7,12 +7,15 @@ public enum ActionType : ushort
     PING,
     PONG,
     HELLO,
+    HELLO_ACK,
+    CLIENT_JOIN,
+    CLIENT_LEFT,
     SCENE_TRANSIT,
     SYNC,
     READY,
     MESSAGE,
-    SELECT,
-    CONFIRM,
+    MAP_VOTE,
+    MAP_DECIDED,
     PREP,
     NIGHTSYNC,
     COOK,
@@ -35,12 +38,15 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.PING, typeof(PingAction))]
 [MemoryPackUnion((ushort)ActionType.PONG, typeof(PongAction))]
 [MemoryPackUnion((ushort)ActionType.HELLO, typeof(HelloAction))]
+[MemoryPackUnion((ushort)ActionType.CLIENT_JOIN, typeof(ClientJoinAction))]
+[MemoryPackUnion((ushort)ActionType.CLIENT_LEFT, typeof(ClientLeftAction))]
+[MemoryPackUnion((ushort)ActionType.HELLO_ACK, typeof(HelloAckAction))]
 [MemoryPackUnion((ushort)ActionType.SCENE_TRANSIT, typeof(SceneTransitAction))]
 [MemoryPackUnion((ushort)ActionType.SYNC, typeof(SyncAction))]
 [MemoryPackUnion((ushort)ActionType.READY, typeof(ReadyAction))]
 [MemoryPackUnion((ushort)ActionType.MESSAGE, typeof(MessageAction))]
-[MemoryPackUnion((ushort)ActionType.SELECT, typeof(SelectAction))]
-[MemoryPackUnion((ushort)ActionType.CONFIRM, typeof(ConfirmAction))]
+[MemoryPackUnion((ushort)ActionType.MAP_VOTE, typeof(MapVoteAction))]
+[MemoryPackUnion((ushort)ActionType.MAP_DECIDED, typeof(MapDecidedAction))]
 [MemoryPackUnion((ushort)ActionType.PREP, typeof(PrepAction))]
 [MemoryPackUnion((ushort)ActionType.NIGHTSYNC, typeof(NightSyncAction))]
 [MemoryPackUnion((ushort)ActionType.COOK, typeof(CookAction))]
@@ -63,10 +69,24 @@ public abstract partial class NetAction
 {
     public abstract ActionType Type { get; }
     public long TimestampMs { get; protected set; }
+    public long SenderId { get; protected set; }
 
-    protected NetAction() => TimestampMs = MpManager.TimestampNow;
+    protected NetAction() {
+        TimestampMs = MpManager.TimestampNow;
+        SenderId = MpManager.ClientId;
+    }
+
+    [MemoryPackIgnore]
+    protected PeerManager Sender => MpManager.Peers[SenderId];
     
-    public abstract void OnReceived();
+    public abstract void OnReceivedDerived();
+    public void OnReceived()
+    {
+        LogActionReceived();
+        OnReceivedDerived();
+    }
+
+
     public override string ToString()
     {
         return System.Text.Json.JsonSerializer.Serialize((object)this,
@@ -124,6 +144,8 @@ public abstract partial class NetAction
     }
 
     protected static void SendToPeer(NetPacket packet) => MpManager.SendToPeer(packet);
+
+    public void ChangeSender(long newSender) => SenderId = newSender;
 
     public static void RegisterAllFormatter()
     {

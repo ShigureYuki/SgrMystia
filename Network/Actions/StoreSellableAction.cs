@@ -1,4 +1,3 @@
-using AsmResolver.DotNet;
 using GameData.Core.Collections;
 using MemoryPack;
 
@@ -21,9 +20,10 @@ public partial class StoreSellableAction : NetAction
     public int BeverageId { get; set; }
     public StoreType FoodType { get; set; }
     
-    public override void OnReceived()
+    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
+
+    public override void OnReceivedDerived()
     {
-        LogActionReceived(true);
         Sellable sellable;
         switch (FoodType)
         {

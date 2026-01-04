@@ -3,8 +3,6 @@ using System.IO;
 using System.Text.Json;
 using BepInEx;
 using Common.DialogUtility;
-using GameData.Profile;
-
 using MetaMystia.ResourceEx.Models;
 
 namespace MetaMystia;

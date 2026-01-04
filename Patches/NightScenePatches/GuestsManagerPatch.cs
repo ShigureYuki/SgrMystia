@@ -102,7 +102,7 @@ public partial class GuestsManagerPatch
                         return true;
                     }
                     var arr = guestGroups.ToArray();
-                    if (arr.All((guest) => DLCManager.PeerNormalGuestAvailable(guest.id)))
+                    if (arr.All((guest) => MpManager.PeerList.All((peer) => peer.PeerNormalGuestAvailable(guest.id))))
                     {
                         _ = SpawnNormalGuestGroup_WithArg_Original(
                                     GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true);
@@ -182,7 +182,7 @@ public partial class GuestsManagerPatch
     [HarmonyPatch(nameof(GuestsManager.SpawnSpecialGuestGroup))]
     [HarmonyPrefix]    
     public static bool SpawnSpecialGuestGroup_Prefix(GuestsManager __instance, ref SpecialGuestsController __result,
-        ref int id, 
+        int id, 
         SpecialGuestsController.GuestSpawnType guestSpawnType,
         ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, 
         Il2CppSystem.Action<GuestGroupController> onGuestLeave, 
@@ -209,7 +209,7 @@ public partial class GuestsManagerPatch
             return false;
         }
 
-        if (!DLCManager.PeerSpecialGuestAvailable(id))
+        if (!MpManager.PeerList.All((peer) => peer.PeerSpecialGuestAvailable(id)))
         {
             var newId = DLCManager.CoreSpecialGuests.GetRandomOne();
             Log.LogWarning($"id {id} is not available for peer, use new {newId}");

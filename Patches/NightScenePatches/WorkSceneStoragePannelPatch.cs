@@ -1,3 +1,4 @@
+using System.Linq;
 using GameData.Core.Collections;
 using HarmonyLib;
 using NightScene.UI.CookingUtility;
@@ -36,19 +37,19 @@ public partial class WorkSceneStoragePannelPatch
         Log.Warning("OnExtract_Prefix called");
         if (toExtract.type == Sellable.SellableType.Beverage)
         {
-            if (MpManager.IsConnected && !DLCManager.PeerBeverageAvailable(toExtract.id))
+            if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerBeverageAvailable(toExtract.id)))
             {
                 Log.LogWarning($"Peer does not have beverage {toExtract.id}, cannot extract.");
-                Notify.ShowOnMainThread("对方未装载有此酒水的 DLC！");
+                Notify.ShowOnMainThread("有玩家未装载有此酒水的 DLC！");
                 return false;
             }
         }
         else if (toExtract.type == Sellable.SellableType.Food)
         {
-            if (MpManager.IsConnected && !DLCManager.PeerFoodAvailable(toExtract.id))
+            if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerFoodAvailable(toExtract.id)))
             {
                 Log.LogWarning($"Peer does not have recipe {toExtract.id}, cannot extract.");
-                Notify.ShowOnMainThread("对方未装载有此食物的 DLC！");
+                Notify.ShowOnMainThread("有玩家未装载有此食物的 DLC！");
                 return false;
             }
             SellableFood food = SellableFood.FromSellable(toExtract);

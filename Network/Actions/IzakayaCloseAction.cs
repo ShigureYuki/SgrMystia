@@ -1,4 +1,3 @@
-using Il2CppInterop.Runtime.Injection;
 using MemoryPack;
 using SgrYuki.Utils;
 
@@ -9,9 +8,9 @@ namespace MetaMystia;
 public partial class IzakayaCloseAction : NetAction
 {
     public override ActionType Type => ActionType.IZAKAYA_CLOSE;
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
-        LogActionReceived();
+        
         if (NightScene.GuestManagementUtility.GuestsManager.Instance != null && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
             // Do not let client call TryCloseIzakaya, some problem will happen like the client may not be able to close izakaya successfully.
@@ -25,10 +24,10 @@ public partial class IzakayaCloseAction : NetAction
             static void onServer() => onClient();
             if (MpManager.IsConnected && !NightScene.GuestManagementUtility.GuestsManager.Instance.isIzakayaClosing)
             {
-                Notify.ShowOnMainThread("对方已经打烊啦！");
+                Notify.ShowOnMainThread($"{Sender.CharacterCHN} 已经打烊啦！");
                 CommandScheduler.Enqueue(
                     executeWhen: () => true, 
-                    executeInfo: "Peer izakaya closed",
+                    executeInfo: $"{Sender.Identifier} izakaya closed",
                     execute: MpManager.IsClient ? onClient : onServer
                 );
             } 

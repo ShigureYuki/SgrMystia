@@ -8,9 +8,9 @@ public partial class ExtractAction : NetAction
 {
     public override ActionType Type => ActionType.EXTRACT;
     public int GridIndex { get; set; }
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
-        LogActionReceived();
+        
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip receive");

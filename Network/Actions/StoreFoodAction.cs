@@ -9,9 +9,10 @@ public partial class StoreFoodAction : NetAction
     public override ActionType Type => ActionType.STORE_FOOD;
     public SellableFood Food { get; set; }
     // public int MessageSender { get; set; }
-    public override void OnReceived()
+
+    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
+    public override void OnReceivedDerived()
     {
-        LogActionReceived(true);
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip receive");

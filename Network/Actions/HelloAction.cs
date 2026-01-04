@@ -1,89 +1,128 @@
 using System.Collections.Generic;
 using Common.UI;
 using MemoryPack;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
+public partial class GameInfo
+{
+    public string MachineId;
+    public string ModVersion;
+    public string GameVersion;
+    public Scene CurrentGameScene;
+
+    public List<string> ActiveDLCLabel;
+    public HashSet<int> DLCRecipes;
+    public HashSet<int> DLCCookers;
+    public HashSet<int> DLCFoods;
+    public HashSet<int> DLCBeverages;
+    public HashSet<int> DLCNormalGuests;
+    public HashSet<int> DLCSpecialGuests;
+
+    public GameInfo()
+    {
+        MachineId = MpManager.PlayerId;
+        ModVersion = MyPluginInfo.PLUGIN_VERSION;
+        GameVersion = MpManager.GameVersion;
+        CurrentGameScene = MpManager.LocalScene;
+
+        ActiveDLCLabel = MpManager.ActiveDLCLabel;
+        DLCRecipes = DLCManager.Recipes;
+        DLCCookers = DLCManager.Cookers;
+        DLCFoods = DLCManager.Foods;
+        DLCBeverages = DLCManager.Beverages;
+        DLCNormalGuests = DLCManager.NormalGuests;
+        DLCSpecialGuests = DLCManager.SpecialGuests;
+    }
+
+    public static GameInfo FromPeerManager(PeerManager p)
+    {
+        return new GameInfo
+        {
+            MachineId = p.MachineId,
+            ModVersion = MyPluginInfo.PLUGIN_VERSION,
+            GameVersion = MpManager.GameVersion,
+            CurrentGameScene = p.Scene,
+
+            ActiveDLCLabel = p.ActiveDLCLabel,
+            DLCRecipes = p.Recipes,
+            DLCCookers = p.Cookers,
+            DLCFoods = p.Foods,
+            DLCBeverages = p.Beverages,
+            DLCNormalGuests = p.NormalGuests,
+            DLCSpecialGuests = p.SpecialGuests,
+        };
+    }
+}
+
+[MemoryPackable]
 [AutoLog]
+// Only send by client
 public partial class HelloAction : NetAction
 {
     public override ActionType Type => ActionType.HELLO;
-    public string PeerId { get; set; } = "";
-    public string Version { get; set; } = "";
-    public string GameVersion { get; set; } = "";
-    public Scene CurrentGameScene { get; set; }
 
-    public List<string> PeerActiveDLCLabel { get; set; } 
-    public HashSet<int> PeerDLCRecipes {get; set;} = null;
-    public HashSet<int> PeerDLCCookers {get; set;} = null;
-    public HashSet<int> PeerDLCFoods {get; set;} = null;
-    public HashSet<int> PeerDLCBeverages {get; set;} = null;
-    public HashSet<int> PeerDLCNormalGuests {get; set;} = null;
-    public HashSet<int> PeerDLCSpecialGuests {get; set;} = null;
+    /// <summary>
+    /// 是否为重连
+    /// </summary>
+    public bool IsReconnect { get; set; }
 
-    public override void LogActionSend(bool _onlyAction, string prefix)
+    /// <summary>
+    /// 重连时才填写
+    /// </summary>
+    public long ClientId { get; set; }
+    public System.Guid ReconnectToken { get; set; }
+
+    public GameInfo Info;
+
+    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
+    public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
+
+    public override void OnReceivedDerived() { }
+
+    public bool SessionEstablished(out PeerManager peer)
     {
-        LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
-    }
-
-    public override void OnReceived()
-    {
-        LogActionReceived(BepInEx.Logging.LogLevel.Message);
-        MpManager.PeerId = PeerId;
-        MpManager.PeerGameVersion = GameVersion;
-
-        if (Version != MyPluginInfo.PLUGIN_VERSION)
+        peer = null;
+        if (Info.ModVersion != MyPluginInfo.PLUGIN_VERSION)
         {
-            Log.LogError($"Mod version mismatch! Local: {MyPluginInfo.PLUGIN_VERSION}, Remote: {Version}");
-            MpManager.DisconnectPeer();
+            Log.LogError($"Mod version mismatch! Local: {MyPluginInfo.PLUGIN_VERSION}, Remote: {Info.ModVersion}");
             Notify.ShowOnMainThread("Mod 版本不匹配，连接已断开！");
-            return;
+            return false;
         }
 
-        if (GameVersion != MpManager.GameVersion)
+        if (Info.GameVersion != MpManager.GameVersion)
         {
-            Log.LogError($"Game version mismatch! Local: {MpManager.GameVersion}, Remote: {GameVersion}");
-            MpManager.DisconnectPeer();
+            Log.LogError($"Game version mismatch! Local: {MpManager.GameVersion}, Remote: {Info.GameVersion}");
             Notify.ShowOnMainThread("游戏版本不匹配，连接已断开！");
-            return;
+            return false;
         }
 
-        var bothInDay = CurrentGameScene == Scene.DayScene && MpManager.LocalScene == Scene.DayScene;
-        var bothInMain = CurrentGameScene == Scene.MainScene && MpManager.LocalScene == Scene.MainScene;
+        var bothInDay = Info.CurrentGameScene == Scene.DayScene && MpManager.LocalScene == Scene.DayScene;
+        var bothInMain = Info.CurrentGameScene == Scene.MainScene && MpManager.LocalScene == Scene.MainScene;
         if (!bothInDay && !bothInMain)
         {
-            Log.LogError($"Scene mismatch! Local: {MpManager.LocalScene}, Remote: {CurrentGameScene}");
-            MpManager.DisconnectPeer();
+            Log.LogError($"Scene mismatch! Local: {MpManager.LocalScene}, Remote: {Info.CurrentGameScene}");
             Notify.ShowOnMainThread("有玩家不处于白天或主界面，连接已断开");
-            return;
+            return false;
         }
-        
-        DLCManager.PeerActiveDLCLabel = PeerActiveDLCLabel ?? [];
-        DLCManager.PeerRecipes = PeerDLCRecipes ?? [];
-        DLCManager.PeerCookers = PeerDLCCookers ?? [];
-        DLCManager.PeerFoods = PeerDLCFoods ?? [];
-        DLCManager.PeerBeverages = PeerDLCBeverages ?? [];
-        DLCManager.PeerNormalGuests = PeerDLCNormalGuests ?? [];
-        DLCManager.PeerSpecialGuests = PeerDLCSpecialGuests ?? [];
+
+        peer = new PeerManager(MpManager.GetPeerAvailableCharacter())
+        {
+            MachineId = Info.MachineId,
+            ActiveDLCLabel = Info.ActiveDLCLabel ?? [],
+            Recipes = Info.DLCRecipes ?? [],
+            Cookers = Info.DLCCookers ?? [],
+            Foods = Info.DLCFoods ?? [],
+            Beverages = Info.DLCBeverages ?? [],
+            NormalGuests = Info.DLCNormalGuests ?? [],
+            SpecialGuests = Info.DLCSpecialGuests ?? []
+        };
+        return true;
     }
 
-    public static void Send()
+    public HelloAction()
     {
-        SendToPeer(new NetPacket([new HelloAction { 
-            PeerId = MpManager.PlayerId,
-            PeerActiveDLCLabel = MpManager.ActiveDLCLabel,
-            Version = MyPluginInfo.PLUGIN_VERSION,
-            CurrentGameScene = MpManager.LocalScene,
-            GameVersion = MpManager.GameVersion,
-
-            PeerDLCBeverages = DLCManager.Beverages,
-            PeerDLCCookers = DLCManager.Cookers,
-            PeerDLCFoods = DLCManager.Foods,
-            PeerDLCNormalGuests = DLCManager.NormalGuests,
-            PeerDLCRecipes = DLCManager.Recipes,
-            PeerDLCSpecialGuests = DLCManager.SpecialGuests,
-        }]));
+        Info = new GameInfo();
     }
 }

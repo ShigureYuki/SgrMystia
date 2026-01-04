@@ -80,17 +80,23 @@ public partial class DaySceneManagerPatch
         */
 
 
-        MystiaManager.IsReady = true;
+        MystiaManager.IsDayOver = true;
         ReadyAction.Send();
-        if (KyoukoManager.IsReady)
+        if (MpManager.IsConnectedHost)
         {
-            Dialog.ShowReadyDialog(true, OnDayOver_Original);
+            CommandScheduler.EnqueueWithNoCondition(() => MpManager.DayOver(MpManager.SERVER_ID));
             return false;
         }
-        else
-        {
-            Dialog.ShowReadyDialog(false, null);
-            return false;
-        }
+        // if (PeerManager.IsReady)
+        // {
+        //     Dialog.ShowReadyDialog(true, OnDayOver_Original);
+        //     return false;
+        // }
+        // else
+        // {
+        //     Dialog.ShowReadyDialog(false, null);
+        //     return false;
+        // }
+        return false;
     }
 }

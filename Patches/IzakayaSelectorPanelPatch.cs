@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using GameData.RunTime.Common;
 using HarmonyLib;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -9,7 +9,6 @@ namespace MetaMystia;
 [AutoLog]
 public partial class IzakayaSelectorPanelPatch
 {
-    public static bool _skipPatchIzakayaSelectionConfirmation = false;
     public static Common.UI.IzakayaSelectorPanel_New instanceRef = null;
     public static Dictionary<string, Common.UI.GlobalMap.IGuideMapSpot> cachedSpots = new Dictionary<string, Common.UI.GlobalMap.IGuideMapSpot>();
 
@@ -58,18 +57,18 @@ public partial class IzakayaSelectorPanelPatch
             Log.LogWarning($"Not in multiplayer session, skipping patch");
             return true;
         }
-        if (_skipPatchIzakayaSelectionConfirmation)
-        {
-            Log.LogWarning($"skipPatchIzakayaSelectionConfirmation is true, skipping patch");
-            return true;
-        }
-        if (MpManager.PeerScene == Common.UI.Scene.IzakayaPrepScene || MpManager.PeerScene == Common.UI.Scene.WorkScene)
-        {
-            Log.Error($"peer already in prep scene, will disconnect");
-            Notify.ShowOnMainThread($"对方已经处于营业或营业准备场景，无法同步营业场馆信息。请在白天重新联机。");
-            MpManager.DisconnectPeer();
-            return true;
-        }
+        // if (_skipPatchIzakayaSelectionConfirmation)
+        // {
+        //     Log.LogWarning($"skipPatchIzakayaSelectionConfirmation is true, skipping patch");
+        //     return true;
+        // }
+        // if (MpManager.PeerScene == Common.UI.Scene.IzakayaPrepScene || MpManager.PeerScene == Common.UI.Scene.WorkScene)
+        // {
+        //     Log.Error($"peer already in prep scene, will disconnect");
+        //     Notify.ShowOnMainThread($"对方已经处于营业或营业准备场景，无法同步营业场馆信息。请在白天重新联机。");
+        //     MpManager.DisconnectPeer();
+        //     return true;
+        // }
 
         // 参考 Common.UI.IzakayaLevel
         // public enum IzakayaLevel
@@ -82,37 +81,70 @@ public partial class IzakayaSelectorPanelPatch
         
         var izakayaMapLabel = __instance.m_CurrentSelectedSpot.PrimaryName;
         var izakayaLevel = (int)__instance.m_CurrentSelectedIzakayaLevel;
-        Log.LogWarning($"Selected Spot: {izakayaMapLabel}, Level: {izakayaLevel}");
-
-        if (KyoukoManager.IzakayaMapLabel == "" || KyoukoManager.IzakayaLevel == 0)
-        {
-            Log.LogWarning($"Kyouko has not selected an Izakaya yet -> send SELECT and skip");
-            SelectAction.Send(izakayaMapLabel, izakayaLevel);
-            Dialog.ShowSelectedDialog(izakayaMapLabel, null);
+        var vote = new MapVote(izakayaMapLabel, izakayaLevel);
+        if (vote.Equals(MystiaManager.MyVote) || vote.GetDescription().Equals(MystiaManager.MyVote.GetDescription())) {
+            Notify.ShowOnMainThread($"你已经为 {vote.GetDescription()} 投过了一票了！");
             return false;
         }
 
-        if (izakayaMapLabel != KyoukoManager.IzakayaMapLabel || izakayaLevel != KyoukoManager.IzakayaLevel)
+        MapVoteAction.Send(vote);
+        if (MystiaManager.MyVote != null)
         {
-            Log.LogWarning($"Selected Izakaya does not match Kyouko's selection -> show rejection dialog");
-            Dialog.ShowRejectDialog(izakayaMapLabel, KyoukoManager.IzakayaMapLabel, null);
+            Notify.ShowOnMainThread($"你取消了 {MystiaManager.MyVote.GetDescription()} 的投票并为 {vote.GetDescription()} 投了一票！");
+        }
+        else
+        {
+            Notify.ShowOnMainThread($"你为 {vote.GetDescription()} 投了一票！");
+        }
+        if (MpManager.IsConnectedHost)
+        {
+            CommandScheduler.EnqueueWithNoCondition(() =>
+            {
+                MpManager.MapVote(vote, MpManager.SERVER_ID);
+                MystiaManager.MyVote = vote;
+            });
             return false;
         }
 
-        Log.LogWarning($"Selected Izakaya matches Kyouko's selection -> send CONFIRM and show confirmation dialog");
-        ConfirmAction.Send(izakayaMapLabel, izakayaLevel);
+        // Log.LogWarning($"Selected Spot: {izakayaMapLabel}, Level: {izakayaLevel}");
+
+        // if (PeerManager.VotedIzakayaMapLabel == "" || PeerManager.VotedIzakayaLevel == 0)
+        // {
+        //     Log.LogWarning($"Kyouko has not selected an Izakaya yet -> send SELECT and skip");
+        //     MapVoteAction.Send(izakayaMapLabel, izakayaLevel);
+        //     Dialog.ShowSelectedDialog(izakayaMapLabel, null);
+        //     return false;
+        // }
+
+        // if (izakayaMapLabel != PeerManager.VotedIzakayaMapLabel || izakayaLevel != PeerManager.VotedIzakayaLevel)
+        // {
+        //     Log.LogWarning($"Selected Izakaya does not match Kyouko's selection -> show rejection dialog");
+        //     Dialog.ShowRejectDialog(izakayaMapLabel, PeerManager.VotedIzakayaMapLabel, null);
+        //     return false;
+        // }
+
+
+        // Log.LogWarning($"Selected Izakaya matches Kyouko's selection -> send CONFIRM and show confirmation dialog");
+        // MapDecidedAction.Send(izakayaMapLabel, izakayaLevel);
         
-        System.Action closePanelCallback = () => {
-            cachedSpots.TryGetValue(izakayaMapLabel, out var spot);
-            instanceRef.m_CurrentSelectedSpot = spot;
-            instanceRef.m_CurrentSelectedIzakayaLevel = (Common.UI.IzakayaLevel)izakayaLevel;
-            _skipPatchIzakayaSelectionConfirmation = true;
-            SgrYuki.Utils.Panel.CloseActivePanelsBeforeSceneTransit();
-            instanceRef._OnGuideMapInitialize_b__21_0();
-            _skipPatchIzakayaSelectionConfirmation = false;
-        };
-        Dialog.ShowConfirmDialog(izakayaMapLabel, closePanelCallback);
+        // System.Action closePanelCallback = () => {
+        //     cachedSpots.TryGetValue(izakayaMapLabel, out var spot);
+        //     instanceRef.m_CurrentSelectedSpot = spot;
+        //     instanceRef.m_CurrentSelectedIzakayaLevel = (Common.UI.IzakayaLevel)izakayaLevel;
+        //     _skipPatchIzakayaSelectionConfirmation = true;
+        //     SgrYuki.Utils.Panel.CloseActivePanelsBeforeSceneTransit();
+        //     instanceRef._OnGuideMapInitialize_b__21_0();
+        //     _skipPatchIzakayaSelectionConfirmation = false;
+        // };
+        // Dialog.ShowConfirmDialog(izakayaMapLabel, closePanelCallback);
         return false;
+    }
+
+    [HarmonyPatch(nameof(Common.UI.IzakayaSelectorPanel_New._OnGuideMapInitialize_b__21_0))]
+    [HarmonyReversePatch]
+    public static void _OnGuideMapInitialize_b__21_0_Original(Common.UI.IzakayaSelectorPanel_New __instance)
+    {
+        throw new System.NotImplementedException("It's a stub");
     }
 
     [HarmonyPatch(nameof(Common.UI.IzakayaSelectorPanel_New.OnGuideMapSpotSelected))]

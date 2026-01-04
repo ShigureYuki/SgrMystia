@@ -8,15 +8,12 @@ public partial class PongAction : NetAction
     public override ActionType Type => ActionType.PONG;
     public int Id { get; set; }
 
-    public override void LogActionSend(bool onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
-    }
+    public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
+    public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
 
-    public override void OnReceived()
+    public override void OnReceivedDerived()
     {
-        LogActionReceived(BepInEx.Logging.LogLevel.Debug, false, "");
-        MpManager.UpdateLatency(Id);
+        MpManager.UpdateLatency(SenderId, Id);
     }
     public static NetPacket CreatePongPacket(int id)
     {

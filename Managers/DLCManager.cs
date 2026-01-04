@@ -10,8 +10,6 @@ namespace MetaMystia;
 public static partial class DLCManager
 {
     public static List<string> ActiveDLCLabel => Common.LoadingSceneManager.LoadedGameDataProfile.ActiveDLCLabel.ToManagedList();
-    public static List<string> PeerActiveDLCLabel = [];
-
     public static GameData.Profile.ExpandableGameDataPack CoreDataPack => Common.LoadingSceneManager.LoadedGameDataProfile.coreDataPack;
     public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GameData.Profile.GameDataProfile.DLCGameDataPack> DLCDataPacks => Common.LoadingSceneManager.LoadedGameDataProfile.dlcGameDataPacks;
 
@@ -29,19 +27,14 @@ public static partial class DLCManager
     public static HashSet<int> NormalGuests { get; private set; } = null;
     public static HashSet<int> SpecialGuests { get; private set; } = null;
 
-    public static HashSet<int> PeerRecipes { get; set; } = [];
-    public static HashSet<int> PeerCookers { get; set; } = [];
-    public static HashSet<int> PeerFoods { get; set; } = [];
-    public static HashSet<int> PeerBeverages { get; set; } = [];
-    public static HashSet<int> PeerNormalGuests { get; set; } = [];
-    public static HashSet<int> PeerSpecialGuests { get; set; } = [];
-    
-    public static bool PeerRecipeAvailable(int id) => CoreRecipes.Contains(id) || PeerRecipes.Contains(id);
-    public static bool PeerCookerAvailable(int id) => CoreCookers.Contains(id) || PeerCookers.Contains(id); // 注, -1 为空位, 可能需要特判
-    public static bool PeerFoodAvailable(int id) => CoreFoods.Contains(id) || PeerFoods.Contains(id);
-    public static bool PeerBeverageAvailable(int id) => CoreBeverages.Contains(id) || PeerBeverages.Contains(id); 
-    public static bool PeerNormalGuestAvailable(int id) => CoreNormalGuests.Contains(id) || PeerNormalGuests.Contains(id);
-    public static bool PeerSpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || PeerSpecialGuests.Contains(id);
+
+    public static bool PeerRecipeAvailable(this PeerManager Peer, int id) => CoreRecipes.Contains(id) || Peer.Recipes.Contains(id);
+    public static bool PeerCookerAvailable(this PeerManager Peer, int id) => CoreCookers.Contains(id) || Peer.Cookers.Contains(id); // 注, -1 为空位, 可能需要特判
+    public static bool PeerFoodAvailable(this PeerManager Peer, int id) => CoreFoods.Contains(id) || Peer.Foods.Contains(id);
+    public static bool PeerBeverageAvailable(this PeerManager Peer, int id) => CoreBeverages.Contains(id) || Peer.Beverages.Contains(id); 
+    public static bool PeerNormalGuestAvailable(this PeerManager Peer, int id) => CoreNormalGuests.Contains(id) || Peer.NormalGuests.Contains(id);
+    public static bool PeerSpecialGuestAvailable(this PeerManager Peer, int id) => CoreSpecialGuests.Contains(id) || Peer.SpecialGuests.Contains(id);
+
     public static bool SpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || SpecialGuests.Contains(id);
 
     public static void Initialize()
@@ -62,19 +55,17 @@ public static partial class DLCManager
         foreach (var item in CoreDataPack.BeverageProfile.Asset?.Cast<GameData.Profile.SellableProfile>().sellables) CoreBeverages.Add(item.Id);
         foreach (var item in CoreDataPack.NormalGuestProfile.Asset?.Cast<GameData.Profile.NormalGuestProfile>().normalGuests) CoreNormalGuests.Add(item.Id);
         foreach (var item in CoreDataPack.SpecialGuestProfile.Asset?.Cast<GameData.Profile.SpecialGuestProfile>().specialGuests) CoreSpecialGuests.Add(item.Id);
-
-        ClearPeer();
     }
 
-    public static void ClearPeer()
+    public static void ClearPeer(this PeerManager Peer)
     {
-        PeerRecipes?.Clear();
-        PeerCookers?.Clear();
-        PeerFoods?.Clear();
-        PeerBeverages?.Clear(); 
-        PeerNormalGuests?.Clear();
-        PeerSpecialGuests?.Clear();
-        PeerActiveDLCLabel = [];
+        Peer.Recipes?.Clear();
+        Peer.Cookers?.Clear();
+        Peer.Foods?.Clear();
+        Peer.Beverages?.Clear(); 
+        Peer.NormalGuests?.Clear();
+        Peer.SpecialGuests?.Clear();
+        Peer.ActiveDLCLabel = [];
     }
 
     private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Recipe> GetRecipesFromDLC(GameData.Profile.GameDataProfile.DLCGameDataPack pack)

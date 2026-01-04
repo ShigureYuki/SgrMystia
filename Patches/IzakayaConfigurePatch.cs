@@ -1,3 +1,4 @@
+using System.Linq;
 using GameData.Core.Collections;
 using GameData.RunTime.NightSceneUtility;
 using HarmonyLib;
@@ -18,7 +19,7 @@ public partial class IzakayaConfigurePatch
     {
         Log.LogInfo($"RegisterToDailyRecipes: {id}");
 
-        if (MpManager.IsConnected && !DLCManager.PeerRecipeAvailable(id))
+        if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(id)))
         {
             Log.LogWarning($"Peer does not have recipe {id}, skipping...");
             return false;
@@ -34,7 +35,7 @@ public partial class IzakayaConfigurePatch
     public static bool RegisterToDailyBeverages_Prefix(int id)
     {
         Log.LogInfo($"RegisterToDailyBeverages: {id}");
-        if (MpManager.IsConnected && !DLCManager.PeerBeverageAvailable(id))
+        if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerBeverageAvailable(id)))
         {
             Log.LogWarning($"Peer does not have beverage {id}, skipping...");
             return false;
@@ -56,7 +57,7 @@ public partial class IzakayaConfigurePatch
             return false;
         }
 
-        if (id != -1 && MpManager.IsConnected && !DLCManager.PeerCookerAvailable(id))
+        if (id != -1 && MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerCookerAvailable(id)))
         {
             Log.LogWarning($"Peer does not have cooker {id}, skipping...");
             return false;

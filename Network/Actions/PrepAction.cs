@@ -24,9 +24,10 @@ public partial class PrepAction : NetAction
     public Table PrepTable { get; set; } = new Table();
     public bool Ready { get; set; } = false;
 
-    public override void OnReceived()
+    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
+
+    public override void OnReceivedDerived()
     {
-        LogActionReceived(true);
         PrepSceneManager.MergeFromPeer(PrepTable);
         
         if (!Ready)

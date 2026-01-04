@@ -1,31 +1,91 @@
 using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
 using GameData.RunTime.DaySceneUtility;
-using Il2CppSystem.Collections.Generic;
 using UnityEngine;
 
 
 namespace MetaMystia;
 
 [AutoLog]
-public static partial class KyoukoManager
+public partial class PeerManager(PeerManager.Character cha)
 {
-    public static readonly string KYOUKO_ID = "Kyouko";
+    public const string Kyouko_ID = "Kyouko";
+    public const int Kyouko_ID_Int = 14;
+    public const string Kosuzu_ID = "Kosuzu";
+    public const int Kosuzu_ID_Int = 18;
+    public const string Aunn_ID = "Aunn";
+    public const int Aunn_ID_Int = 19;
 
-    public static string MapLabel { get; private set; }
+    public enum Character
+    {
+        Kyouko,
+        Kosuzu,
+        Aunn
+    }
 
-    private static Vector2 actualVelocity;
-    private static Vector2 positionOffset;
-    private static Vector2 currectVelocity;
+    public readonly Character CharacterType = cha;
+    public readonly string CharacterID = cha switch
+    {
+        Character.Kyouko => Kyouko_ID,
+        Character.Kosuzu => Kosuzu_ID,
+        Character.Aunn => Aunn_ID,
+        _ => Kyouko_ID,
+    };
+    public readonly string CharacterCHN = cha switch
+    {
+        Character.Kyouko => "幽谷响子",
+        Character.Kosuzu => "本居小铃",
+        Character.Aunn => "高丽野阿吽",
+        _ => Kyouko_ID,
+    };
+    public readonly int CharacterIDInt = cha switch
+    {
+        Character.Kyouko => Kyouko_ID_Int,
+        Character.Kosuzu => Kosuzu_ID_Int,
+        Character.Aunn => Aunn_ID_Int,
+        _ => Kyouko_ID_Int,
+    };
 
-    public static bool IsReady = false;
+    public string MapLabel { get; private set; }
+    public Common.UI.Scene Scene;
 
-    public static string IzakayaMapLabel = "";
-    public static int IzakayaLevel = 0;
+    public string IPAddress;
+    public string MachineId; 
 
-    private static bool FirstSync = true;
+    public string Identifier => $"{CharacterCHN}-{MachineId}";
 
-    public static bool GetIgnoreCollision()
+    private Vector2 actualVelocity;
+    private Vector2 positionOffset;
+    private Vector2 currectVelocity;
+
+    public bool IsReady = false;
+    private bool FirstSync = true;
+
+    public MapVote IzakayaVote;
+
+    public long Latency;
+
+    public System.Collections.Generic.List<string> ActiveDLCLabel = [];
+    public System.Collections.Generic.HashSet<int> Recipes { get; set; } = [];
+    public System.Collections.Generic.HashSet<int> Cookers { get; set; } = [];
+    public System.Collections.Generic.HashSet<int> Foods { get; set; } = [];
+    public System.Collections.Generic.HashSet<int> Beverages { get; set; } = [];
+    public System.Collections.Generic.HashSet<int> NormalGuests { get; set; } = [];
+    public System.Collections.Generic.HashSet<int> SpecialGuests { get; set; } = [];
+
+    public void Initialize()
+    {
+        MapLabel = "";
+        actualVelocity = Vector2.zero;
+        positionOffset = Vector2.zero;
+        currectVelocity = Vector2.zero;
+        IsReady = false;
+        FirstSync = true;
+        IzakayaVote = null;
+        Log.LogMessage($"initialized");
+    }
+
+    public bool GetIgnoreCollision()
     {
         var character = GetCharacterUnit();
         if (character == null)
@@ -44,20 +104,7 @@ public static partial class KyoukoManager
         return Physics2D.GetIgnoreCollision(character.cl2d, self.cl2d);
     }
 
-    public static void Initialize()
-    {
-        MapLabel = "";
-        actualVelocity = Vector2.zero;
-        positionOffset = Vector2.zero;
-        currectVelocity = Vector2.zero;
-        IsReady = false;
-        FirstSync = true;
-        IzakayaMapLabel = "";
-        IzakayaLevel = 0;
-        Log.LogMessage($"KyoukoManager initialized");
-    }
-
-    public static void OnFixedUpdate()
+    public void OnFixedUpdate()
     {
         if (!MpManager.IsConnected || MpManager.InStory)
         {
@@ -106,40 +153,40 @@ public static partial class KyoukoManager
         characterUnit.UpdateInputVelocity(velocity);
         if (PluginManager.CurrentGameScene == Common.UI.Scene.DayScene)
         {  
-            var trackedNPC = RunTimeDayScene.GetTrackedNPC(KYOUKO_ID);
+            var trackedNPC = RunTimeDayScene.GetTrackedNPC(CharacterID);
             var position = characterUnit.rb2d.position;
-            trackedNPC?.overridePosition?.position = new KeyValuePair<float, float>( 
+            trackedNPC?.overridePosition?.position = new Il2CppSystem.Collections.Generic.KeyValuePair<float, float>( 
                 position.x,
                 position.y
             ); // TODO: 也许有更优雅的方式？
         }
     }
 
-    public static CharacterControllerUnit GetCharacterUnit()
+    public CharacterControllerUnit GetCharacterUnit()
     {
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
-                return DayScene.DaySceneMap.TryGetCharacter(KYOUKO_ID)?.Character;        
+                return DayScene.DaySceneMap.TryGetCharacter(CharacterID)?.Character;        
             case Common.UI.Scene.WorkScene:
-                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(KYOUKO_ID))
+                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID))
                 {
-                    Log.LogWarning($"Character '{KYOUKO_ID}' not found in character collection, try respawn..");
+                    Log.LogWarning($"Character '{CharacterID}' not found in character collection, try respawn..");
                     SgrYuki.Utils.CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-                        executeInfo: $"respawn night kyouko",
-                        execute: () => SpawnNightKyouko(MystiaManager.Instance.GetPosition(), true, true)
+                        executeInfo: $"respawn night {CharacterID}",
+                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), true, true)
                     );
                     return null;
                 }
-                return Common.SceneDirector.Instance.characterCollection[KYOUKO_ID];
+                return Common.SceneDirector.Instance.characterCollection[CharacterID];
             default:
                 Log.LogWarning($"GetCharacterComponent called in invalid scene");
                 return null;
         }
     }
 
-    public static CharacterConditionComponent GetCharacterComponent()
+    public CharacterConditionComponent GetCharacterComponent()
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
@@ -149,14 +196,14 @@ public static partial class KyoukoManager
         var component = characterUnit.GetComponent<CharacterConditionComponent>();
         if (component == null)
         {
-            Log.LogWarning($"CharacterConditionComponent of '{KYOUKO_ID}' is null");
+            Log.LogWarning($"CharacterConditionComponent of '{CharacterID}' is null");
             return null;
         }
 
         return component;
     }
 
-    public static Rigidbody2D GetRigidbody2D()
+    public Rigidbody2D GetRigidbody2D()
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
@@ -167,14 +214,14 @@ public static partial class KyoukoManager
         var rb = characterUnit.rb2d;
         if (rb == null)
         {
-            Log.LogWarning($"Rigidbody2D of '{KYOUKO_ID}' is null");
+            Log.LogWarning($"Rigidbody2D of '{CharacterID}' is null");
             return null;
         }
 
         return rb;
     }
 
-    public static void SetMoving(bool isMoving)
+    public void SetMoving(bool isMoving)
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
@@ -184,17 +231,17 @@ public static partial class KyoukoManager
         if (characterUnit.IsMoving != isMoving)
         {
             characterUnit.IsMoving = isMoving;
-            Log.LogDebug($"Kyouko moving state set to {isMoving}");
+            Log.LogDebug($"{CharacterID} moving state set to {isMoving}");
         }
         return;
     }
 
-    public static void UpdateInputDirection(Vector2 inputDirection)
+    public void UpdateInputDirection(Vector2 inputDirection)
     {
         var rb = GetRigidbody2D();
         if (rb == null)
         {
-            Log.Debug($"Failed to get Rigidbody2D for Kyouko");
+            Log.Debug($"Failed to get Rigidbody2D for {CharacterID}");
             return;
         }
         actualVelocity = inputDirection;
@@ -202,7 +249,7 @@ public static partial class KyoukoManager
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
         
@@ -213,43 +260,43 @@ public static partial class KyoukoManager
         Log.LogDebug($"Update input direction: ({inputDirection.x}, {inputDirection.y})");
     }
 
-    public static void UpdateSprintState(bool isSprinting)
+    public void UpdateSprintState(bool isSprinting)
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
         characterUnit.sprintMultiplier = isSprinting ? 1.5f : 1.0f;
         Log.LogDebug($"Update sprint state: {isSprinting}");
     }
 
-    public static void UpdateOffsetPosition(Vector2 syncPosition)
+    public void UpdateOffsetPosition(Vector2 syncPosition)
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
         positionOffset = syncPosition - characterUnit.rb2d.position;
 
         if (positionOffset.magnitude > 3.0f) // 偏差距离超过 3 直接传送
         {
-            Log.Info($"Position offset too large ({positionOffset.magnitude}), teleporting Kyouko to sync position");
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(KYOUKO_ID, MapLabel, syncPosition, 0, out var oldNPCData);
+            Log.Info($"Position offset too large ({positionOffset.magnitude}), teleporting {CharacterID} to sync position");
+            RunTimeDayScene.MoveCharacter(CharacterID, MapLabel, syncPosition, 0, out var oldNPCData);
             GetCharacterUnit().rb2d.position = syncPosition;
             positionOffset = Vector2.zero;
         }
 
     }
-    public static void SetMoveSpeed(float speed)
+    public void SetMoveSpeed(float speed)
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
         if (characterUnit.MoveSpeedMultiplier == speed)
@@ -257,21 +304,21 @@ public static partial class KyoukoManager
             return;
         }
         characterUnit.MoveSpeedMultiplier = speed;
-        Log.LogDebug($"Kyouko move speed set to {speed}");
+        Log.LogDebug($"{CharacterID} move speed set to {speed}");
     }
 
-    public static void SyncFromPeer(string mapLabel, bool isSprinting, Vector2 inputDirection, Vector2 position)
+    public void SyncFromPeer(string mapLabel, bool isSprinting, Vector2 inputDirection, Vector2 position)
     {
         if (FirstSync)
         {
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(KYOUKO_ID, mapLabel, position, 0, out var oldNPCData);
+            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterID, mapLabel, position, 0, out var oldNPCData);
             PluginManager.Instance.RunOnMainThread(() =>
             {
                 TryAddHeightProcessor();
                 IgnoreCollisionWithSelf();
             });
             FirstSync = false;
-            Log.LogWarning($"First sync received, added HeightProcessor to Kyouko");
+            Log.LogWarning($"First sync received, added HeightProcessor to {CharacterID}");
         }
 
         /*
@@ -283,9 +330,9 @@ public static partial class KyoukoManager
         Log.LogDebug($"SyncFromPeer, old MapLabel: {MapLabel}, new MapLabel: {mapLabel}, isSprinting: {isSprinting}, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
         if (mapLabel != MapLabel)
         {
-            Log.LogMessage($"Kyouko map changed from {MapLabel} to {mapLabel}, teleporting to new position");
+            Log.LogMessage($"{CharacterID} map changed from {MapLabel} to {mapLabel}, teleporting to new position");
             MapLabel = mapLabel;
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(KYOUKO_ID, mapLabel, position, 0, out var oldNPCData);
+            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterID, mapLabel, position, 0, out var oldNPCData);
             TryAddHeightProcessor();
             UpdateInputDirection(inputDirection);
             UpdateSprintState(isSprinting);
@@ -293,7 +340,7 @@ public static partial class KyoukoManager
         }
         else 
         {
-            Log.LogDebug($"Kyouko is still in the same map {MapLabel}, updating position");
+            Log.LogDebug($"{CharacterID} is still in the same map {MapLabel}, updating position");
             UpdateInputDirection(inputDirection);
             UpdateSprintState(isSprinting);
             UpdateOffsetPosition(position);
@@ -301,7 +348,7 @@ public static partial class KyoukoManager
     }
 
     
-    public static void NightSyncFromPeer(Vector2 inputDirection, Vector2 position)
+    public void NightSyncFromPeer(Vector2 inputDirection, Vector2 position)
     {
         Log.LogDebug($"NightSyncFromPeer, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
 
@@ -309,15 +356,15 @@ public static partial class KyoukoManager
         UpdateOffsetPosition(position);
     }
 
-    public static void SpawnNightKyouko(Vector2 position, bool enableHeightProcessor = true, bool ignoreCollisionWithSelf = true)
+    public void SpawnNightCharacter(Vector2 position, bool enableHeightProcessor = true, bool ignoreCollisionWithSelf = true)
     {
-        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(KYOUKO_ID) || MpManager.InStory)
+        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.InStory)
         {
-            Log.LogWarning($"NightKyouko already exists or in story, skip spawning");
+            Log.LogWarning($"{CharacterID} already exists or in story, skip spawning");
             return;
         }
-        Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, 14, position, KYOUKO_ID);
-        Log.LogWarning($"Spawned NightKyouko for testing");
+        Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterIDInt, position, CharacterID);
+        Log.LogWarning($"Spawned {CharacterID} for testing");
         if (enableHeightProcessor)
         {
             TryAddHeightProcessor();
@@ -325,12 +372,12 @@ public static partial class KyoukoManager
         IgnoreCollisionWithSelf(ignoreCollisionWithSelf);
     }
 
-    public static void TryAddHeightProcessor()
+    public void TryAddHeightProcessor()
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
 
@@ -338,7 +385,7 @@ public static partial class KyoukoManager
         if (characterUnit.GetComponent<HeightBlendedInputProcessorComponent>() != null)
         {
             TryInitHeightMap();
-            Log.LogWarning($"Kyouko already has HeightBlendedInputProcessorComponent");
+            Log.LogWarning($"{CharacterID} already has HeightBlendedInputProcessorComponent");
             return;
         }
 
@@ -350,15 +397,15 @@ public static partial class KyoukoManager
         
         TryInitHeightMap();
 
-        Log.LogInfo($"Added HeightBlendedInputProcessorComponent to NightKyouko");
+        Log.LogInfo($"Added HeightBlendedInputProcessorComponent to {CharacterID}");
     }
 
-    private static void TryInitHeightMap()
+    private void TryInitHeightMap()
     {
         var heightProcessor = GetCharacterUnit()?.GetComponent<HeightBlendedInputProcessorComponent>();
         if (heightProcessor == null)
         {
-            Log.LogWarning($"HeightBlendedInputProcessorComponent of '{KYOUKO_ID}' is null");
+            Log.LogWarning($"HeightBlendedInputProcessorComponent of '{CharacterID}' is null");
             return;
         }
 
@@ -376,12 +423,12 @@ public static partial class KyoukoManager
         }
     }
 
-    public static void IgnoreCollisionWithSelf(bool ignore = true)
+    public void IgnoreCollisionWithSelf(bool ignore = true)
     {
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for Kyouko");
+            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
             return;
         }
         Physics2D.IgnoreCollision(

@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -14,17 +18,24 @@ public static partial class MpManager
     }
 
     private const int TCP_PORT = 40815;
-    private static string _playerId = Environment.MachineName;
-    public static string PlayerId { get { return _playerId; } set { _playerId = value; Log.LogInfo($"Player ID set to: {value}"); } }
+
+    public const long SERVER_ID = 0;
+    public const long NOT_CONNECTED_CLIENT_ID = -1;
+
+    public static string PlayerId { get; set { field = value; Log.Info($"Player ID set to: {value}"); } } = Environment.MachineName;
+    public static Dictionary<long, PeerManager> Peers = [];    // ClientId => PeerManager
+    public static List<PeerManager> PeerList => [.. Peers.Values];
+    public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{MystiaManager.Mystia_ID}-{PlayerId}";
+    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterCHN : $"米斯蒂娅";
+
+    public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
     private static TcpServer server = null;
     private static TcpClientWrapper client = null;
     private static ROLE Role;
     private static ROLE GameRole;
     public static bool IsRunning { get; private set; }
     public static bool IsConnected => (IsHost ? server?.HasAliveClient : client?.IsConnected)?? false;
-    public static string PeerAddress {get; set;}
-    public static string PeerId {get; set;}
-    public static long Latency {get; private set;} = 0;
+
     private static System.Collections.Concurrent.ConcurrentDictionary<int, long> pingSendTimes = new();
     public static long TimestampNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     public static long TimeOffset = 0;
@@ -41,27 +52,31 @@ public static partial class MpManager
     public static bool IsGameRoleClient => GameRole == ROLE.Client;
 
     public static Common.UI.Scene LocalScene => PluginManager.CurrentGameScene;
-    public static Common.UI.Scene PeerScene;
 
-    public static System.Collections.Generic.List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
-    public static System.Collections.Generic.List<string> PeerActiveDLCLabel => DLCManager.PeerActiveDLCLabel;
+    public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
 
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
-
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
-    public static string PeerGameVersion = "";
-    
-    public static void SwitchRole(bool stop_existed_server = true)
+
+    private static readonly ConcurrentDictionary<MapVote, int> izakayaVotes = [];
+    private static readonly ConcurrentHashSet<long> dayOverSet = new();
+
+    public static PeerManager.Character GetPeerAvailableCharacter()
+    {
+        if (!Peers.All((item) => item.Value.CharacterType == PeerManager.Character.Kyouko)) return PeerManager.Character.Kyouko;
+        if (!Peers.All((item) => item.Value.CharacterType == PeerManager.Character.Kosuzu)) return PeerManager.Character.Kosuzu;
+        if (!Peers.All((item) => item.Value.CharacterType == PeerManager.Character.Aunn)) return PeerManager.Character.Aunn;
+        return PeerManager.Character.Kyouko;
+    }
+
+    public static void SwitchRole()
     {
         Log.Message($"Switching role from {Role} to {(IsHost ? "Client" : "Host")}");
         if (IsHost)
         {
-            if (stop_existed_server)
-            {
-                server?.Stop();
-                server = null;
-            }
+            server?.Stop();
+            server = null;
             Role = ROLE.Client;
         } 
         else
@@ -90,7 +105,6 @@ public static partial class MpManager
         }
 
         IsRunning = true;
-        PeerId = "<Unknown>";
         Role = r;
         GameRole = Role;
 
@@ -127,7 +141,6 @@ public static partial class MpManager
         {
             Log.LogError($"Error stopping: {e.Message}");
         }
-
         Log.LogInfo("MpManager has stopped");
     }
 
@@ -135,7 +148,12 @@ public static partial class MpManager
     {
         Log.LogInfo($"MpManager initialized");
         MystiaManager.Instance.Initialize();
-        KyoukoManager.Initialize();
+        izakayaVotes.Clear();
+        dayOverSet.Clear();
+        foreach (var (_, v) in Peers)
+        {
+            v.Initialize();
+        }
     }
 
     public static bool Restart()
@@ -144,7 +162,7 @@ public static partial class MpManager
         return Start(Role);
     }
 
-    public static async Task<bool> ConnectToPeerAsync(string peerIp, int port = TCP_PORT, bool stop_existed_server = true)
+    public static async Task<bool> ConnectToPeerAsync(string peerIp, int port = TCP_PORT)
     {
         if (!IsRunning)
         {
@@ -164,13 +182,12 @@ public static partial class MpManager
         {
             if (IsHost)
             {
-                SwitchRole(stop_existed_server);
+                SwitchRole();
             }
 
             Log.LogInfo($"[C] Connecting to {peerIp}:{port}...");
             client = new(peerIp, port);
             await client.StartAsync();
-            OnConnected(client.GetRealConnectedIp);
             Log.LogMessage($"[C] Successfully connected to peer {peerIp}:{port}");
 
             return true;
@@ -182,29 +199,50 @@ public static partial class MpManager
         }
     }
 
-    public static void OnConnected(string ip)
+    public static void OnConnected(long id, PeerManager peer)
     {
-        // PeerAddress = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString();
-        PeerAddress = ip;
-        HelloAction.Send();
+        foreach(var (pid, peerMgr) in Peers)
+        {
+            SendToPeer(id, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peerMgr), pid)));
+        }
+        Peers[id] = peer;
         SceneTransitAction.Send(LocalScene);
         SyncAction.Send();
-        Notify.ShowOnMainThread($"联机系统：已连接！");
+        Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
+        SendToPeer(NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peer), id)));
     }
-    
 
-    public static void OnDisconnected()
+    public static void OnReconnected(long id, PeerManager peer) => OnConnected(id, peer);
+
+
+    public static void OnDisconnected() {
+        foreach (var (id, _) in Peers)
+        {
+            Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+        }
+        Peers.Clear();
+    }
+
+    public static void OnDisconnected(long id)
     {
-        PeerAddress = "<Unknown>";
-        PeerId = "<Unknown>";
-        PeerGameVersion = "";
-        DLCManager.ClearPeer();
-        Notify.ShowOnMainThread($"联机系统：连接已断开！");
+        Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+        Dispatch(id, NetPacket.FromSingleAction(new ClientLeftAction(id)));
+        Peers.Remove(id);
     }
 
     public static void OnAction(NetAction action)
     {
         action.OnReceived();
+    }
+
+    public static void OnAction(long clientId, NetAction action)
+    {
+        action.OnReceived();
+        if (action is PingAction or PongAction)
+        {
+            return;
+        }
+        Dispatch(clientId, NetPacket.FromSingleAction(action));
     }
 
     public static void SendToPeer(NetPacket packet)
@@ -214,7 +252,7 @@ public static partial class MpManager
             packet.GetFirstAction().LogActionSend(true);
             if (IsHost)
             {
-                server.Send(packet);
+                server.Broadcast(packet);
             }
             else
             {
@@ -223,19 +261,44 @@ public static partial class MpManager
         }
     }
 
-    public static void DisconnectPeer()
+    public static void SendToPeer(long clientId, NetPacket packet)
     {
         if (IsConnected)
         {
+            packet.GetFirstAction().LogActionSend(true);
             if (IsHost)
             {
-                server.DisconnectClient();
-            } 
+                server.Send(clientId, packet);
+            }
             else
             {
-                client.Close();
+                client.Send(packet);
             }
-            Log.LogMessage("Peer connection disconnected");
+        }
+    }
+
+    public static void Dispatch(long senderId, NetPacket packet)
+    {
+        if (IsConnectedHost)
+        {
+            server.SendWhere((session) => session.ClientId != senderId, packet);
+        }
+    }
+
+    public static void DisconnectPeer(long clientId)
+    {
+        if (IsConnectedHost)
+        {
+            server.CloseSession(clientId);
+            Log.LogMessage($"Disconnected with client {clientId}");
+        }
+    }
+    public static void DisconnectPeer()
+    {
+        if (IsConnectedClient)
+        {
+            client.Close();
+            Log.LogMessage("Disconnected with server");
         }
     }
 
@@ -244,24 +307,24 @@ public static partial class MpManager
     /// Peer A <- Pong <- Peer B
     /// Peer A calculates latency
     /// </summary>
-    public static void SendPing()
+    public static void SendPing(long clientId)
     {
         if (!IsConnected) return;
         var t = TimestampNow;
         int id = _pingId++;
         pingSendTimes[id] = t;
-        SendToPeer(PingAction.CreatePingPacket(id));
+        SendToPeer(clientId, PingAction.CreatePingPacket(id));
     }
 
-    public static void SendPong(int id)
+    public static void SendPong(long clientId, int id)
     {
-        SendToPeer(PongAction.CreatePongPacket(id));
+        SendToPeer(clientId, PongAction.CreatePongPacket(id));
     }
 
-    public static void UpdateLatency(int id)
+    public static void UpdateLatency(long clientId, int id)
     {
         if (!pingSendTimes.TryRemove(id, out long t)) return;
-        Latency = (TimestampNow - t) / 2;
+        Peers[clientId].Latency = (TimestampNow - t) / 2;
     }
 
     public static string GetStatus()
@@ -273,9 +336,13 @@ public static partial class MpManager
         status.AppendLine($"Connected: {(IsConnected ? "Yes" : "No")}");
         if (IsConnected)
         {
-            status.AppendLine($"Kyouko ID: {PeerId}");
-            status.AppendLine($"Kyouko Address: {PeerAddress ?? "<Unknown>"}");
-            status.AppendLine($"Latency: {Latency} ms");
+            foreach(var (_, peer) in Peers)
+            {
+                status.AppendLine();
+                status.AppendLine($"{peer.CharacterID} ID: {peer.MachineId}");
+                status.AppendLine($"Address: {peer.IPAddress ?? "<Unknown>"}");
+                status.AppendLine($"Latency: {peer.Latency} ms");
+            }
         }
 
         return status.ToString();
@@ -293,7 +360,13 @@ public static partial class MpManager
         }
         if (IsConnected)
         {
-            return $"Multiplayer: {RoleTag} Connected to {PeerId} ({PeerAddress}), ping: {Latency} ms";
+            StringBuilder sb = new();
+            sb.Append($"Multiplayer: {RoleTag} Connected to ");
+            foreach(var (_, peer) in Peers)
+            {
+                sb.AppendLine($"{peer.CharacterID}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
+            }
+            return sb.ToString();
         }
         else
         {
@@ -309,5 +382,52 @@ public static partial class MpManager
         sb.AppendLine(GetBriefStatus());
         sb.AppendLine($"DLC: {string.Join(", ", ActiveDLCLabel)}");
         return sb.ToString();
+    }
+
+    public static void MapVote(MapVote vote, long clientId)
+    {
+        if (!IsConnectedHost)
+        {
+            return;
+        }
+        var previousVote = clientId == SERVER_ID ? MystiaManager.MyVote : Peers[clientId].IzakayaVote;
+        Log.Message($"{GetIdentifier(clientId)} voted {vote}, previous vote {previousVote}");
+        if (previousVote != null)
+        {
+            izakayaVotes.AddOrUpdate(previousVote, 1, (_, old) => old - 1);
+            if (izakayaVotes[previousVote] == 0)
+            {
+                izakayaVotes.TryRemove(previousVote, out int _);
+            }
+        }
+        izakayaVotes.AddOrUpdate(vote, 1, (_, old) => old + 1);
+        foreach(var (v, count) in izakayaVotes)
+        {
+            Log.Info($"map {v}, votes {count}");
+            if (count == Peers.Count + 1)
+            {
+                MapDecidedAction.Broadcast(v);
+
+                // For host who will not receive map decided
+                MapDecidedAction.ShowDialogAndEnterPrepSceneOnMainThread(v);
+                izakayaVotes.Clear();
+                return;
+            }
+        }
+    }
+
+    public static void DayOver(long clientId)
+    {
+        if (!IsConnectedHost) return;
+        Log.Message($"{GetIdentifier(clientId)} dayover");
+        dayOverSet.Add(clientId);
+        if(dayOverSet.Count == Peers.Count + 1)
+        {
+            ReadyAction.Broadcast();
+
+            // For host who will not receive map decided
+            PluginManager.Instance.RunOnMainThread(DaySceneManagerPatch.OnDayOver_Original);
+            dayOverSet.Clear();
+        }
     }
 }

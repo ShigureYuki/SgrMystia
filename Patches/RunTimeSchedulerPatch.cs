@@ -14,7 +14,7 @@ public partial class RunTimeSchedulerPatch
         if (MpManager.IsConnected && !MpManager.InStory)
         {
             SyncAction.Send();
-            KyoukoManager.TryAddHeightProcessor();
+            MpManager.PeerList.ForEach((peer) => peer.TryAddHeightProcessor());
         }
     }
 }
