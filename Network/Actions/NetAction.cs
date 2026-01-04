@@ -31,7 +31,8 @@ public enum ActionType : ushort
     GUEST_GEN_SPECIAL_ORDER,
     GUEST_SERVE,
     GUEST_LEAVE,
-    IZAKAYA_CLOSE
+    IZAKAYA_CLOSE,
+    GET_COLLECTABLE
 }
 
 [MemoryPackable]
@@ -63,6 +64,7 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.GUEST_SERVE, typeof(GuestServeAction))]
 [MemoryPackUnion((ushort)ActionType.GUEST_LEAVE, typeof(GuestLeaveAction))]
 [MemoryPackUnion((ushort)ActionType.IZAKAYA_CLOSE, typeof(IzakayaCloseAction))]
+[MemoryPackUnion((ushort)ActionType.GET_COLLECTABLE, typeof(GetCollectableAction))]
 [AutoLog]
 
 public abstract partial class NetAction
