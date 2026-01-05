@@ -15,7 +15,23 @@ public partial class DaySceneManagerPatch
     {
         PluginManager.CurrentGameScene = Scene.DayScene;
         MpManager.Initialize();
-        SceneTransitAction.Send(MpManager.LocalScene);
+        if (MpManager.IsConnected)
+        {
+            SceneTransitAction.Send(MpManager.LocalScene);
+            CommandScheduler.Enqueue(
+                executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
+                executeInfo: $"update character sprite on day scene",
+                execute: () =>
+                {
+                    if (MpManager.IsConnectedClient)
+                    {
+                        MystiaManager.UpdateCharacterSprite();
+                    }
+                },
+                timeoutSeconds: 120
+            );
+            MpManager.PeerList.ForEach((peer) => peer.characterSpriteDayInitialized = false);
+        }
         Log.LogInfo($"CurrentGameStage switched to DayScene");
     }
 
@@ -24,7 +40,7 @@ public partial class DaySceneManagerPatch
     public static void OnDayOver_Original()
     {
         _skipPatchOnDayOver = true;
-        if (MpManager.IsGameRoleClient)
+        if (MpManager.IsConnectedClient)
         {
             GuestInviteAction.Send(GameData.RunTime.Common.StatusTracker.Instance?.InvitedGuests.ToManagedList());
         }
@@ -81,6 +97,7 @@ public partial class DaySceneManagerPatch
 
 
         MystiaManager.IsDayOver = true;
+        Notify.ShowOnMainThread($"你已经准备好营业啦！");
         ReadyAction.Send();
         if (MpManager.IsConnectedHost)
         {
@@ -92,11 +109,7 @@ public partial class DaySceneManagerPatch
         //     Dialog.ShowReadyDialog(true, OnDayOver_Original);
         //     return false;
         // }
-        // else
-        // {
-        //     Dialog.ShowReadyDialog(false, null);
-        //     return false;
-        // }
+        // Dialog.ShowReadyDialog(false, null);
         return false;
     }
 }

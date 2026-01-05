@@ -41,6 +41,6 @@ public partial class ExtractAction : NetAction
         {
             GridIndex = gridIndex
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

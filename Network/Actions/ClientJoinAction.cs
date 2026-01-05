@@ -19,7 +19,7 @@ public partial class ClientJoinAction : NetAction
     {
         if (ClientId == MpManager.ClientId)
         {
-            Log.Info($"received same client join, ignore");
+            Log.Info($"received my self join, ignore");
             return;
         } 
         if (MpManager.IsConnectedHost)
@@ -31,7 +31,7 @@ public partial class ClientJoinAction : NetAction
 
     public PeerManager SessionEstablished()
     {
-        return new PeerManager(MpManager.GetPeerAvailableCharacter())
+        return new PeerManager(Info.PlayerCharaterType)
         {
             MachineId = Info.MachineId,
             ActiveDLCLabel = Info.ActiveDLCLabel ?? [],

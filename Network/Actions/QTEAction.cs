@@ -39,6 +39,6 @@ public partial class QTEAction : NetAction
             GridIndex = gridIndex,
             QTEScore = qteScore
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

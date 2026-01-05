@@ -26,7 +26,7 @@ public partial class GuestsManagerPatch
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
             if (MpManager.IsHost){
-                string uuid = NightGuestManager.StoreGuest(initializedController);
+                string uuid = WorkSceneManager.StoreGuest(initializedController);
 
                 var array = initializedController.GetAllGuests().ToIl2CppReferenceArray();
                 if (array != null)
@@ -244,15 +244,15 @@ public partial class GuestsManagerPatch
                 targetDeskCode = seatableDeskCodes.GetRandomOne();
 
                 var seatRand = UnityEngine.Random.Range(0, 2);
-                var guuid = NightGuestManager.GetGuestUUID(toTry);
+                var guuid = WorkSceneManager.GetGuestUUID(toTry);
 
-                NightGuestManager.SetGuestDeskcodeSeat(guuid, seatRand);
-                NightGuestManager.SetGuestDeskcode(guuid, targetDeskCode);
-                NightGuestManager.SetGuestStatus(guuid, NightGuestManager.Status.Seated);
+                WorkSceneManager.SetGuestDeskcodeSeat(guuid, seatRand);
+                WorkSceneManager.SetGuestDeskcode(guuid, targetDeskCode);
+                WorkSceneManager.SetGuestStatus(guuid, WorkSceneManager.Status.Seated);
 
                 Log.LogDebug($"TrySendToSeat_Prefix called, desk code {targetDeskCode}, seat {seatRand}");
 
-                GuestSeatedAction.Send(NightGuestManager.GetGuestUUID(toTry), targetDeskCode, firstSpawn, seatRand);
+                GuestSeatedAction.Send(WorkSceneManager.GetGuestUUID(toTry), targetDeskCode, firstSpawn, seatRand);
             }
         }
         return true;
@@ -271,25 +271,25 @@ public partial class GuestsManagerPatch
     {
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            var uuid = NightGuestManager.GetGuestUUID(toLeave);
+            var uuid = WorkSceneManager.GetGuestUUID(toLeave);
             Log.LogInfo($"LeaveFromDesk_Prefix called, {uuid} leaving");
 
             if (MpManager.IsClient)
             {
-                if (NightGuestManager.IsGuestNull(toLeave))
+                if (WorkSceneManager.IsGuestNull(toLeave))
                 {
                     Log.LogError($"{uuid} toLeave or its component is null, will stop executing LeaveFromDesk");
                     return false;
                 }
-                return NightGuestManager.CheckStatus(uuid, NightGuestManager.Status.Left);
+                return WorkSceneManager.CheckStatus(uuid, WorkSceneManager.Status.Left);
             }
             else
             {
-                if (NightGuestManager.CheckStatus(uuid, NightGuestManager.Status.Left))
+                if (WorkSceneManager.CheckStatus(uuid, WorkSceneManager.Status.Left))
                 {
                     return true;
                 }
-                NightGuestManager.SetGuestStatus(uuid, NightGuestManager.Status.Left);
+                WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Left);
                 GuestLeaveAction.Send(uuid, GuestLeaveAction.LeaveType.Other);
             }
         }
@@ -313,12 +313,12 @@ public partial class GuestsManagerPatch
         {
             if (MpManager.IsClient)
             {
-                return NightGuestManager.CheckStatus(NightGuestManager.GetGuestUUID(toPayAndLeave), NightGuestManager.Status.Left);
+                return WorkSceneManager.CheckStatus(WorkSceneManager.GetGuestUUID(toPayAndLeave), WorkSceneManager.Status.Left);
             }
             else
             {
-                NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toPayAndLeave), NightGuestManager.Status.Left);
-                GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toPayAndLeave), GuestLeaveAction.LeaveType.PayAndLeave);
+                WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toPayAndLeave), WorkSceneManager.Status.Left);
+                GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toPayAndLeave), GuestLeaveAction.LeaveType.PayAndLeave);
             }
         }
         return true;
@@ -340,12 +340,12 @@ public partial class GuestsManagerPatch
         {
             if (MpManager.IsClient)
             {
-                return NightGuestManager.CheckStatus(NightGuestManager.GetGuestUUID(toExBadLeave), NightGuestManager.Status.Left);
+                return WorkSceneManager.CheckStatus(WorkSceneManager.GetGuestUUID(toExBadLeave), WorkSceneManager.Status.Left);
             }
             else
             {
-                NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toExBadLeave), NightGuestManager.Status.Left);
-                GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toExBadLeave), GuestLeaveAction.LeaveType.ExBadLeave);
+                WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toExBadLeave), WorkSceneManager.Status.Left);
+                GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toExBadLeave), GuestLeaveAction.LeaveType.ExBadLeave);
             }
         }
         return true;
@@ -365,8 +365,8 @@ public partial class GuestsManagerPatch
         Log.LogInfo($"RepellAndLeavePay_Prefix called");
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toRepell), NightGuestManager.Status.Left);
-            GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.RepellAndLeavePay);
+            WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toRepell), WorkSceneManager.Status.Left);
+            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.RepellAndLeavePay);
         }
         return true;
     }
@@ -385,12 +385,12 @@ public partial class GuestsManagerPatch
         Log.LogInfo($"RepellAndLeaveNoPay_Prefix called");
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            var uuid = NightGuestManager.GetGuestUUID(toRepell);
+            var uuid = WorkSceneManager.GetGuestUUID(toRepell);
             if (uuid == null)
             {
                 return true;
             }
-            NightGuestManager.SetGuestStatus(uuid, NightGuestManager.Status.Left);
+            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Left);
             GuestLeaveAction.Send(uuid, GuestLeaveAction.LeaveType.RepellAndLeaveNoPay);
         }
         return true;
@@ -410,13 +410,14 @@ public partial class GuestsManagerPatch
         Log.LogInfo($"PlayerRepell_Prefix called");
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            var toRepell = GuestsManager.instance.GetInDeskGuest(deskCode);
-            NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toRepell), NightGuestManager.Status.Left);
-            GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.PlayerRepell);
+            var toRepell = __instance.GetInDeskGuest(deskCode);
+            WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toRepell), WorkSceneManager.Status.Left);
+            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.PlayerRepell);
 
-            if (__instance == null || __instance?.GetInDeskGuest(deskCode) == null)
+            if (WorkSceneManager.IsGuestNull(toRepell))
             {
-                Log.LogError($"__instance null {__instance != null}, GetInDeskGuest null {__instance?.GetInDeskGuest(deskCode) != null}, will stop executing PlayerRepell");
+                Log.LogError($"toRepell is null, will stop executing PlayerRepell");
+                WorkSceneManager.RemoveOccupiedDesk(deskCode);
                 return false;
             }
         }
@@ -441,12 +442,12 @@ public partial class GuestsManagerPatch
         {
             if (MpManager.IsClient)
             {
-                return NightGuestManager.CheckStatus(NightGuestManager.GetGuestUUID(toPatientDepletedLeave), NightGuestManager.Status.Left);
+                return WorkSceneManager.CheckStatus(WorkSceneManager.GetGuestUUID(toPatientDepletedLeave), WorkSceneManager.Status.Left);
             }
             else
             {
-                NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toPatientDepletedLeave), NightGuestManager.Status.Left);
-                GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toPatientDepletedLeave), GuestLeaveAction.LeaveType.PatientDepletedLeave);
+                WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toPatientDepletedLeave), WorkSceneManager.Status.Left);
+                GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toPatientDepletedLeave), GuestLeaveAction.LeaveType.PatientDepletedLeave);
             }
         }
         return true;
@@ -470,8 +471,8 @@ public partial class GuestsManagerPatch
             // NightScene_GuestManagementUtility_GuestsManager__GenerateOrderSession
             if (Functional.CheckStacktraceContains("GenerateOrderSession"))
             {
-                NightGuestManager.SetGuestStatus(NightGuestManager.GetGuestUUID(toPayAndLeave), NightGuestManager.Status.Left);
-                GuestLeaveAction.Send(NightGuestManager.GetGuestUUID(toPayAndLeave), GuestLeaveAction.LeaveType.PayAndLeave);
+                WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toPayAndLeave), WorkSceneManager.Status.Left);
+                GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toPayAndLeave), GuestLeaveAction.LeaveType.PayAndLeave);
             }
         }
         return true;
@@ -492,9 +493,9 @@ public partial class GuestsManagerPatch
         Log.LogDebug($"EvaluateOrder_Postfix called");
         if (MpManager.IsConnected && !MpManager.InStory)
         {
-            var uuid = NightGuestManager.GetGuestUUID(toEvaluate);
-            NightGuestManager.ResetGuestOrderServed(uuid);
-            NightGuestManager.SetGuestStatus(uuid, NightGuestManager.Status.OrderEvaluated);
+            var uuid = WorkSceneManager.GetGuestUUID(toEvaluate);
+            WorkSceneManager.ResetGuestOrderServed(uuid);
+            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.OrderEvaluated);
         }
     }
 
@@ -511,21 +512,21 @@ public partial class GuestsManagerPatch
     {
         if (MpManager.IsConnectedClient)
         {
-            Log.LogInfo($"GenerateOrderSession prefix for {NightGuestManager.GetGuestUUID(guestGroup)}"); 
+            Log.LogInfo($"GenerateOrderSession prefix for {WorkSceneManager.GetGuestUUID(guestGroup)}"); 
         }
         if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            var uuid = NightGuestManager.GetGuestUUID(guestGroup);
+            var uuid = WorkSceneManager.GetGuestUUID(guestGroup);
             Log.LogInfo($"GenerateOrderSession prevented for {uuid}");
-            if (NightGuestManager.CheckStatusIn(uuid, [NightGuestManager.Status.Seated, NightGuestManager.Status.OrderEvaluated]))
+            if (WorkSceneManager.CheckStatusIn(uuid, [WorkSceneManager.Status.Seated, WorkSceneManager.Status.OrderEvaluated]))
             {
-                NightGuestManager.SetGuestStatus(uuid, NightGuestManager.Status.PendingOrder);
+                WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.PendingOrder);
             } 
             else
             {
-                if (!NightGuestManager.CheckStatus(uuid, NightGuestManager.Status.OrderGenerated))
+                if (!WorkSceneManager.CheckStatus(uuid, WorkSceneManager.Status.OrderGenerated))
                 {
-                    Log.Warning($"GenerateOrderSession, failed to set status for {uuid}, status now {NightGuestManager.GetGuestStatusForLog(uuid)}");
+                    Log.Warning($"GenerateOrderSession, failed to set status for {uuid}, status now {WorkSceneManager.GetGuestStatusForLog(uuid)}");
                 }
             }
             return false;
@@ -537,15 +538,10 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]    
     public static void GenerateOrderSession_Postfix(GuestsManager __instance, GuestGroupController guestGroup)
     {
-        if (MpManager.IsConnectedClient)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            Log.LogInfo($"GenerateOrderSession postfix for {NightGuestManager.GetGuestUUID(guestGroup)}"); 
-        }
-        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
-        {
-            const int PatientSecs = 30;
-            guestGroup.SetPatient(System.Math.Min(guestGroup.CurrentPatient + PatientSecs, guestGroup.MaxPatient));
-
+            Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}"); 
+            CommandScheduler.DelayExecute(WorkSceneManager.PatientAddedSecs, () => WorkSceneManager.SafeAddPatient(guestGroup));
         }
     }
 

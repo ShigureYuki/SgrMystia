@@ -20,6 +20,8 @@ public partial class GameInfo
     public HashSet<int> DLCNormalGuests;
     public HashSet<int> DLCSpecialGuests;
 
+    public PlayerCharacter.Type PlayerCharaterType;
+
     public GameInfo()
     {
         MachineId = MpManager.PlayerId;
@@ -34,6 +36,8 @@ public partial class GameInfo
         DLCBeverages = DLCManager.Beverages;
         DLCNormalGuests = DLCManager.NormalGuests;
         DLCSpecialGuests = DLCManager.SpecialGuests;
+
+        PlayerCharaterType = MpManager.CharacterType;
     }
 
     public static GameInfo FromPeerManager(PeerManager p)
@@ -52,6 +56,8 @@ public partial class GameInfo
             DLCBeverages = p.Beverages,
             DLCNormalGuests = p.NormalGuests,
             DLCSpecialGuests = p.SpecialGuests,
+
+            PlayerCharaterType = p.CharacterType,
         };
     }
 }

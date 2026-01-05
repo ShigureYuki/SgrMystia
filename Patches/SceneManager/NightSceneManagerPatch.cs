@@ -23,19 +23,25 @@ public partial class NightSceneManagerPatch
         {
             return;
         }
-        NightGuestManager.Clear();
+        WorkSceneManager.Clear();
         MpManager.Initialize();
 
         CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-            executeInfo: $"spawn night kyouko and add night time",
+            executeInfo: $"update sprite, spawn night Character and add night time",
             execute: () =>
             {
+                if (MpManager.IsConnectedClient)
+                {
+                    MystiaManager.UpdateCharacterSprite();
+                    MystiaManager.SetWorkscenePortrayal();
+                }
                 var position = MystiaManager.Instance.GetPosition();
                 MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
-                NightGuestManager.ModifyWorkTimeLeft(SceneManager.NIGHT_WHOLE_TIME * 2);
+                WorkSceneManager.ModifyWorkTimeLeft(SceneManager.NIGHT_WHOLE_TIME * 2);
             },
             timeoutSeconds: 120
         );
+        MpManager.PeerList.ForEach((peer) => peer.characterSpriteNightInitialized = false);
     }
 }

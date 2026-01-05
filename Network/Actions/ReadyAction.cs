@@ -1,4 +1,5 @@
 using MemoryPack;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -17,7 +18,7 @@ public partial class ReadyAction : NetAction
         }
         if (AllReady)
         {
-            PluginManager.Instance.RunOnMainThread(DaySceneManagerPatch.OnDayOver_Original);
+            CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
             return;
         }
         Sender.IsReady = true;
@@ -28,12 +29,12 @@ public partial class ReadyAction : NetAction
     public static void Send()
     {
         var packet = NetPacket.FromSingleAction(new ReadyAction());
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 
     public static void Broadcast()
     {
         var packet = NetPacket.FromSingleAction(new ReadyAction{AllReady = true});
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

@@ -21,7 +21,7 @@ public partial class ExtractFoodAction : NetAction
         {
             GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance?.RemoveStoredFood(Food.GetFromLocal());
             WorkSceneStoragePannelPatch.instanceRef?.UpdateFoodField();
-            WorkSceneStoragePannelPatch.instanceRef?.m_FoodsGroup.UpdateElements();
+            WorkSceneStoragePannelPatch.instanceRef?.m_FoodsGroup?.UpdateElements();
         });
     }
 
@@ -35,6 +35,6 @@ public partial class ExtractFoodAction : NetAction
         {
             Food = food
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

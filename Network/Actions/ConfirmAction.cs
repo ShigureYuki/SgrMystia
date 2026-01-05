@@ -19,7 +19,7 @@ public partial class MapDecidedAction : NetAction
         {
             Decided = vote
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 
     public static void ShowDialogAndEnterPrepSceneOnMainThread(MapVote Decided)

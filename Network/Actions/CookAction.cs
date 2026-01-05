@@ -52,6 +52,6 @@ public partial class CookAction : NetAction
             RecipeId = recipeId,
             Food = food
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

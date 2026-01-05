@@ -31,67 +31,20 @@ public partial class GuestSeatedAction : NetAction
             return;
         }
 
-        bool executeWhen()
-        {
-            if (NightGuestManager.CheckStatus(GuestUniqId, NightGuestManager.Status.Generated) && !MpManager.InStory)
-            {
-                if (GuestsManager.instance.GetInDeskGuest(DeskId) == null)
-                {
-                    return true;
-                }
-                if (!GuestsManager.instance.CheckGuestIsInDesk(DeskId))
-                {
-                    return true;
-                }
-                var guestTargetDesk = NightGuestManager.GetGuestUUID(GuestsManager.instance.GetInDeskGuest(DeskId));
-                return NightGuestManager.GetGuestDeskcodeSeat(guestTargetDesk) != DeskId + 1;
-            }
-            return false;
-        }
+        bool executeWhen() => ExecuteWhen(GuestUniqId, DeskId);
 
-        void respawn()
-        {
-            var info = NightGuestManager.GetGuestInfo(GuestUniqId);
-            NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.PendingGenerate);
-            NightGuestManager.SpawnGuestGroup(info, GuestUniqId);
-            Log.LogWarning($"Seated-Respawned: guid {GuestUniqId}");
-        }
-
-        void onExecute()
-        {
-            var guestTargetDesk = GuestsManager.instance.GetInDeskGuest(DeskId);
-            var guest = NightGuestManager.GetGuest(GuestUniqId);
-
-            if (guestTargetDesk != null && guestTargetDesk != guest)
-            {
-                Log.LogWarning($"guest {GuestUniqId}, guestTargetDesk not null, will force set previous guest {NightGuestManager.GetGuestUUID(guestTargetDesk)} out, DeskId {DeskId}, SeatId {SeatId}");
-                GuestsManager.instance.SetGuestOutDesk(guestTargetDesk);
-                GuestsManager.instance.occupiedDesks.Remove(DeskId);
-            }
-
-            NightGuestManager.SetGuestDeskcodeSeat(GuestUniqId, SeatId);
-
-            var seated = GuestsManagerPatch.TrySendToSeat_Original(GuestsManager.instance, guest, FirstSpawn, DeskId, true);
-            if (seated)
-            {
-                NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.Seated);
-                NightGuestManager.SetGuestDeskcode(GuestUniqId, guest.DeskCode);
-            } 
-            else
-            {
-                Log.LogError($"try send to seat fail, guest {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}");
-            }
-
-        }
+        void onExecute() => Execute(GuestUniqId, DeskId, SeatId, FirstSpawn);
 
         void beforeExecute()
         {
-            if (NightGuestManager.IsGuestNull(GuestUniqId))
+            if (WorkSceneManager.IsGuestNull(GuestUniqId))
             {
                 respawn();
             }
         }
-        
+
+        void respawn() => Respawn(GuestUniqId);
+
         CommandScheduler.Enqueue(
             executeWhen: executeWhen,
             executeInfo: $"Seated: guid {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}",
@@ -100,10 +53,10 @@ public partial class GuestSeatedAction : NetAction
             timeoutSeconds: 15,
             onTimeout: () =>
             {
-                if (NightGuestManager.IsGuestNotNull(GuestUniqId))
+                if (WorkSceneManager.IsGuestNotNull(GuestUniqId))
                 {
                     var prev = GuestsManager.instance.GetInDeskGuest(DeskId);
-                    Log.LogWarning($"Seated time-out for {GuestUniqId}, will force set previous guest {NightGuestManager.GetGuestUUID(prev)} out: DeskId {DeskId}, SeatId {SeatId}");
+                    Log.LogWarning($"Seated time-out for {GuestUniqId}, will force set previous guest {WorkSceneManager.GetGuestUUID(prev)} out: DeskId {DeskId}, SeatId {SeatId}");
                     GuestsManager.instance.SetGuestOutDesk(prev);
                 }
                 else
@@ -126,6 +79,58 @@ public partial class GuestSeatedAction : NetAction
         );
     }
 
+    public static void Respawn(string GuestUniqId)
+    {
+        var info = WorkSceneManager.GetGuestInfo(GuestUniqId);
+        WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.PendingGenerate);
+        WorkSceneManager.SpawnGuestGroup(info, GuestUniqId);
+        Log.LogWarning($"Respawned: guid {GuestUniqId}");
+    }
+
+    public static void Execute(string GuestUniqId, int DeskId, int SeatId, bool FirstSpawn)
+    {
+        var guestTargetDesk = GuestsManager.instance.GetInDeskGuest(DeskId);
+        var guest = WorkSceneManager.GetGuest(GuestUniqId);
+
+        if (guestTargetDesk != null && guestTargetDesk != guest)
+        {
+            Log.LogWarning($"guest {GuestUniqId}, guestTargetDesk not null, will force set previous guest {WorkSceneManager.GetGuestUUID(guestTargetDesk)} out, DeskId {DeskId}, SeatId {SeatId}");
+            GuestsManager.instance.SetGuestOutDesk(guestTargetDesk);
+            WorkSceneManager.RemoveOccupiedDesk(DeskId);
+        }
+
+        WorkSceneManager.SetGuestDeskcodeSeat(GuestUniqId, SeatId);
+
+        var seated = GuestsManagerPatch.TrySendToSeat_Original(GuestsManager.instance, guest, FirstSpawn, DeskId, true);
+        if (seated)
+        {
+            WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Seated);
+            WorkSceneManager.SetGuestDeskcode(GuestUniqId, guest.DeskCode);
+        }
+        else
+        {
+            Log.LogError($"try send to seat fail, guest {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}");
+        }
+    }
+
+    public static bool ExecuteWhen(string GuestUniqId, int DeskId)
+    {
+        if (WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.Generated) && !MpManager.InStory)
+        {
+            if (GuestsManager.instance.GetInDeskGuest(DeskId) == null)
+            {
+                return true;
+            }
+            if (!GuestsManager.instance.CheckGuestIsInDesk(DeskId))
+            {
+                return true;
+            }
+            var guestTargetDesk = WorkSceneManager.GetGuestUUID(GuestsManager.instance.GetInDeskGuest(DeskId));
+            return WorkSceneManager.GetGuestDeskcodeSeat(guestTargetDesk) != DeskId + 1;
+        }
+        return false;
+    }
+
     public static void Send(string guestUniqId, int deskId, bool firstSpawn, int seatId)
     {
         NetPacket packet = new([new GuestSeatedAction
@@ -135,7 +140,7 @@ public partial class GuestSeatedAction : NetAction
             FirstSpawn = firstSpawn,
             SeatId = seatId
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }
 

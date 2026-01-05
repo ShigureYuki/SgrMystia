@@ -13,7 +13,7 @@ public partial class HelloAckAction : NetAction
     public long ClientId { get; set; }
     public System.Guid ReconnectToken { get; set; }
     public string RejectReason { get; set; }
-
+    public PlayerCharacter.Type ClientCharacterType { get; set; }
     public GameInfo Info;
 
     public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
@@ -21,9 +21,9 @@ public partial class HelloAckAction : NetAction
 
     public override void OnReceivedDerived() {}
 
-    public bool SessionEstablished(out PeerManager peer)
+    public bool SessionEstablished(out PeerManager peerHost)
     {
-        peer = new PeerManager(MpManager.GetPeerAvailableCharacter())
+        peerHost = new PeerManager(Info.PlayerCharaterType)
         {
             MachineId = Info.MachineId,
             ActiveDLCLabel = Info.ActiveDLCLabel ?? [],

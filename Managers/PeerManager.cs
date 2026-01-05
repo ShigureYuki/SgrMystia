@@ -1,50 +1,87 @@
+using System;
+using System.Collections.Generic;
 using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
+
 using GameData.RunTime.DaySceneUtility;
+using SgrYuki.Utils;
 using UnityEngine;
 
 
 namespace MetaMystia;
 
-[AutoLog]
-public partial class PeerManager(PeerManager.Character cha)
+public static class PlayerCharacter
 {
+    public const string Mystia_ID = "Mystia";
+    public const int Mystia_ID_Int = -1;
     public const string Kyouko_ID = "Kyouko";
     public const int Kyouko_ID_Int = 14;
     public const string Kosuzu_ID = "Kosuzu";
     public const int Kosuzu_ID_Int = 18;
     public const string Aunn_ID = "Aunn";
     public const int Aunn_ID_Int = 19;
+    public const string Sakuya_ID = "Sakuya";
+    public const int Sakuya_ID_Int = 20;
 
-    public enum Character
+
+    public enum Type
     {
+        Mystia,
         Kyouko,
         Kosuzu,
-        Aunn
+        Aunn,
+        Sakuya
     }
 
-    public readonly Character CharacterType = cha;
-    public readonly string CharacterID = cha switch
+    public static int IntID(this Type cha) => cha switch
     {
-        Character.Kyouko => Kyouko_ID,
-        Character.Kosuzu => Kosuzu_ID,
-        Character.Aunn => Aunn_ID,
-        _ => Kyouko_ID,
+        Type.Mystia => Mystia_ID_Int,
+        Type.Kyouko => Kyouko_ID_Int,
+        Type.Kosuzu => Kosuzu_ID_Int,
+        Type.Aunn => Aunn_ID_Int,
+        Type.Sakuya => Sakuya_ID_Int,
+        _ => Sakuya_ID_Int,
     };
-    public readonly string CharacterCHN = cha switch
+
+    public static string CharacterID(this Type cha) => cha switch
     {
-        Character.Kyouko => "幽谷响子",
-        Character.Kosuzu => "本居小铃",
-        Character.Aunn => "高丽野阿吽",
-        _ => Kyouko_ID,
+        Type.Mystia => Kyouko_ID,   // Let client generate kyouko and change sprite
+        Type.Kyouko => Kyouko_ID,
+        Type.Kosuzu => Kosuzu_ID,
+        Type.Aunn => Aunn_ID,
+        Type.Sakuya => Sakuya_ID,
+        _ => Sakuya_ID,
     };
-    public readonly int CharacterIDInt = cha switch
+
+    public static string CharacterCHN(this Type cha) => cha switch
     {
-        Character.Kyouko => Kyouko_ID_Int,
-        Character.Kosuzu => Kosuzu_ID_Int,
-        Character.Aunn => Aunn_ID_Int,
-        _ => Kyouko_ID_Int,
+        Type.Mystia => "米斯蒂娅",
+        Type.Kyouko => "幽谷响子",
+        Type.Kosuzu => "本居小铃",
+        Type.Aunn => "高丽野阿吽",
+        Type.Sakuya => "十六夜咲夜",
+        _ => "十六夜咲夜",
     };
+
+    public static List<Type> GetCharacterTypeList()
+    {
+        return [Type.Kyouko, Type.Kosuzu, Type.Aunn, Type.Sakuya];
+    }
+
+}
+
+
+[AutoLog]
+public partial class PeerManager(PlayerCharacter.Type cha)
+{
+    public readonly PlayerCharacter.Type CharacterType = cha;
+
+    public string CharacterID => CharacterType.CharacterID();
+    public string CharacterCHN => CharacterType.CharacterCHN();
+    public int CharacterIDInt => CharacterType.IntID();
+
+    public bool characterSpriteDayInitialized = false;
+    public bool characterSpriteNightInitialized = false;
 
     public string MapLabel { get; private set; }
     public Common.UI.Scene Scene;
@@ -167,19 +204,65 @@ public partial class PeerManager(PeerManager.Character cha)
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
+                if (CharacterType == PlayerCharacter.Type.Mystia)
+                {
+                    var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterID)?.Character; 
+                    if(!characterSpriteDayInitialized && ret != null)
+                    {
+                        Log.Message($"updating day kyouko's sprite to mystia..");
+                        CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
+                        characterSpriteDayInitialized = true;
+                    }
+                    return ret;        
+                }
                 return DayScene.DaySceneMap.TryGetCharacter(CharacterID)?.Character;        
             case Common.UI.Scene.WorkScene:
                 if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID))
                 {
                     Log.LogWarning($"Character '{CharacterID}' not found in character collection, try respawn..");
-                    SgrYuki.Utils.CommandScheduler.Enqueue(
+                    CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {CharacterID}",
                         execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), true, true)
                     );
                     return null;
                 }
+                if (CharacterType == PlayerCharacter.Type.Mystia)
+                {
+                    var ret = Common.SceneDirector.Instance.characterCollection[CharacterID]; 
+                    if(!characterSpriteNightInitialized && ret != null)
+                    {
+                        Log.Message($"updating night kyouko's sprite to mystia..");
+                        CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
+                        characterSpriteNightInitialized = true;
+                    }
+                    return ret; 
+                }
                 return Common.SceneDirector.Instance.characterCollection[CharacterID];
+            default:
+                Log.LogWarning($"GetCharacterComponent called in invalid scene");
+                return null;
+        }
+    }
+
+    public static CharacterControllerUnit GetCharacterUnit(PlayerCharacter.Type cha)
+    {
+        switch (MpManager.LocalScene)
+        {
+            case Common.UI.Scene.DayScene:
+                return DayScene.DaySceneMap.TryGetCharacter(cha.CharacterID())?.Character;        
+            case Common.UI.Scene.WorkScene:
+                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.CharacterID()))
+                {
+                    Log.LogWarning($"Character '{cha.CharacterID()}' not found in character collection, try respawn..");
+                    CommandScheduler.Enqueue(
+                        executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
+                        executeInfo: $"respawn night {cha.CharacterID()}",
+                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), cha.CharacterID(), cha.IntID())
+                    );
+                    return null;
+                }
+                return Common.SceneDirector.Instance.characterCollection[cha.CharacterID()];
             default:
                 Log.LogWarning($"GetCharacterComponent called in invalid scene");
                 return null;
@@ -364,12 +447,23 @@ public partial class PeerManager(PeerManager.Character cha)
             return;
         }
         Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterIDInt, position, CharacterID);
-        Log.LogWarning($"Spawned {CharacterID} for testing");
+        Log.LogWarning($"Spawned {CharacterID}");
         if (enableHeightProcessor)
         {
             TryAddHeightProcessor();
         }
         IgnoreCollisionWithSelf(ignoreCollisionWithSelf);
+    }
+
+    public static void SpawnNightCharacter(Vector2 position, string CharacterID, int CharacterIDInt)
+    {
+        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.InStory)
+        {
+            Log.LogWarning($"{CharacterID} already exists or in story, skip spawning");
+            return;
+        }
+        Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterIDInt, position, CharacterID);
+        Log.LogWarning($"Spawned {CharacterID}");
     }
 
     public void TryAddHeightProcessor()
@@ -436,5 +530,34 @@ public partial class PeerManager(PeerManager.Character cha)
             Common.SceneDirector.Instance.characterCollection["Self"].cl2d,
             ignore);
         Log.LogInfo($"IgnoreCollisionWithSelf set to {ignore}");
+    }
+
+    public static void UpdateCharacterSprite(CharacterControllerUnit unit, GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
+    {
+        if (unit != null && spriteSetCompact != null)
+        {
+            unit.UpdateCharacterSprite(spriteSetCompact);
+            Log.Message($"updated {unit?.name} sprite to {spriteSetCompact.name}");
+        }
+        else
+        {
+            Log.Error($"unit is null {unit == null}, sprite is null {spriteSetCompact == null}");
+        }
+    }
+
+    public static void RestoreKyoukoSprite()
+    {
+        var unit = GetCharacterUnit(PlayerCharacter.Type.Kyouko);
+        UpdateCharacterSprite(unit, GetNPCSpriteSetCompact(PlayerCharacter.Kyouko_ID));
+    }
+
+    public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact GetNPCSpriteSetCompact(string npcName)
+    {
+        return GameData.Core.Collections.DaySceneUtility.DataBaseDay.allNPCs[npcName]?.GetVisual();
+    }
+
+    public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact GetSpecialGuestSpriteSetCompact(int guestId)
+    {
+        return GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[guestId]?.CharacterPixel.GetDefaultPixel(true);
     }
 }

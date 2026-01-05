@@ -1,3 +1,4 @@
+using System;
 using Common.CharacterUtility;
 using UnityEngine;
 
@@ -19,6 +20,9 @@ public partial class MystiaManager
 
     public static MapVote MyVote;
     public static bool IsDayOver = false;
+
+    public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
+    public static Sprite originalNightSceneSprite {get; private set;} = null;
 
     public static MystiaManager Instance
     {
@@ -120,5 +124,75 @@ public partial class MystiaManager
             return Vector2.zero;
         }
         return rb.position;
+    }
+
+    public static void RestoreCharacterSprite() => Instance.UpdateCharacterSprite(originalCompact);
+    public static void UpdateCharacterSprite() => Instance.UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.CharacterID()));
+
+    private void UpdateCharacterSprite(GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
+    {
+        PeerManager.UpdateCharacterSprite(GetCharacterUnit(), spriteSetCompact);
+    }
+
+    public void StoreOriginalCharacterSprite(bool overrideExisting = false)
+    {
+        if (originalCompact == null || overrideExisting)
+        {
+            var skinInfo = GameData.RunTime.Common.RunTimeAlbum.PlayerSkinSet();
+            var special = new Il2CppSystem.Nullable<int>();
+            originalCompact = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SelfSpriteSet.GetPixel(skinInfo, true, special);
+            Log.Message($"stored original compact {originalCompact.name}");
+        }
+    }
+
+    public static void RestoreNightSceneSprite() => SetWorkscenePortrayalSprite(originalNightSceneSprite);
+    public void StoreOriginalNightSceneSprite(bool overrideExisting = false)
+    {
+        if (originalNightSceneSprite == null || overrideExisting)
+        {
+            originalNightSceneSprite = NightScene.UI.UIManager.Instance.characterPortrayal.activeSprite;
+            Log.Message($"stored original NightSceneSprite {originalNightSceneSprite.name}");
+        }
+    }
+
+    private static void SetWorkscenePortrayalSprite(Sprite sprite)
+    {
+        if (sprite != null)
+        {
+            NightScene.UI.UIManager.Instance.SetPortrayal(sprite, Vector2.zero);
+            Log.Message($"SetWorkscenePortrayal to {sprite.name}");
+        }
+    }
+    private static void SetWorkscenePortrayal(int characterId)
+    {
+        try
+        {
+            var sprite = GetCharacterSprite(characterId);
+            SetWorkscenePortrayalSprite(sprite);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"SetWorkscenePortrayal, {ex.Message}, {ex.StackTrace}");
+        }
+    }
+    public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.IntID());
+
+    public static Sprite GetCharacterSprite(int characterId)
+    {
+        var asset = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[characterId].characterPortrayal.defaultPortrayal.m_VisualAssetAtlasReference[0];
+        var sprite = asset.Asset.Cast<Sprite>();
+        return sprite;
+    }
+
+    public static void Test()
+    {
+        // var a = GetNPCSpriteSetCompact(PlayerCharacter.Kyouko_ID);
+        // var b = new Common.UI.SelectedPartnerDescriber();
+        // var c = DLCManager.CoreDataPack.NormalNpcProfile.Asset.Cast<GameData.Profile.NPCProfile>().allNPCData[0];
+        // var d = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[14].characterPortrayal.defaultPortrayal.m_VisualAssetAtlasReference[0];
+        // var e = d.Asset.Cast<UnityEngine.Sprite>();
+        // NightScene.UI.UIManager.Instance.characterPortrayal.activeSprite
+        // MetaMystia.PeerManager.SetWorkscenePortrayal(13)
+        // NightScene.UI.UIManager.Instance.SetPortrayal(e, Vector2.zero);
     }
 }

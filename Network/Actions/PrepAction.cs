@@ -58,6 +58,6 @@ public partial class PrepAction : NetAction
             PrepTable = prepTable,
             Ready = ready
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

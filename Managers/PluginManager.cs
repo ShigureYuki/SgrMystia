@@ -91,11 +91,11 @@ public partial class PluginManager : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.F9))
             {
-                NightGuestManager.CloseIzakayaIfPossible(); 
+                WorkSceneManager.CloseIzakayaIfPossible(); 
             }
             if (Input.GetKeyDown(KeyCode.F10))
             {
-                NightGuestManager.ModifyWorkTimeLeft(3); 
+                WorkSceneManager.ModifyWorkTimeLeft(3); 
             }
             if (Input.GetKeyDown(KeyCode.F11))
             {

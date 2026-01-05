@@ -21,7 +21,7 @@ public partial class StoreFoodAction : NetAction
         {
             IzakayaConfigurePatch.StoreFood_Original(Food.ToSellable());
             WorkSceneStoragePannelPatch.instanceRef?.UpdateFoodField();
-            WorkSceneStoragePannelPatch.instanceRef?.m_FoodsGroup.UpdateElements();
+            WorkSceneStoragePannelPatch.instanceRef?.m_FoodsGroup?.UpdateElements();
         });
     }
 
@@ -35,6 +35,6 @@ public partial class StoreFoodAction : NetAction
         {
             Food = food
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

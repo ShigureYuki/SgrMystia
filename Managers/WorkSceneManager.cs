@@ -12,7 +12,7 @@ using static NightScene.GuestManagementUtility.GuestsManager;   // OrderBase
 namespace MetaMystia;
 
 [AutoLog]
-public static partial class NightGuestManager
+public static partial class WorkSceneManager
 {
     /// <summary>
     /// 1. Host generated a guest, send SendGuestSpawn to client
@@ -79,6 +79,20 @@ public static partial class NightGuestManager
     public static int WorkTimeLeft => NightScene.EventUtility.EventManager.Instance.totalCountDown;
     public static void ModifyWorkTimeLeft(int time) => NightScene.EventUtility.EventManager.Instance.totalCountDown = time;
 
+    public const int PatientAddedSecs = 15;
+    private static void AddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) => guest?.SetPatient(Math.Min(guest.CurrentPatient + patientSecs, guest.MaxPatient));
+    public static void SafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
+    {
+        if (IsGuestNull(guest)) return;
+        if (CheckStatus(GetGuestUUID(guest), Status.OrderGenerated))
+        {
+            Log.LogInfo($"added patient {patientSecs}s to {GetGuestUUID(guest)}");
+            AddPatient(guest, patientSecs);
+        }
+    }
+
+    public static bool RemoveOccupiedDesk(int deskcode) => GuestsManager.instance.occupiedDesks.Remove(deskcode);
+
 
     //private static int getGuestControllerHashCode(GuestGroupController controller) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(controller);
 
@@ -90,9 +104,10 @@ public static partial class NightGuestManager
         guestDeskSeats.Clear();
         guestInfos.Clear();
         guestIds.Clear();
+        guestOrderFullfilled.Clear();
+
         orders.Clear();
         normalGuestProfilePairIndexQueue.Clear();
-        guestOrderFullfilled.Clear();
     }
 
     public static string StoreGuest(GuestGroupController guest)
@@ -305,19 +320,16 @@ public static partial class NightGuestManager
     public static bool IsGuestNull(GuestGroupController guest) => !IsGuestNotNull(guest);
 
     public static bool CheckStatus(string uuid, Status targetStatus) => GetGuestStatus(uuid) == targetStatus;
-
     public static bool CheckStatusIn(string uuid, Status[] targetStatus) => targetStatus.Contains(GetGuestStatus(uuid));
 
     public static bool CheckStatusOrThrow(string uuid, Status targetStatus)
     {
         return GetGuestStatus(uuid) == Status.Null ? throw new GuestInvalidatedException($"{uuid} invalidated") : CheckStatus(uuid, targetStatus);
     }
-
     public static bool CheckStatusInOrThrow(string uuid, Status[] targetStatus)
     {
         return GetGuestStatus(uuid) == Status.Null ? throw new GuestInvalidatedException($"{uuid} invalidated") : CheckStatusIn(uuid, targetStatus);
     }
-
     public static bool CheckStatusGreaterOrThrow(string uuid, Status targetStatus)
     {
         return GetGuestStatus(uuid) == Status.Null ? throw new GuestInvalidatedException($"{uuid} invalidated") : GetGuestStatus(uuid) >= targetStatus;

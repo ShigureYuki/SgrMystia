@@ -28,6 +28,6 @@ public partial class GuestInviteAction : NetAction
         {
             InvitedGuestIDs = invitedGuestIDs
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

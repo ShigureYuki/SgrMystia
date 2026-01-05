@@ -38,14 +38,12 @@ public partial class GuestServeAction : NetAction
             return;
         }
 
-        const int PatientRecoverSecs = 60;
-
         CommandScheduler.Enqueue(
-            executeWhen: () => NightGuestManager.CheckStatus(GuestUniqId, NightGuestManager.Status.OrderGenerated) && !MpManager.InStory,
+            executeWhen: () => WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.OrderGenerated) && !MpManager.InStory,
             executeInfo: $"Serve: guid {GuestUniqId}, type {FoodType}, foodid {Food?.FoodId}, beverage {BeverageId}",
             execute: () =>
             {
-                var guest = NightGuestManager.GetGuest(GuestUniqId);
+                var guest = WorkSceneManager.GetGuest(GuestUniqId);
                 var order = guest.PeekOrders();
 
                 var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
@@ -95,10 +93,10 @@ public partial class GuestServeAction : NetAction
                 {
                     Log.Message($"begin evaluate order for {GuestUniqId}");
                     GuestsManager.instance.EvaluateOrder(guest, false);
-                    guest.SetPatient(Math.Min(guest.CurrentPatient + PatientRecoverSecs, guest.MaxPatient));
                 }
                 else
                 {
+                    CommandScheduler.DelayExecute(1, () => WorkSceneManager.SafeAddPatient(guest));
                     Log.Message($"not Fullfilled yet for {GuestUniqId}, will not evaluate");
                 }
 
@@ -117,7 +115,7 @@ public partial class GuestServeAction : NetAction
             BeverageId = beverageId,
             FoodType = type
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }
 

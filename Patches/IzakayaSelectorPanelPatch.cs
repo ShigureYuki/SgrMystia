@@ -82,26 +82,28 @@ public partial class IzakayaSelectorPanelPatch
         var izakayaMapLabel = __instance.m_CurrentSelectedSpot.PrimaryName;
         var izakayaLevel = (int)__instance.m_CurrentSelectedIzakayaLevel;
         var vote = new MapVote(izakayaMapLabel, izakayaLevel);
-        if (vote.Equals(MystiaManager.MyVote) || vote.GetDescription().Equals(MystiaManager.MyVote.GetDescription())) {
+        if (vote.Equals(MystiaManager.MyVote) || vote.GetDescription().Equals(MystiaManager.MyVote?.GetDescription())) {
             Notify.ShowOnMainThread($"你已经为 {vote.GetDescription()} 投过了一票了！");
             return false;
         }
 
         MapVoteAction.Send(vote);
+        var votes = MpManager.MapVote(vote, MpManager.ClientId);
         if (MystiaManager.MyVote != null)
         {
-            Notify.ShowOnMainThread($"你取消了 {MystiaManager.MyVote.GetDescription()} 的投票并为 {vote.GetDescription()} 投了一票！");
+            Notify.ShowOnMainThread($"你取消了 {MystiaManager.MyVote.GetDescription()} 的投票并为 {vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
         else
         {
-            Notify.ShowOnMainThread($"你为 {vote.GetDescription()} 投了一票！");
+            Notify.ShowOnMainThread($"你为 {vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
+        MystiaManager.MyVote = vote;
+
         if (MpManager.IsConnectedHost)
         {
             CommandScheduler.EnqueueWithNoCondition(() =>
             {
-                MpManager.MapVote(vote, MpManager.SERVER_ID);
-                MystiaManager.MyVote = vote;
+                MpManager.IfDecidedMapThenTransit();
             });
             return false;
         }

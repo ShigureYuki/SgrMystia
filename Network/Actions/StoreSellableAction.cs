@@ -61,7 +61,7 @@ public partial class StoreSellableAction : NetAction
                     Food = food,
                     FoodType = StoreType.Food
                 }]);
-                SendToPeer(packet);
+                SendToHostOrBroadcast(packet);
                 break;
             case Sellable.SellableType.Beverage:
                 int beverageId = sellable.id;
@@ -71,7 +71,7 @@ public partial class StoreSellableAction : NetAction
                     BeverageId = beverageId,
                     FoodType = StoreType.Beverage
                 }]);
-                SendToPeer(beveragePacket);
+                SendToHostOrBroadcast(beveragePacket);
                 break;
             default:
                 Log.LogError($"StoreSellableAction.Send called with unsupported sellable type: {sellable.type}");

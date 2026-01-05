@@ -15,9 +15,9 @@ public partial class IzakayaCloseAction : NetAction
         {
             // Do not let client call TryCloseIzakaya, some problem will happen like the client may not be able to close izakaya successfully.
             static void onClient() { 
-                if (NightGuestManager.WorkTimeLeft > 0)
+                if (WorkSceneManager.WorkTimeLeft > 0)
                 {
-                    NightGuestManager.ModifyWorkTimeLeft(1); 
+                    WorkSceneManager.ModifyWorkTimeLeft(1); 
                 }
             }
             // static void onServer() { NightGuestManager.ModifyWorkTimeLeft(0); GuestsManagerPatch.TryCloseIzakaya_Original(NightScene.GuestManagementUtility.GuestsManager.Instance); }
@@ -37,6 +37,6 @@ public partial class IzakayaCloseAction : NetAction
     public static void Send()
     {
         NetPacket packet = new([new IzakayaCloseAction()]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

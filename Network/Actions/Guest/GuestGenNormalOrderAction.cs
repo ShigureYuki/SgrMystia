@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameData.Core.Collections.NightSceneUtility;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
@@ -29,31 +30,83 @@ public partial class GuestGenNormalOrderAction : NetAction
             return;
         }
 
-        CommandScheduler.Enqueue(
-            executeWhen: () => NightGuestManager.CheckStatusIn(GuestUniqId, [NightGuestManager.Status.PendingOrder, NightGuestManager.Status.OrderEvaluated]) && !MpManager.InStory,
-            executeInfo: $"Gen normal order: guid {GuestUniqId}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag}",
-            execute: () =>
+        bool executeWhen()
+        {
+            return WorkSceneManager.CheckStatusIn(GuestUniqId, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory;
+        }
+
+        void execute()
+        {
+            var guest = WorkSceneManager.GetGuest(GuestUniqId);
+            var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
+            var normalOrder = Order.ToNormalOrder(array[0]);
+            WorkSceneManager.orders.Enqueue((normalOrder, Message));
+
+            try
             {
-                var guest = NightGuestManager.GetGuest(GuestUniqId);
-                var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
-                var normalOrder = Order.ToNormalOrder(array[0]);
-                NightGuestManager.orders.Enqueue((normalOrder, Message));
+                GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
 
-                try
-                {
-                    GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
-                    const int PatientSecs = 30;
+                CommandScheduler.DelayExecute(WorkSceneManager.PatientAddedSecs, () => WorkSceneManager.SafeAddPatient(guest));
 
-                    guest.SetPatient(Math.Min(guest.CurrentPatient + PatientSecs, guest.MaxPatient));
+                WorkSceneManager.ResetGuestOrderServed(GuestUniqId);
+                WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.OrderGenerated);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"error in generating order for {GuestUniqId}, reason {ex.Message}, {ex.StackTrace}");
+            }
+        }
 
-                    NightGuestManager.ResetGuestOrderServed(GuestUniqId);
-                    NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.OrderGenerated);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error($"error in generating order for {GuestUniqId}, reason {ex.Message}, {ex.StackTrace}");
-                }
-            });
+        string exeInfo = $"Gen normal order: guid {GuestUniqId}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag}";
+        CommandScheduler.Enqueue(
+            executeWhen: executeWhen,
+            executeInfo: exeInfo,
+            execute: execute,
+            timeoutSeconds: 15,
+            onTimeout: () =>
+            {
+                int desk = WorkSceneManager.GetGuestDeskcode(GuestUniqId) - 1;
+                Log.Error($"{exeInfo} timeout, desk {desk}");
+                WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Null);
+                CommandScheduler.Enqueue(
+                        executeWhen: () => !MpManager.InStory,
+                        executeInfo: $"GenNormalOrder-LeaveFromDesk: guid {GuestUniqId}",
+                        execute: () =>
+                        {
+                            var guest = WorkSceneManager.GetGuest(GuestUniqId);
+                            if (WorkSceneManager.IsGuestNotNull(guest))
+                            {
+                                GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
+                                Log.Warning($"{exeInfo} timeout, desk {desk}");
+                                if (WorkSceneManager.RemoveOccupiedDesk(desk))
+                                {
+                                    Log.Warning($"{exeInfo} removed occupiedDesks {desk}");
+                                }
+                            }
+                            WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Left);
+                        },
+                        timeoutSeconds: 15
+                    );
+                CommandScheduler.Enqueue(
+                        executeWhen: () => WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.Left) && !MpManager.InStory,
+                        executeInfo: $"GenNormalOrder-Respawned: guid {GuestUniqId}",
+                        execute: () => GuestSeatedAction.Respawn(GuestUniqId),
+                        timeoutSeconds: 15
+                    );
+                CommandScheduler.Enqueue(
+                        executeWhen: () => GuestSeatedAction.ExecuteWhen(GuestUniqId, desk),
+                        executeInfo: $"Seated again: guid {GuestUniqId}, DeskId {desk}",
+                        execute: () => GuestSeatedAction.Execute(GuestUniqId, desk, -1, true),
+                        timeoutSeconds: 15
+                    );
+                CommandScheduler.Enqueue(
+                        executeWhen: executeWhen,
+                        executeInfo: $"{exeInfo} respawned!",
+                        execute: execute,
+                        timeoutSeconds: 15
+                    );
+            }
+        );
     }
 
     public static void Send(string guestUniqId, int requestFoodId, int requestBevId, int deskCode, bool notShowInUI, bool isFree, string message)
@@ -65,7 +118,7 @@ public partial class GuestGenNormalOrderAction : NetAction
             Order = order,
             Message = message
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 
 }

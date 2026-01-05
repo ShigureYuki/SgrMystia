@@ -20,7 +20,7 @@ public partial class ClientLeftAction : NetAction
         {
             return;
         }
-        MpManager.OnDisconnected(ClientId);
+        MpManager.OnDisconnectedFromClient(ClientId);
     }
 
     public ClientLeftAction(long clientId)

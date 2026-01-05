@@ -38,6 +38,6 @@ public partial class MessageAction : NetAction
     {
         FloatingTextHelper.ShowFloatingTextSelfOnMainThread(message);
         Notify.ShowOnMainThread($"你: {message}");
-        SendToPeer(new NetPacket([CreateMsgAction(message)]));
+        SendToHostOrBroadcast(new NetPacket([CreateMsgAction(message)]));
     }
 }

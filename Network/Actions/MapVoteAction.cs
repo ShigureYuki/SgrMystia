@@ -48,15 +48,16 @@ public partial class MapVoteAction : NetAction
     public MapVote Vote;
     public override void OnReceivedDerived()
     {
+        var votes = MpManager.MapVote(Vote, SenderId);
         if (Sender.IzakayaVote != null)
         {
-            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 取消了 {Sender.IzakayaVote.GetDescription()} 的投票并为 {Vote.GetDescription()} 投了一票！");
+            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 取消了 {Sender.IzakayaVote.GetDescription()} 的投票并为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
         else
         {
-            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 为 {Vote.GetDescription()} 投了一票！");
+            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
-        MpManager.MapVote(Vote, SenderId);
+        MpManager.IfDecidedMapThenTransit();
         Sender.IzakayaVote = Vote;
         // Dialog.ShowInformDialog(Vote.Label, Vote.Level, null); // should run on main thread
     }
@@ -67,6 +68,6 @@ public partial class MapVoteAction : NetAction
         {
             Vote = vote
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

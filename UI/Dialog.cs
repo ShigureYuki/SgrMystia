@@ -79,6 +79,7 @@ public static partial class Dialog
             overrideReplaceTextCallback: overrideReplaceTextCallback,
             previousPanelVisualMode: 0
         );
+  
     }
     public static void ShowReadyDialog(bool isReady, System.Action onFinishCallback = null) 
     {

@@ -73,6 +73,6 @@ public partial class SyncAction : NetAction
             }]);
         }
 
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

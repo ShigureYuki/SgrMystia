@@ -32,6 +32,6 @@ public partial class GetCollectableAction : NetAction
         NetPacket packet = new([new GetCollectableAction{
             Collectable = collectable
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }

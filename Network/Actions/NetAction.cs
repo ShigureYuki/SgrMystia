@@ -39,9 +39,9 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.PING, typeof(PingAction))]
 [MemoryPackUnion((ushort)ActionType.PONG, typeof(PongAction))]
 [MemoryPackUnion((ushort)ActionType.HELLO, typeof(HelloAction))]
+[MemoryPackUnion((ushort)ActionType.HELLO_ACK, typeof(HelloAckAction))]
 [MemoryPackUnion((ushort)ActionType.CLIENT_JOIN, typeof(ClientJoinAction))]
 [MemoryPackUnion((ushort)ActionType.CLIENT_LEFT, typeof(ClientLeftAction))]
-[MemoryPackUnion((ushort)ActionType.HELLO_ACK, typeof(HelloAckAction))]
 [MemoryPackUnion((ushort)ActionType.SCENE_TRANSIT, typeof(SceneTransitAction))]
 [MemoryPackUnion((ushort)ActionType.SYNC, typeof(SyncAction))]
 [MemoryPackUnion((ushort)ActionType.READY, typeof(ReadyAction))]
@@ -145,7 +145,7 @@ public abstract partial class NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, onlyAction, prefix);
     }
 
-    protected static void SendToPeer(NetPacket packet) => MpManager.SendToPeer(packet);
+    protected static void SendToHostOrBroadcast(NetPacket packet) => MpManager.SendToHostOrBroadcast(packet);
 
     public void ChangeSender(long newSender) => SenderId = newSender;
 

@@ -40,6 +40,7 @@ public partial class DayScenePlayerInputPatch
         {
             return false;
         }
+
         return true;
     }
 }

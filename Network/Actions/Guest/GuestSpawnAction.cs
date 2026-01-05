@@ -1,6 +1,6 @@
 using MemoryPack;
 using SgrYuki.Utils;
-using static MetaMystia.NightGuestManager;
+using static MetaMystia.WorkSceneManager;
 
 namespace MetaMystia;
 
@@ -50,7 +50,7 @@ public partial class GuestSpawnAction : NetAction
                 IsSpecial = isSpecial
             }
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 
 }

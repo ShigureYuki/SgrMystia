@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -7,13 +6,13 @@ namespace SgrYuki.Utils;
 
 public static class Extensions
 {
-    public static T GetRandomOne<T>(this IEnumerable<T> source)
+    public static T GetRandomOne<T>(this System.Collections.Generic.IEnumerable<T> source)
     {
         if (source == null)
             throw new ArgumentNullException(nameof(source));
 
         // 如果是 IReadOnlyList / List / Array，走 O(1)
-        if (source is IReadOnlyList<T> list)
+        if (source is System.Collections.Generic.IReadOnlyList<T> list)
         {
             if (list.Count == 0)
                 throw new InvalidOperationException("Collection is empty.");
@@ -37,7 +36,7 @@ public static class Extensions
 
         return result;
     }
-    
+
     public static Il2CppSystem.Collections.Generic.IEnumerable<T> ToIEnumerable<T>(this Il2CppSystem.Collections.Generic.List<T> list)
     {
         return new Il2CppSystem.Collections.Generic.IEnumerable<T>(list.Pointer);
@@ -92,7 +91,7 @@ public static class Extensions
 
         return result;
     }
-    
+
     public static string DumpElements<T>(
         this Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> array,
         string separator = ", ")
@@ -427,12 +426,18 @@ public static partial class CommandScheduler
         public string ExecuteInfo;
         public Action BeforeExecute;
         public Action OnTimeout;
-        public float ExpireTime; // unscaled time
+
+        public float TriggerTime; // 进入调度的时间
+        public float ExpireTime;  // unscaled time
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentQueue<Command> _pending = new();
 
-    private static readonly System.Collections.Generic.Queue<Command> _queue = new ();
+    // 可执行 FIFO 队列（短任务 / 已到时间）
+    private static readonly System.Collections.Generic.Queue<Command> _queue = new();
+
+    // 延时队列（按 TriggerTime 排序）
+    private static readonly System.Collections.Generic.PriorityQueue<Command, float> _delayed = new();
 
     private static void onTimeoutDefault(string text) => Log.Error($"{text} timeout!");
 
@@ -455,6 +460,8 @@ public static partial class CommandScheduler
 
         onTimeout ??= () => onTimeoutDefault(executeInfo);
 
+        float now = UnityEngine.Time.unscaledTime;
+
         _pending.Enqueue(new Command
         {
             CanExecute = executeWhen,
@@ -462,21 +469,65 @@ public static partial class CommandScheduler
             ExecuteInfo = executeInfo,
             BeforeExecute = beforeExecute,
             OnTimeout = onTimeout,
-            ExpireTime = UnityEngine.Time.unscaledTime + timeoutSeconds
+
+            TriggerTime = now,                     // 立即可调度
+            ExpireTime = now + timeoutSeconds
         });
     }
 
     public static void EnqueueWithNoCondition(Action execute) => Enqueue(() => true, execute);
-    
+
+    // 延时执行 API
+    public static void DelayExecute(
+        float delaySeconds,
+        Action execute,
+        string executeInfo = "",
+        Action beforeExecute = null,
+        float timeoutSeconds = 60f,
+        Action onTimeout = null)
+    {
+        if (execute == null)
+            throw new ArgumentNullException(nameof(execute));
+
+        onTimeout ??= () => onTimeoutDefault(executeInfo);
+
+        float now = UnityEngine.Time.unscaledTime;
+        float triggerTime = now + delaySeconds;
+
+        _pending.Enqueue(new Command
+        {
+            CanExecute = () => true,
+            Execute = execute,
+            ExecuteInfo = executeInfo,
+            BeforeExecute = beforeExecute,
+            OnTimeout = onTimeout,
+
+            TriggerTime = triggerTime,
+            ExpireTime = triggerTime + timeoutSeconds
+        });
+    }
+
     // ================================
-    // Main-thread tick 
+    // Main-thread tick
     // ================================
     public static void Tick()
     {
-        // 转移后台提交
+        float now = UnityEngine.Time.unscaledTime;
+
+        // 接收后台提交，分流到 ready / delayed
         while (_pending.TryDequeue(out var cmd))
         {
-            _queue.Enqueue(cmd);
+            if (cmd.TriggerTime <= now)
+                _queue.Enqueue(cmd);
+            else
+                _delayed.Enqueue(cmd, cmd.TriggerTime);
+        }
+
+        // 把“到时间”的延时任务转入 FIFO
+        while (_delayed.Count > 0 &&
+               _delayed.Peek().TriggerTime <= now)
+        {
+            _queue.Enqueue(_delayed.Dequeue());
         }
 
         // FIFO 扫描
@@ -486,7 +537,7 @@ public static partial class CommandScheduler
         {
             var cmd = _queue.Dequeue();
 
-            if (UnityEngine.Time.unscaledTime > cmd.ExpireTime)
+            if (now > cmd.ExpireTime)
             {
                 cmd.OnTimeout?.Invoke();
                 continue;
@@ -497,7 +548,7 @@ public static partial class CommandScheduler
             {
                 canExecute = cmd.CanExecute();
             }
-            catch (MetaMystia.NightGuestManager.GuestInvalidatedException e)
+            catch (MetaMystia.WorkSceneManager.GuestInvalidatedException e)
             {
                 Log.Warning($"ignore action {cmd.ExecuteInfo} for {e.Message}");
                 continue;
@@ -517,7 +568,9 @@ public static partial class CommandScheduler
                 }
                 catch (Exception e)
                 {
-                    Log.Error($"Error when executing action {cmd.ExecuteInfo}, reason: {e.Message}, stacktrace {e.StackTrace}");
+                    Log.Error(
+                        $"Error when executing action {cmd.ExecuteInfo}, " +
+                        $"reason: {e.Message}, stacktrace {e.StackTrace}");
                 }
             }
             else
@@ -531,6 +584,61 @@ public static partial class CommandScheduler
 [MetaMystia.AutoLog]
 public static partial class Panel
 {
+    public static Il2CppSystem.Collections.Generic.Stack<Il2CppSystem.Collections.Generic.Stack<DEYU.AdpUISystem.PanelCollection.UIPanelImpl>> PanelStack => DEYU.AdpUISystem.Managers.AdpUIPanelManager.Instance?.m_PanelStack;
+    public static Il2CppSystem.Collections.Generic.Stack<DEYU.AdpUISystem.PanelCollection.UIPanelImpl> TopPanelStack => PanelStack != null && PanelStack.Count > 0 ? PanelStack.Peek() : null;
+    public static DEYU.AdpUISystem.PanelCollection.UIPanelImpl TopPanel => TopPanelStack != null && TopPanelStack.Count > 0 ? TopPanelStack.Peek() : null;
+    public static string TopPanelName => TopPanel?.ControlledPanelName;
+    public static Common.DialogUtility.DialogPannel TopPanelAsDialog => TopPanel?.ControlledPanel as Common.DialogUtility.DialogPannel;
+    public static void CloseTopDialogPanel() => TopPanelAsDialog?.InterruptDialog(new UnityEngine.InputSystem.InputAction.CallbackContext());
+
+    private static Il2CppSystem.Action<DEYU.AdpUISystem.PanelCollection.FadeType> _dialog_panel_close_callback;
+
+
+    public static void CloseTopPanel()
+    {
+        void OnDialogPanelFadeFinished(DEYU.AdpUISystem.PanelCollection.FadeType _, Common.DialogUtility.DialogPannel currentPanel)
+        {
+            if (TopPanelAsDialog != null)
+            {
+                CloseTopDialogPanel();
+                return;
+            }
+            currentPanel.remove_OnPanelOpenCloseFadeFinishCallback(_dialog_panel_close_callback);
+            Log.Warning("All dialog panels closed, callback removed.");
+            CloseActivePanelsBeforeSceneTransit();
+        };
+
+        void RegisterDialogPanelCloseCallback(Common.DialogUtility.DialogPannel currentPanel)
+        {
+            System.Action<DEYU.AdpUISystem.PanelCollection.FadeType> managed = _ => OnDialogPanelFadeFinished(_, currentPanel);
+            _dialog_panel_close_callback = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<DEYU.AdpUISystem.PanelCollection.FadeType>>(managed);
+            TopPanelAsDialog.add_OnPanelOpenCloseFadeFinishCallback(_dialog_panel_close_callback);
+        };
+
+        if (TopPanelAsDialog != null)
+        {
+            Log.Warning($"Closed dialog panel {TopPanelName}");
+            var currentPanel = TopPanelAsDialog;
+            CloseTopDialogPanel();
+            RegisterDialogPanelCloseCallback(currentPanel);     // Interrupt all dialog panels
+        }
+        else
+        {
+            if ("DialogPannel(Clone)".Equals(TopPanelName))
+            {
+                Log.Error($"TopPanelName is {TopPanelName}, will try convert then close");
+                CloseTopDialogPanel();
+            }
+            else
+            {
+                Log.Warning($"Closed regular panel {TopPanelName}");
+                TopPanel?.ControlledPanel?.ClosePanel();
+            }
+        }
+    }
+
+
+
     /// <summary>
     /// API Common.UI.GeneralSustainedPannel.CurrentActiveSustainedPannel.CloseActivePannel() 
     /// Can close:
@@ -558,34 +666,32 @@ public static partial class Panel
     /// IzakayaPresetPannel(Clone)
     /// IzakayaConfigPannelSubPannel(Clone)
     /// </summary>
-    public static void CloseActivePanelsBeforeSceneTransit(){
+    public static void CloseActivePanelsBeforeSceneTransit()
+    {
         string[] PanelToBeClosed = ["NoteBook", "Storage", "DayScene_FastTravelPannel", "EscMenu"];
-        string[] PanelMustBeClosedFirst = ["DayScene_FastTravelConfirmPannel(Clone)", "FlattenedFilterPanel(Clone)", "EscMenu_LoadSubPannel(Clone)", "DialogPannel(Clone)",
+        string[] PanelMustBeClosedFirst = ["DayScene_FastTravelConfirmPannel(Clone)", "FlattenedFilterPanel(Clone)", "EscMenu_LoadSubPannel(Clone)",
+            "DialogPannel(Clone)",
             "IzakayaDetailPanel(Clone)", "IzakayaConfigRemindSubPanel(Clone)", "IzakayaPresetPannel(Clone), IzakayaConfigPannelSubPannel(Clone)"];
 
-        var panelStack = DEYU.AdpUISystem.Managers.AdpUIPanelManager.Instance?.m_PanelStack?.Peek();
-        if (panelStack == null) return;
-        if (PanelMustBeClosedFirst.Any((panel) => panelStack.Peek().ControlledPanel.name.Equals(panel)))
+        if (TopPanel == null) return;
+        var count = TopPanelStack.Count;
+        if (PanelMustBeClosedFirst.Any((panel) => panel.Equals(TopPanelName)))
         {
-            Log.Warning($"Closed panel at first {panelStack.Peek().ControlledPanel.name}");
-            panelStack.Peek()?.ControlledPanel?.ClosePanel();
+            CloseTopPanel();
         }
-        panelStack = DEYU.AdpUISystem.Managers.AdpUIPanelManager.Instance?.m_PanelStack?.Peek();
-        if (panelStack == null) return;
-        if (PanelToBeClosed.Any((panel) => panelStack.Peek().ControlledPanel.name.Contains(panel)))
+        if (TopPanel == null) return;
+        if (PanelToBeClosed.Any((panel) => TopPanelName.Contains(panel)))
         {
-            Log.Warning($"Closed panel {panelStack.Peek().ControlledPanel.name}");
+            Log.Warning($"Closed panel {TopPanelName} in SustainedPannel");
             Common.UI.GeneralSustainedPannel.CurrentActiveSustainedPannel.CloseActivePannel();
         }
     }
 
     public static void CloseTargetPannelIfOnTop(string name)
     {
-        var panel = DEYU.AdpUISystem.Managers.AdpUIPanelManager.Instance?.m_PanelStack?.Peek()?.Peek();
-        if (panel != null && panel.ControlledPanel.name.Equals(name))   // "IzakayaConfigRemindSubPanel(Clone)"
+        if (name.Equals(TopPanelName))   // "IzakayaConfigRemindSubPanel(Clone)"
         {
-            Log.Warning($"Closed panel {name}");
-            panel.ControlledPanel.ClosePanel();
+            CloseTopPanel();
         }
     }
 
@@ -593,18 +699,21 @@ public static partial class Panel
     {
         while (true)
         {
-            var panelStack = DEYU.AdpUISystem.Managers.AdpUIPanelManager.Instance?.m_PanelStack?.Peek();
-            if (panelStack == null) return;
-            if (!panelStack.Peek().ControlledPanelName.Equals(name))
+            if (TopPanel == null) return;
+            if (!name.Equals(TopPanelName))
             {
-                Log.Warning($"Closed {panelStack.Peek().ControlledPanelName}");
-                panelStack.Peek().ControlledPanel.ClosePanel();
-            } 
+                CloseTopPanel();
+            }
             else
             {
                 return;
             }
         }
-        // var a = GameData.RunTime.DaySceneUtility.RunTimeDayScene.GetAllCollectables();
+        // GameData.Core.Collections.CharacterUtility.DataBaseCharacter.port.
+        // GameData.Core.Collections.CharacterUtility.DataBaseCharacter.m_PlayerActiveSkinPortrayal;
+        // GameData.RunTime.Common.RunTimeAlbum.ChangePlayerSkin(1);   // changed skin, but not album. Parameter: skin id
+        // GameData.Core.Collections.CharacterUtility.DataBaseCharacter.LoadActivePlayerSkinAsync(GameData.RunTime.Common.RunTimeStorage.GetAllClothes()[1]);  // changed album, not skin
+        // GameData.Core.Collections.DaySceneUtility.DataBaseDay.allNPCs["Kosuzu"].GetVisual();
+        // MetaMystia.MystiaManager.Instance.GetCharacterUnit(false).UpdateCharacterSprite(GameData.Core.Collections.DaySceneUtility.DataBaseDay.allNPCs["Kosuzu"].GetVisual());
     }
 }

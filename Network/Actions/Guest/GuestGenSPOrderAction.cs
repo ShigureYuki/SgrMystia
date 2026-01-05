@@ -29,24 +29,23 @@ public partial class GuestGenSPOrderAction : NetAction
         }
 
         CommandScheduler.Enqueue(
-            executeWhen: () => NightGuestManager.CheckStatusIn(GuestUniqId, [NightGuestManager.Status.PendingOrder, NightGuestManager.Status.OrderEvaluated]) && !MpManager.InStory,
+            executeWhen: () => WorkSceneManager.CheckStatusIn(GuestUniqId, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory,
             executeInfo: $"Gen SP order: guid {GuestUniqId}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag} ",
             execute: () =>
             {
-                var guest = NightGuestManager.GetGuest(GuestUniqId);
+                var guest = WorkSceneManager.GetGuest(GuestUniqId);
                 var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
                 var SPOrder = Order.ToSpecialOrder(array[0].Pointer);
-                NightGuestManager.orders.Enqueue((SPOrder, Message));
+                WorkSceneManager.orders.Enqueue((SPOrder, Message));
 
                 try
                 {
                     GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
-                    const int PatientSecs = 30;
-                    guest.SetPatient(Math.Min(guest.CurrentPatient + PatientSecs, guest.MaxPatient));
 
+                    CommandScheduler.DelayExecute(WorkSceneManager.PatientAddedSecs, () => WorkSceneManager.SafeAddPatient(guest));
 
-                    NightGuestManager.ResetGuestOrderServed(GuestUniqId);
-                    NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.OrderGenerated);
+                    WorkSceneManager.ResetGuestOrderServed(GuestUniqId);
+                    WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.OrderGenerated);
                 }
                 catch (Exception ex)
                 {
@@ -65,7 +64,7 @@ public partial class GuestGenSPOrderAction : NetAction
             Order = order,
             Message = message
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 }
 

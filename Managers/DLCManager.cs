@@ -28,12 +28,26 @@ public static partial class DLCManager
     public static HashSet<int> SpecialGuests { get; private set; } = null;
 
 
-    public static bool PeerRecipeAvailable(this PeerManager Peer, int id) => CoreRecipes.Contains(id) || Peer.Recipes.Contains(id);
-    public static bool PeerCookerAvailable(this PeerManager Peer, int id) => CoreCookers.Contains(id) || Peer.Cookers.Contains(id); // 注, -1 为空位, 可能需要特判
-    public static bool PeerFoodAvailable(this PeerManager Peer, int id) => CoreFoods.Contains(id) || Peer.Foods.Contains(id);
-    public static bool PeerBeverageAvailable(this PeerManager Peer, int id) => CoreBeverages.Contains(id) || Peer.Beverages.Contains(id); 
-    public static bool PeerNormalGuestAvailable(this PeerManager Peer, int id) => CoreNormalGuests.Contains(id) || Peer.NormalGuests.Contains(id);
-    public static bool PeerSpecialGuestAvailable(this PeerManager Peer, int id) => CoreSpecialGuests.Contains(id) || Peer.SpecialGuests.Contains(id);
+    extension(PeerManager Peer)
+    {
+        public bool PeerRecipeAvailable(int id) => CoreRecipes.Contains(id) || Peer.Recipes.Contains(id);
+        public bool PeerCookerAvailable(int id) => CoreCookers.Contains(id) || Peer.Cookers.Contains(id); // 注, -1 为空位, 可能需要特判
+        public bool PeerFoodAvailable(int id) => CoreFoods.Contains(id) || Peer.Foods.Contains(id);
+        public bool PeerBeverageAvailable(int id) => CoreBeverages.Contains(id) || Peer.Beverages.Contains(id);
+        public bool PeerNormalGuestAvailable(int id) => CoreNormalGuests.Contains(id) || Peer.NormalGuests.Contains(id);
+        public bool PeerSpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || Peer.SpecialGuests.Contains(id);
+
+        public void ClearPeer()
+        {
+            Peer.Recipes?.Clear();
+            Peer.Cookers?.Clear();
+            Peer.Foods?.Clear();
+            Peer.Beverages?.Clear();
+            Peer.NormalGuests?.Clear();
+            Peer.SpecialGuests?.Clear();
+            Peer.ActiveDLCLabel = [];
+        }
+    }
 
     public static bool SpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || SpecialGuests.Contains(id);
 
@@ -44,6 +58,7 @@ public static partial class DLCManager
         Foods = GetAllDLCFoods() ?? [];
         Beverages = GetAllDLCBeverages() ?? [];
         if (Beverages.Contains(2001)) Beverages.Add(2000);  // 2000(鬼杀) not contained in GetAllDLCBeverages
+        if (Beverages.Contains(1001)) Beverages.Add(1002);  // 1002(妖精雨露) not contained in GetAllDLCBeverages
 
         NormalGuests = GetAllDLCNormalGuests() ?? [];
         SpecialGuests = GetAllDLCSpecialGuests() ?? [];
@@ -55,17 +70,6 @@ public static partial class DLCManager
         foreach (var item in CoreDataPack.BeverageProfile.Asset?.Cast<GameData.Profile.SellableProfile>().sellables) CoreBeverages.Add(item.Id);
         foreach (var item in CoreDataPack.NormalGuestProfile.Asset?.Cast<GameData.Profile.NormalGuestProfile>().normalGuests) CoreNormalGuests.Add(item.Id);
         foreach (var item in CoreDataPack.SpecialGuestProfile.Asset?.Cast<GameData.Profile.SpecialGuestProfile>().specialGuests) CoreSpecialGuests.Add(item.Id);
-    }
-
-    public static void ClearPeer(this PeerManager Peer)
-    {
-        Peer.Recipes?.Clear();
-        Peer.Cookers?.Clear();
-        Peer.Foods?.Clear();
-        Peer.Beverages?.Clear(); 
-        Peer.NormalGuests?.Clear();
-        Peer.SpecialGuests?.Clear();
-        Peer.ActiveDLCLabel = [];
     }
 
     private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Recipe> GetRecipesFromDLC(GameData.Profile.GameDataProfile.DLCGameDataPack pack)

@@ -33,24 +33,22 @@ public partial class GuestLeaveAction : NetAction
 
     public override void OnReceivedDerived()
     {
-        
         if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             return;
         }
 
-
         CommandScheduler.Enqueue(
-            executeWhen: () => NightGuestManager.CheckStatusGreaterOrThrow(GuestUniqId, NightGuestManager.Status.Generated) && !MpManager.InStory,
+            executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUniqId, WorkSceneManager.Status.Generated) && !MpManager.InStory,
             executeInfo: $"Leave: guid {GuestUniqId}, type {LType}",
             execute: () =>
             {
-                var guest = NightGuestManager.GetGuest(GuestUniqId);
-                if (NightGuestManager.CheckStatus(GuestUniqId, NightGuestManager.Status.Left))
+                var guest = WorkSceneManager.GetGuest(GuestUniqId);
+                if (WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.Left))
                 {
                     return;
                 }
-                NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.Left);
+                WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Left);
                 if (GuestsManager.instance == null)
                 {
                     Log.LogError($"GuestsManager.instance is null! Action : {ToString()}");
@@ -87,7 +85,7 @@ public partial class GuestLeaveAction : NetAction
                         break;
                 }
                 // Just in case the LeaveFromDesk method fail
-                GuestsManager.instance.occupiedDesks.Remove(deskcode);
+                WorkSceneManager.RemoveOccupiedDesk(deskcode);
             }
          );
     }
@@ -99,7 +97,7 @@ public partial class GuestLeaveAction : NetAction
             GuestUniqId = guest,
             LType = leaveType
         }]);
-        SendToPeer(packet);
+        SendToHostOrBroadcast(packet);
     }
 
 }

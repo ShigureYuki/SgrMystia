@@ -21,12 +21,12 @@ public partial class CharacterControllerUnitPatch
             "幽谷響子", // CHT, JPN
             "Kyouko Kasodani",  // ENG
             "카소다니 쿄코", // KOR
-            PeerManager.Kyouko_ID,
 
             "高丽野阿吽",
-            PeerManager.Aunn_ID,
             "本居小铃",
-            PeerManager.Kosuzu_ID
+            PlayerCharacter.Kyouko_ID,
+            PlayerCharacter.Aunn_ID,
+            PlayerCharacter.Kosuzu_ID
         };
         if (kyoukoNames.Any(name => __instance.name.Equals(name)))
         {

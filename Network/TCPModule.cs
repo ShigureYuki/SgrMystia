@@ -337,7 +337,7 @@ public sealed partial class TcpServer : IDisposable
         if (!hello.SessionEstablished(out var peer))
             return false;
 
-        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null);
+        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null, peer.CharacterType);
         peer.IPAddress = session.RemoteEndPoint.Address.ToString();
 
         MpManager.OnConnected(session.ClientId, peer);
@@ -383,7 +383,7 @@ public sealed partial class TcpServer : IDisposable
         if (!hello.SessionEstablished(out var peer))
             return false;
 
-        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null);
+        SendHelloAck(tcpClient, true, session.ClientId, session.ReconnectToken, null, peer.CharacterType);
         peer.IPAddress = session.RemoteEndPoint.Address.ToString();
 
         MpManager.OnReconnected(session.ClientId, peer);
@@ -393,14 +393,15 @@ public sealed partial class TcpServer : IDisposable
     }
 
     private void SendHelloAck(
-        TcpClient client, bool success, long clientId, Guid token, string reason)
+        TcpClient client, bool success, long clientId, Guid token, string reason, PlayerCharacter.Type charaterType = PlayerCharacter.Type.Sakuya)
     {
         var ack = new HelloAckAction
         {
             Success = success,
             ClientId = clientId,
             ReconnectToken = token,
-            RejectReason = reason
+            RejectReason = reason,
+            ClientCharacterType = charaterType
         };
         ack.LogActionSend(false, "");
         var data = NetPacket.FromSingleAction(ack).ToBytesWithLength();
@@ -548,7 +549,10 @@ public sealed partial class TcpServer : IDisposable
         foreach (var session in targets)
         {
             var action = packet.GetFirstAction();
-            Log.Info($"[S] Dispatching {action.Type} from {MpManager.GetIdentifier(action.SenderId)} to {MpManager.GetIdentifier(session.ClientId)}");
+            if (action is not (SyncAction or NightSyncAction))
+            {
+                Log.Info($"[S] Dispatching {action.ToString()} from {MpManager.GetIdentifier(action.SenderId)} to {MpManager.GetIdentifier(session.ClientId)}");
+            }
             Send(session.ClientId, packet);
         }
     }
@@ -586,7 +590,7 @@ public sealed partial class TcpServer : IDisposable
         }
 
         try { session.TcpClient.Close(); } catch { }
-        MpManager.OnDisconnected(clientId);
+        MpManager.OnDisconnectedFromClient(clientId);
         Log.LogMessage($"[S] Session closed. Id={clientId}, Reason={reason}");
     }
 
@@ -604,7 +608,7 @@ public sealed partial class TcpServer : IDisposable
         }
 
         try { session.TcpClient.Close(); } catch { }
-        MpManager.OnDisconnected(session.ClientId);
+        MpManager.OnDisconnectedFromClient(session.ClientId);
         Log.LogMessage($"[S] Client disconnected. Id={session.ClientId}");
     }
 
@@ -631,7 +635,7 @@ public sealed partial class TcpServer : IDisposable
         foreach (var s in snapshot)
         {
             try { s.TcpClient.Close(); } catch { }
-            MpManager.OnDisconnected(s.ClientId);
+            MpManager.OnDisconnectedFromClient(s.ClientId);
         }
     }
 
@@ -808,7 +812,7 @@ public sealed partial class TcpClientWrapper : IDisposable
 
         CloseInternal(resetClosedFlag: false);
 
-        MpManager.OnDisconnected();
+        MpManager.OnDisconnectedFromHost();
         Log.LogWarning("[C] Disconnected. Reconnecting...");
 
         try
@@ -848,13 +852,14 @@ public sealed partial class TcpClientWrapper : IDisposable
                         if (!helloCompleted && action is HelloAckAction ack)
                         {
                             ack.OnReceived();
-                            if (ack.Success && ack.SessionEstablished(out var peer))
+                            if (ack.Success && ack.SessionEstablished(out var peerHost))
                             {
                                 clientId = ack.ClientId;
                                 reconnectToken = ack.ReconnectToken;
                                 helloCompleted = true;
-                                peer.IPAddress = client.Client?.RemoteEndPoint.ToString();
-                                MpManager.OnConnected(MpManager.SERVER_ID, peer);
+                                peerHost.IPAddress = client.Client?.RemoteEndPoint.ToString();
+                                MpManager.CharacterType = ack.ClientCharacterType;
+                                MpManager.OnConnected(MpManager.SERVER_ID, peerHost);
                                 continue;
                             }
                             throw new Exception($"Hello rejected: {ack.RejectReason}");
@@ -936,7 +941,7 @@ public sealed partial class TcpClientWrapper : IDisposable
             return;
 
         CloseInternal(resetClosedFlag: false);
-        MpManager.OnDisconnected();
+        MpManager.OnDisconnectedFromHost();
         Log.LogMessage("[C] Closed.");
     }
 
