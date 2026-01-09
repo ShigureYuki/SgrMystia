@@ -25,7 +25,7 @@ public partial class GuestGroupControllerPatch
             {
                 (generatedOrder, orderGenerationMessage) = item;
 
-                Log.LogInfo($"generating order from peer: {orderGenerationMessage} ");
+                Log.LogInfo($"generating order for {WorkSceneManager.GetGuestUUID(__instance)} from peer: {orderGenerationMessage} ");
                 __result = true;
             }
             else
@@ -52,15 +52,14 @@ public partial class GuestGroupControllerPatch
             switch (generatedOrder.Type)
             {
                 case GuestsManager.OrderBase.OrderType.Normal:
-                    Log.LogInfo($"orderData NormalOrder");
                     GuestGenNormalOrderAction.Send(WorkSceneManager.GetGuestUUID(__instance), generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
                     break;
                 case GuestsManager.OrderBase.OrderType.Special:
-                    Log.LogInfo($"orderData SpecialOrder");
                     GuestGenSPOrderAction.Send(WorkSceneManager.GetGuestUUID(__instance), generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
                     break;
                 default:
                     Log.LogError($"orderData wrong type!");
+                    Log.LogStacktrace();
                     break;
             }
         }

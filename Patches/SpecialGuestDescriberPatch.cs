@@ -17,7 +17,7 @@ public partial class SpecialGuestDescriberPatch
         var src = new CancellationTokenSource();
         cancellationToken = src.Token;
         src.Cancel();
-        Log.Info($"cancelled token for special guest ID {detail.Id}");
+        Log.Debug($"cancelled token for special guest ID {detail.Id}");
     }
 
     [HarmonyPatch(nameof(SpecialGuestDescriber.Describe))]
@@ -41,7 +41,7 @@ public partial class SpecialGuestDescriberPatch
         else
         {
             __instance.portrayal.AssignImageSpriteAsync(portrayal.LoadNotebookVisual(UniversalGameManager.PlatformAssetLifetime, new Nullable<CancellationToken>(CancellationToken.None)), CancellationToken.None);
-            Log.Info($"default portrayal sprite for special guest ID {detail.Id}");
+            Log.Debug($"default portrayal sprite for special guest ID {detail.Id}");
         }
     }
 }

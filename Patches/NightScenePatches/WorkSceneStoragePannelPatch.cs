@@ -34,7 +34,7 @@ public partial class WorkSceneStoragePannelPatch
     [HarmonyPrefix]
     public static bool OnExtract_Prefix(Sellable toExtract)
     {
-        Log.Warning("OnExtract_Prefix called");
+        Log.Info("OnExtract_Prefix called");
         if (toExtract.type == Sellable.SellableType.Beverage)
         {
             if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerBeverageAvailable(toExtract.id)))
