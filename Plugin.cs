@@ -51,7 +51,7 @@ public class Plugin : BasePlugin
         typeof(QTERewardManagerPatch),
         typeof(NightSceneEventManagerPatch),
         typeof(MystiaQTEBuffRewardPatch),
-        // typeof(RunTimeAlbumPatch)
+        typeof(RunTimeAlbumPatch)
         // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
     ];
 
