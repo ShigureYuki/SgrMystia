@@ -20,7 +20,7 @@ public partial class MessageAction : NetAction
         {
             FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[SenderId].GetCharacterUnit(), Message);
         }
-        Notify.ShowOnMainThread($"{Sender.CharacterCHN}: {Message}");
+        Notify.ShowOnMainThread($"{Sender.CharacterNameCHS}: {Message}");
     }
     private static MessageAction CreateMsgAction(string msg)
     {

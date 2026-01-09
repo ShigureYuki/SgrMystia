@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
 
@@ -10,75 +9,14 @@ using UnityEngine;
 
 namespace MetaMystia;
 
-public static class PlayerCharacter
-{
-    public const string Mystia_ID = "Mystia";
-    public const int Mystia_ID_Int = -1;
-    public const string Kyouko_ID = "Kyouko";
-    public const int Kyouko_ID_Int = 14;
-    public const string Kosuzu_ID = "Kosuzu";
-    public const int Kosuzu_ID_Int = 18;
-    public const string Aunn_ID = "Aunn";
-    public const int Aunn_ID_Int = 19;
-    public const string Sakuya_ID = "Sakuya";
-    public const int Sakuya_ID_Int = 20;
-
-
-    public enum Type
-    {
-        Mystia,
-        Kyouko,
-        Kosuzu,
-        Aunn,
-        Sakuya
-    }
-
-    public static int IntID(this Type cha) => cha switch
-    {
-        Type.Mystia => Mystia_ID_Int,
-        Type.Kyouko => Kyouko_ID_Int,
-        Type.Kosuzu => Kosuzu_ID_Int,
-        Type.Aunn => Aunn_ID_Int,
-        Type.Sakuya => Sakuya_ID_Int,
-        _ => Sakuya_ID_Int,
-    };
-
-    public static string CharacterID(this Type cha) => cha switch
-    {
-        Type.Mystia => Kyouko_ID,   // Let client generate kyouko and change sprite
-        Type.Kyouko => Kyouko_ID,
-        Type.Kosuzu => Kosuzu_ID,
-        Type.Aunn => Aunn_ID,
-        Type.Sakuya => Sakuya_ID,
-        _ => Sakuya_ID,
-    };
-
-    public static string CharacterCHN(this Type cha) => cha switch
-    {
-        Type.Mystia => "米斯蒂娅",
-        Type.Kyouko => "幽谷响子",
-        Type.Kosuzu => "本居小铃",
-        Type.Aunn => "高丽野阿吽",
-        Type.Sakuya => "十六夜咲夜",
-        _ => "十六夜咲夜",
-    };
-
-    public static List<Type> GetCharacterTypeList()
-    {
-        return [Type.Kyouko, Type.Kosuzu, Type.Aunn, Type.Sakuya];
-    }
-
-}
-
-
 [AutoLog]
 public partial class PeerManager(PlayerCharacter.Type cha)
 {
     public readonly PlayerCharacter.Type CharacterType = cha;
 
-    public string CharacterID => CharacterType.CharacterID();
-    public string CharacterCHN => CharacterType.CharacterCHN();
-    public int CharacterIDInt => CharacterType.IntID();
+    public string CharacterName => CharacterType.GetCharacter().Name;
+    public string CharacterNameCHS => CharacterType.GetCharacter().NameCHS;
+    public int CharacterID => CharacterType.GetCharacter().ID;
 
     public bool characterSpriteDayInitialized = false;
     public bool characterSpriteNightInitialized = false;
@@ -89,7 +27,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public string IPAddress;
     public string MachineId; 
 
-    public string Identifier => $"{CharacterCHN}-{MachineId}";
+    public string Identifier => $"{CharacterNameCHS}-{MachineId}";
 
     private Vector2 actualVelocity;
     private Vector2 positionOffset;
@@ -190,7 +128,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         characterUnit.UpdateInputVelocity(velocity);
         if (PluginManager.CurrentGameScene == Common.UI.Scene.DayScene)
         {  
-            var trackedNPC = RunTimeDayScene.GetTrackedNPC(CharacterID);
+            var trackedNPC = RunTimeDayScene.GetTrackedNPC(CharacterName);
             var position = characterUnit.rb2d.position;
             trackedNPC?.overridePosition?.position = new Il2CppSystem.Collections.Generic.KeyValuePair<float, float>( 
                 position.x,
@@ -206,7 +144,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             case Common.UI.Scene.DayScene:
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
-                    var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterID)?.Character; 
+                    var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character; 
                     if(!characterSpriteDayInitialized && ret != null)
                     {
                         Log.Message($"updating day kyouko's sprite to mystia..");
@@ -215,54 +153,54 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     }
                     return ret;        
                 }
-                return DayScene.DaySceneMap.TryGetCharacter(CharacterID)?.Character;        
+                return DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character;        
             case Common.UI.Scene.WorkScene:
-                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID))
+                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName))
                 {
-                    Log.LogWarning($"Character '{CharacterID}' not found in character collection, try respawn..");
+                    Log.LogWarning($"Character '{CharacterName}' not found in character collection, try respawn..");
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-                        executeInfo: $"respawn night {CharacterID}",
+                        executeInfo: $"respawn night {CharacterName}",
                         execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), true, true)
                     );
                     return null;
                 }
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
-                    var ret = Common.SceneDirector.Instance.characterCollection[CharacterID]; 
+                    var ret = Common.SceneDirector.Instance.characterCollection[CharacterName]; 
                     if(!characterSpriteNightInitialized && ret != null)
                     {
-                        Log.Message($"updating night kyouko's sprite to mystia..");
+                        Log.Message($"updating night Kyouko's sprite to mystia..");
                         CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
                         characterSpriteNightInitialized = true;
                     }
                     return ret; 
                 }
-                return Common.SceneDirector.Instance.characterCollection[CharacterID];
+                return Common.SceneDirector.Instance.characterCollection[CharacterName];
             default:
                 Log.LogWarning($"GetCharacterComponent called in invalid scene");
                 return null;
         }
     }
 
-    public static CharacterControllerUnit GetCharacterUnit(PlayerCharacter.Type cha)
+    public static CharacterControllerUnit GetCharacterUnit(PlayerCharacter.Character cha)
     {
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
-                return DayScene.DaySceneMap.TryGetCharacter(cha.CharacterID())?.Character;        
+                return DayScene.DaySceneMap.TryGetCharacter(cha.Name)?.Character;        
             case Common.UI.Scene.WorkScene:
-                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.CharacterID()))
+                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.Name))
                 {
-                    Log.LogWarning($"Character '{cha.CharacterID()}' not found in character collection, try respawn..");
+                    Log.LogWarning($"Character '{cha.Name}' not found in character collection, try respawn..");
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-                        executeInfo: $"respawn night {cha.CharacterID()}",
-                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), cha.CharacterID(), cha.IntID())
+                        executeInfo: $"respawn night {cha.Name}",
+                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), cha.Name, cha.ID)
                     );
                     return null;
                 }
-                return Common.SceneDirector.Instance.characterCollection[cha.CharacterID()];
+                return Common.SceneDirector.Instance.characterCollection[cha.Name];
             default:
                 Log.LogWarning($"GetCharacterComponent called in invalid scene");
                 return null;
@@ -279,7 +217,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var component = characterUnit.GetComponent<CharacterConditionComponent>();
         if (component == null)
         {
-            Log.LogWarning($"CharacterConditionComponent of '{CharacterID}' is null");
+            Log.LogWarning($"CharacterConditionComponent of '{CharacterName}' is null");
             return null;
         }
 
@@ -297,7 +235,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var rb = characterUnit.rb2d;
         if (rb == null)
         {
-            Log.LogWarning($"Rigidbody2D of '{CharacterID}' is null");
+            Log.LogWarning($"Rigidbody2D of '{CharacterName}' is null");
             return null;
         }
 
@@ -314,7 +252,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         if (characterUnit.IsMoving != isMoving)
         {
             characterUnit.IsMoving = isMoving;
-            Log.LogDebug($"{CharacterID} moving state set to {isMoving}");
+            Log.LogDebug($"{CharacterName} moving state set to {isMoving}");
         }
         return;
     }
@@ -324,7 +262,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var rb = GetRigidbody2D();
         if (rb == null)
         {
-            Log.Debug($"Failed to get Rigidbody2D for {CharacterID}");
+            Log.Debug($"Failed to get Rigidbody2D for {CharacterName}");
             return;
         }
         actualVelocity = inputDirection;
@@ -332,7 +270,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
         
@@ -348,7 +286,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
         characterUnit.sprintMultiplier = isSprinting ? 1.5f : 1.0f;
@@ -360,15 +298,15 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
         positionOffset = syncPosition - characterUnit.rb2d.position;
 
         if (positionOffset.magnitude > 3.0f) // 偏差距离超过 3 直接传送
         {
-            Log.Info($"Position offset too large ({positionOffset.magnitude}), teleporting {CharacterID} to sync position");
-            RunTimeDayScene.MoveCharacter(CharacterID, MapLabel, syncPosition, 0, out var oldNPCData);
+            Log.Debug($"Position offset too large ({positionOffset.magnitude}), teleporting {CharacterName} to sync position");
+            RunTimeDayScene.MoveCharacter(CharacterName, MapLabel, syncPosition, 0, out var oldNPCData);
             GetCharacterUnit().rb2d.position = syncPosition;
             positionOffset = Vector2.zero;
         }
@@ -379,7 +317,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
         if (characterUnit.MoveSpeedMultiplier == speed)
@@ -387,21 +325,21 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             return;
         }
         characterUnit.MoveSpeedMultiplier = speed;
-        Log.LogDebug($"{CharacterID} move speed set to {speed}");
+        Log.LogDebug($"{CharacterName} move speed set to {speed}");
     }
 
     public void SyncFromPeer(string mapLabel, bool isSprinting, Vector2 inputDirection, Vector2 position)
     {
         if (FirstSync)
         {
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterID, mapLabel, position, 0, out var oldNPCData);
+            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterName, mapLabel, position, 0, out var oldNPCData);
             PluginManager.Instance.RunOnMainThread(() =>
             {
                 TryAddHeightProcessor();
                 IgnoreCollisionWithSelf();
             });
             FirstSync = false;
-            Log.LogWarning($"First sync received, added HeightProcessor to {CharacterID}");
+            Log.LogWarning($"First sync received, added HeightProcessor to {CharacterName}");
         }
 
         /*
@@ -413,9 +351,9 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         Log.LogDebug($"SyncFromPeer, old MapLabel: {MapLabel}, new MapLabel: {mapLabel}, isSprinting: {isSprinting}, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
         if (mapLabel != MapLabel)
         {
-            Log.LogMessage($"{CharacterID} map changed from {MapLabel} to {mapLabel}, teleporting to new position");
+            Log.LogMessage($"{CharacterName} map changed from {MapLabel} to {mapLabel}, teleporting to new position");
             MapLabel = mapLabel;
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterID, mapLabel, position, 0, out var oldNPCData);
+            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterName, mapLabel, position, 0, out var oldNPCData);
             TryAddHeightProcessor();
             UpdateInputDirection(inputDirection);
             UpdateSprintState(isSprinting);
@@ -423,7 +361,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
         else 
         {
-            Log.LogDebug($"{CharacterID} is still in the same map {MapLabel}, updating position");
+            Log.LogDebug($"{CharacterName} is still in the same map {MapLabel}, updating position");
             UpdateInputDirection(inputDirection);
             UpdateSprintState(isSprinting);
             UpdateOffsetPosition(position);
@@ -441,13 +379,13 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void SpawnNightCharacter(Vector2 position, bool enableHeightProcessor = true, bool ignoreCollisionWithSelf = true)
     {
-        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.InStory)
+        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName) || MpManager.InStory)
         {
-            Log.LogWarning($"{CharacterID} already exists or in story, skip spawning");
+            Log.LogWarning($"{CharacterName} already exists or in story, skip spawning");
             return;
         }
-        Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterIDInt, position, CharacterID);
-        Log.LogWarning($"Spawned {CharacterID}");
+        Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterID, position, CharacterName);
+        Log.LogWarning($"Spawned {CharacterName}");
         if (enableHeightProcessor)
         {
             TryAddHeightProcessor();
@@ -471,7 +409,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
 
@@ -479,7 +417,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         if (characterUnit.GetComponent<HeightBlendedInputProcessorComponent>() != null)
         {
             TryInitHeightMap();
-            Log.LogWarning($"{CharacterID} already has HeightBlendedInputProcessorComponent");
+            Log.Debug($"{CharacterName} already has HeightBlendedInputProcessorComponent");
             return;
         }
 
@@ -491,7 +429,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         
         TryInitHeightMap();
 
-        Log.LogInfo($"Added HeightBlendedInputProcessorComponent to {CharacterID}");
+        Log.LogInfo($"Added HeightBlendedInputProcessorComponent to {CharacterName}");
     }
 
     private void TryInitHeightMap()
@@ -499,7 +437,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         var heightProcessor = GetCharacterUnit()?.GetComponent<HeightBlendedInputProcessorComponent>();
         if (heightProcessor == null)
         {
-            Log.LogWarning($"HeightBlendedInputProcessorComponent of '{CharacterID}' is null");
+            Log.LogWarning($"HeightBlendedInputProcessorComponent of '{CharacterName}' is null");
             return;
         }
 
@@ -519,17 +457,26 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void IgnoreCollisionWithSelf(bool ignore = true)
     {
-        var characterUnit = GetCharacterUnit();
-        if (characterUnit == null)
+        IgnoreCollision(GetCharacterUnit(), MystiaManager.Instance.GetCharacterUnit(), ignore);
+        Log.Debug($"IgnoreCollisionWithSelf set to {ignore}");
+    }
+
+    public static void IgnoreCollision(CharacterControllerUnit a, CharacterControllerUnit b, bool ignore = true)
+    {
+        if (a == null || b == null)
         {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterID}");
+            Log.Warning($"a is null: {a == null}, b is null: {b == null}");
             return;
         }
-        Physics2D.IgnoreCollision(
-            characterUnit.cl2d,
-            Common.SceneDirector.Instance.characterCollection["Self"].cl2d,
-            ignore);
-        Log.LogInfo($"IgnoreCollisionWithSelf set to {ignore}");
+        try
+        {
+            Physics2D.IgnoreCollision(a.cl2d, b.cl2d, ignore);
+            Log.Info($"IgnoreCollision {a.name} with {b.name} set to {ignore}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"set ignore collision fail, reason {ex.Message}, stacktrace {ex.StackTrace}");
+        }
     }
 
     public static void UpdateCharacterSprite(CharacterControllerUnit unit, GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
@@ -542,13 +489,14 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         else
         {
             Log.Error($"unit is null {unit == null}, sprite is null {spriteSetCompact == null}");
+            Log.LogStacktrace();
         }
     }
 
     public static void RestoreKyoukoSprite()
     {
-        var unit = GetCharacterUnit(PlayerCharacter.Type.Kyouko);
-        UpdateCharacterSprite(unit, GetNPCSpriteSetCompact(PlayerCharacter.Kyouko_ID));
+        var unit = GetCharacterUnit(PlayerCharacter.Type.Kyouko.GetCharacter());
+        UpdateCharacterSprite(unit, GetNPCSpriteSetCompact(PlayerCharacter.Kyouko.Name));
     }
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact GetNPCSpriteSetCompact(string npcName)

@@ -25,10 +25,10 @@ public static partial class MpManager
     public static string PlayerId { get; set { field = value; Log.Info($"Player ID set to: {value}"); } } = Environment.MachineName;
     public static ConcurrentDictionary<long, PeerManager> Peers = [];    // ClientId => PeerManager
     public static List<PeerManager> PeerList => [.. Peers.Values];
-    public static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
+    private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
 
     public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{MystiaManager.Mystia_ID}-{PlayerId}";
-    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterCHN : $"米斯蒂娅";
+    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : $"米斯蒂娅";
 
     public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
     public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
@@ -64,12 +64,15 @@ public static partial class MpManager
 
     public static PlayerCharacter.Type GetPeerAvailableCharacter()
     {
-        var cha = PlayerCharacter.GetCharacterTypeList()
-            .Where((type) => !PeerCharacterSet.Contains(type))
+        var cha = PlayerCharacter.CharacterTypeList
+            .Where(PeerCharacterAvailable)
             .ToList()[0];
         PeerCharacterSet.Add(cha);
         return cha;
     }
+
+    // Do not allow Kyouko to be selected because always allocate Kyouko to the host
+    public static bool PeerCharacterAvailable(PlayerCharacter.Type type) => !PeerCharacterSet.Contains(type) && type != PlayerCharacter.Type.Kyouko;
 
     public static void SwitchRole()
     {
@@ -135,6 +138,8 @@ public static partial class MpManager
             server = null;
             client?.Close();
             client = null;
+            Peers.Clear();
+            Initialize();
         }
         catch (Exception e)
         {
@@ -222,6 +227,7 @@ public static partial class MpManager
             );
         }
         Log.Message($"Peer id {peerId}, {peer.Identifier} connected");
+        PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
         Peers[peerId] = peer;
         PeerCharacterSet.Add(peer.CharacterType);
 
@@ -242,12 +248,12 @@ public static partial class MpManager
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
         }
         CommandScheduler.EnqueueWithNoCondition(() =>
-            {
-                MystiaManager.RestoreCharacterSprite();
-                PeerManager.RestoreKyoukoSprite();
-                MystiaManager.RestoreNightSceneSprite();
-            }
-        );
+        {
+            MystiaManager.RestoreCharacterSprite();
+            MystiaManager.RestoreWorkscenePortrayal();
+            PeerManager.RestoreKyoukoSprite();
+            MystiaManager.RestoreNightSceneSprite();
+        });
         Peers.Clear();
     }
 
@@ -259,11 +265,7 @@ public static partial class MpManager
         Peers.Remove(id, out _);
     }
 
-    public static void OnAction(NetAction action)
-    {
-        action.OnReceived();
-    }
-
+    public static void OnAction(NetAction action) => action.OnReceived();
     public static void OnAction(long clientId, NetAction action)
     {
         action.OnReceived();
@@ -369,7 +371,7 @@ public static partial class MpManager
             foreach (var (_, peer) in Peers)
             {
                 status.AppendLine();
-                status.AppendLine($"{peer.CharacterID} ID: {peer.MachineId}");
+                status.AppendLine($"{peer.CharacterName} ID: {peer.MachineId}");
                 status.AppendLine($"Address: {peer.IPAddress ?? "<Unknown>"}");
                 status.AppendLine($"Latency: {peer.Latency} ms");
             }
@@ -394,7 +396,7 @@ public static partial class MpManager
             sb.Append($"Multiplayer: {RoleTag} Connected to ");
             foreach (var (_, peer) in Peers)
             {
-                sb.AppendLine($"{peer.CharacterID}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
+                sb.AppendLine($"{peer.CharacterName}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
             }
             return sb.ToString();
         }

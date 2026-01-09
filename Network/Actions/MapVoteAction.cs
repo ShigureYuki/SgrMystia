@@ -51,11 +51,11 @@ public partial class MapVoteAction : NetAction
         var votes = MpManager.MapVote(Vote, SenderId);
         if (Sender.IzakayaVote != null)
         {
-            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 取消了 {Sender.IzakayaVote.GetDescription()} 的投票并为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
+            Notify.ShowOnMainThread($"{Sender.CharacterNameCHS} 取消了 {Sender.IzakayaVote.GetDescription()} 的投票并为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
         else
         {
-            Notify.ShowOnMainThread($"{Sender.CharacterCHN} 为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
+            Notify.ShowOnMainThread($"{Sender.CharacterNameCHS} 为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
         MpManager.IfDecidedMapThenTransit();
         Sender.IzakayaVote = Vote;

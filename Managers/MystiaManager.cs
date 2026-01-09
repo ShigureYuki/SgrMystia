@@ -127,7 +127,7 @@ public partial class MystiaManager
     }
 
     public static void RestoreCharacterSprite() => Instance.UpdateCharacterSprite(originalCompact);
-    public static void UpdateCharacterSprite() => Instance.UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.CharacterID()));
+    public static void UpdateCharacterSprite() => Instance.UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.GetCharacter().Name));
 
     private void UpdateCharacterSprite(GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
     {
@@ -157,7 +157,7 @@ public partial class MystiaManager
 
     private static void SetWorkscenePortrayalSprite(Sprite sprite)
     {
-        if (sprite != null)
+        if (sprite != null && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
             NightScene.UI.UIManager.Instance.SetPortrayal(sprite, Vector2.zero);
             Log.Message($"SetWorkscenePortrayal to {sprite.name}");
@@ -175,7 +175,8 @@ public partial class MystiaManager
             Log.Warning($"SetWorkscenePortrayal, {ex.Message}, {ex.StackTrace}");
         }
     }
-    public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.IntID());
+    public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.GetCharacter().ID);
+    public static void RestoreWorkscenePortrayal() => SetWorkscenePortrayal(PlayerCharacter.Type.Mystia.GetCharacter().ID);
 
     public static Sprite GetCharacterSprite(int characterId)
     {

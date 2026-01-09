@@ -24,7 +24,7 @@ public partial class IzakayaCloseAction : NetAction
             static void onServer() => onClient();
             if (MpManager.IsConnected && !NightScene.GuestManagementUtility.GuestsManager.Instance.isIzakayaClosing)
             {
-                Notify.ShowOnMainThread($"{Sender.CharacterCHN} 已经打烊啦！");
+                Notify.ShowOnMainThread($"{Sender.CharacterNameCHS} 已经打烊啦！");
                 CommandScheduler.Enqueue(
                     executeWhen: () => true, 
                     executeInfo: $"{Sender.Identifier} izakaya closed",
