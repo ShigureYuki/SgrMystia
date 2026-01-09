@@ -42,13 +42,17 @@ public class Plugin : BasePlugin
         typeof(WorkSceneServePannelPatch),
         typeof(GameTimeManagerPatch),
         typeof(ResultSceneManagerPatch),
-        typeof(CharacterPortrayalPatch),
         typeof(SpecialGuestDescriberPatch),
         typeof(DataBaseDayPatch),
         typeof(DataBaseCorePatch),
         typeof(DataBaseLanguagePatch),
         typeof(NightSceneLanguagePatch),
-        typeof(DaySceneUtilityPatch)
+        typeof(DaySceneUtilityPatch),
+        typeof(QTERewardManagerPatch),
+        typeof(NightSceneEventManagerPatch),
+        typeof(MystiaQTEBuffRewardPatch),
+        // typeof(RunTimeAlbumPatch)
+        // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
     ];
 
     public static bool AllPatched => PatchedException == null;
@@ -66,10 +70,11 @@ public class Plugin : BasePlugin
 
         try {
             ClassInjector.RegisterTypeInIl2Cpp<PluginManager>();
+            ClassInjector.RegisterTypeInIl2Cpp<EscModPanel>();
             Log.LogInfo("Registered C# Types in Il2Cpp");
         }
-        catch {
-            Log.LogError("FAILED to Register Il2Cpp Type!");
+        catch (Exception ex) {
+            Log.LogError($"FAILED to Register Il2Cpp Type! {ex.Message}");
         }
 
         try {
@@ -88,7 +93,7 @@ public class Plugin : BasePlugin
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             NetAction.RegisterAllFormatter();
 
-            ResourceExManager.Initialize();
+            // ResourceExManager.Initialize();
 
         }
         catch (Exception ex) {
