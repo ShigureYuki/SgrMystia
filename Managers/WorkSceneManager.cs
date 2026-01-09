@@ -81,7 +81,9 @@ public static partial class WorkSceneManager
 
     public const int PatientAddedSecs = 15;
     private static void AddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) => guest?.SetPatient(Math.Min(guest.CurrentPatient + patientSecs, guest.MaxPatient));
-    public static void SafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
+    private static void AddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) => guest?.MaxPatient += patientSecs;
+    private static void SetToMaxPatient(GuestGroupController guest) => guest?.SetPatient(guest.MaxPatient);
+    private static void SafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
     {
         if (IsGuestNull(guest)) return;
         if (CheckStatus(GetGuestUUID(guest), Status.OrderGenerated))
@@ -90,6 +92,21 @@ public static partial class WorkSceneManager
             AddPatient(guest, patientSecs);
         }
     }
+    private static void SafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
+    {
+        if (IsGuestNull(guest)) return;
+        if (CheckStatus(GetGuestUUID(guest), Status.OrderGenerated))
+        {
+            Log.LogInfo($"added max patient {patientSecs}s to {GetGuestUUID(guest)}");
+            AddMaxPatient(guest, patientSecs);
+            SetToMaxPatient(guest);
+        }
+    }
+
+    public static void DelayedSafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) 
+        => CommandScheduler.DelayExecute(1, () => SafeAddPatient(guest, patientSecs));
+    public static void DelayedSafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) 
+        => CommandScheduler.DelayExecute(1, () => SafeAddMaxPatient(guest, patientSecs));
 
     public static bool RemoveOccupiedDesk(int deskcode) => GuestsManager.instance.occupiedDesks.Remove(deskcode);
 
@@ -164,7 +181,7 @@ public static partial class WorkSceneManager
     }
 
     // Returns the real desk + 1
-    public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, -1);
+    public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, 0);
 
     public static void SetGuestDeskcode(string uuid, int desk) => guestDesks[uuid] = desk + 1;
 
@@ -308,6 +325,40 @@ public static partial class WorkSceneManager
         }
     }
 
+    public static bool RemoveGuestAndOrder(int deskId)
+    {
+        var guest = GuestsManager.instance.GetInDeskGuest(deskId);
+        if (IsGuestNull(guest))
+        {
+            Log.LogWarning($"deskId {deskId} guest is null");
+            return false;
+        }
+        else
+        {
+            Log.LogWarning($"removing {GetGuestUUID(guest)} out: DeskId {deskId}");
+            RemoveOrder(guest);
+            GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
+            GuestsManager.instance.SetGuestOutDesk(guest);
+            return RemoveOccupiedDesk(deskId);
+        }
+    }
+
+    public static void RemoveOrder(GuestGroupController guest)
+    {
+        if (IsGuestNotNull(guest))
+        {
+            if (guest.AllOrdersData.Count > 0)
+            {
+                var prevOrder = guest.PeekOrders();
+                if (prevOrder != null)
+                {
+                    Log.LogWarning($"removed guest {GetGuestUUID(guest)} order");
+                    GuestsManager.instance.RemoveFromOrder(prevOrder);
+                }
+            }
+        }
+    }
+
     public static bool IsGuestNotNull(string uuid) => IsGuestNotNull(GetGuest(uuid));
     public static bool IsGuestNotNull(GuestGroupController guest)
     {
@@ -337,9 +388,34 @@ public static partial class WorkSceneManager
 
     public static void CloseIzakayaIfPossible()
     {
+        if (MpManager.LocalScene != Common.UI.Scene.WorkScene) return;
         GuestsManager.Instance?.TryRepellAllQueuedGuestControllers();
         GuestsManagerPatch.TryCloseIzakaya_Original(GuestsManager.Instance);
         GuestsManager.Instance?.occupiedDesks.Clear();
+    }
+
+    public static void CloseTrayPanel(NightScene.UI.GuestManagementUtility.WorkSceneServePannel servePanel)
+    {
+        if (servePanel == null) return;
+        var trayPanel = servePanel.m_CurrentTray;
+        if (trayPanel == null) return;
+        trayPanel.ClosePanel();
+        var director = NightScene.NightSceneDirector.Instance;
+        if (director != null && director.CanGotoNextPhase())
+        {
+            director.OnInteractableExit();
+        }
+        Log.Info($"tray panel closed");
+    }
+
+    public static void CloseServePanel(NightScene.UI.GuestManagementUtility.WorkSceneServePannel servePanel)
+    {
+        if (servePanel == null) return;
+        if (!servePanel.isActiveAndEnabled) return;
+        WorkSceneServePannelPatch.ManuallyClosePanel = true;
+        servePanel.ClosePanel();
+        WorkSceneServePannelPatch.ManuallyClosePanel = false;
+        Log.Info($"serve panel closed");
     }
 
     public class GuestInvalidatedException : Exception

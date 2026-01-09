@@ -86,6 +86,7 @@ public partial class GuestLeaveAction : NetAction
                 }
                 // Just in case the LeaveFromDesk method fail
                 WorkSceneManager.RemoveOccupiedDesk(deskcode);
+                WorkSceneManager.RemoveOrder(guest);
             }
          );
     }

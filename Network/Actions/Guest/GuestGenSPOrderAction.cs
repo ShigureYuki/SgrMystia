@@ -42,7 +42,7 @@ public partial class GuestGenSPOrderAction : NetAction
                 {
                     GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
 
-                    CommandScheduler.DelayExecute(WorkSceneManager.PatientAddedSecs, () => WorkSceneManager.SafeAddPatient(guest));
+                    WorkSceneManager.DelayedSafeAddMaxPatient(guest);
 
                     WorkSceneManager.ResetGuestOrderServed(GuestUniqId);
                     WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.OrderGenerated);

@@ -1,4 +1,3 @@
-using System;
 using GameData.Core.Collections;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
@@ -32,7 +31,6 @@ public partial class GuestServeAction : NetAction
 
     public override void OnReceivedDerived()
     {
-        
         if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             return;
@@ -46,22 +44,20 @@ public partial class GuestServeAction : NetAction
                 var guest = WorkSceneManager.GetGuest(GuestUniqId);
                 var order = guest.PeekOrders();
 
-                var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
-                var recoverPatientAction = new Action<int>(count => guest.AddPatient(count * 15));
-                var setFoodVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual);
-                var setBeverageVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual);
-
-                var context = new NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext
-                {
-                    operatingOrder = order,
-                    onOrderEvaluate = onOrderEvalAction,
-                    onRecoverPatient = recoverPatientAction,
-                    onFoodDelieverStatusUpdated = setFoodVisualAction,
-                    onBevDelieverStatusUpdated = setBeverageVisualAction,
-                    currentGuestController = guest
-
-                };
-                WorkSceneServePannelPatch.instanceRef?.OpenContext = new Il2CppSystem.Nullable<NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext>(context);
+                // var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
+                // var recoverPatientAction = new Action<int>(count => guest.AddPatient(count * 15));
+                // var setFoodVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual);
+                // var setBeverageVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual);
+                // var context = new NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext
+                // {
+                //     operatingOrder = order,
+                //     onOrderEvaluate = onOrderEvalAction,
+                //     onRecoverPatient = recoverPatientAction,
+                //     onFoodDelieverStatusUpdated = setFoodVisualAction,
+                //     onBevDelieverStatusUpdated = setBeverageVisualAction,
+                //     currentGuestController = guest
+                // };
+                // WorkSceneServePannelPatch.instanceRef?.OpenContext = new Il2CppSystem.Nullable<NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext>(context);
 
                 switch (FoodType)
                 {
@@ -86,9 +82,9 @@ public partial class GuestServeAction : NetAction
                         TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual(beverage.Text.Visual);
                         // WorkSceneServePannelPatch.instanceRef?.UpdateFoodVisualOnDesk();
                         // WorkSceneServePannelPatch.instanceRef?.UpdateBevVisualOnDesk();
-
                         break;
                 }
+
                 if (order.IsFullfilled)
                 {
                     Log.Message($"begin evaluate order for {GuestUniqId}");
@@ -96,10 +92,36 @@ public partial class GuestServeAction : NetAction
                 }
                 else
                 {
-                    CommandScheduler.DelayExecute(1, () => WorkSceneManager.SafeAddPatient(guest));
+                    WorkSceneManager.DelayedSafeAddPatient(guest);
                     Log.Message($"not Fullfilled yet for {GuestUniqId}, will not evaluate");
                 }
-
+                var servePanel = WorkSceneServePannelPatch.instanceRef;
+                if (servePanel != null && servePanel.isActiveAndEnabled && servePanel.currentGuestController != null)
+                {
+                    var serveGuestUUID = WorkSceneManager.GetGuestUUID(servePanel.currentGuestController);
+                    if (serveGuestUUID == GuestUniqId)
+                    {
+                        var operatingOrder = servePanel.operatingOrder;
+                        if (operatingOrder != null)
+                        {
+                            Sellable foodInTray = servePanel.willServeFood;
+                            Sellable beverageIdInTray = servePanel.willServeBeverage;
+                            var trayInstance = DEYU.Singletons.Singleton<GameData.RunTime.NightSceneUtility.IzakayaTray>.Instance;
+                            if (trayInstance != null)
+                            {
+                                if (foodInTray != null)
+                                {
+                                    trayInstance.Receive(foodInTray.Duplicate());
+                                }
+                                if (beverageIdInTray != null)
+                                {
+                                    trayInstance.Receive(beverageIdInTray.Duplicate());
+                                }
+                            }
+                        }
+                        WorkSceneManager.CloseServePanel(servePanel);
+                    }
+                }
                 // already set in EvaluateOrder_Postfix
                 // NightGuestManager.SetGuestStatus(GuestUniqId, NightGuestManager.Status.OrderEvaluated); 
             }

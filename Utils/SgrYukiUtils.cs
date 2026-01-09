@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace SgrYuki.Utils;
 
-public static class Extensions
+public static class Il2CppContainerExtensions
 {
     public static T GetRandomOne<T>(this System.Collections.Generic.IEnumerable<T> source)
     {
@@ -92,6 +92,50 @@ public static class Extensions
         return result;
     }
 
+
+    public static System.Collections.Generic.List<KeyT> FilterKey<KeyT, ValueT>(
+        this Il2CppSystem.Collections.Generic.Dictionary<KeyT, ValueT> dict, Predicate<ValueT> condition)
+    {
+        var result = new System.Collections.Generic.List<KeyT>();
+        foreach (var kv in dict)
+        {
+            if (condition(kv.Value)) result.Add(kv.Key);
+        }
+        return result;
+    }
+
+    public static Il2CppSystem.Collections.Generic.Dictionary<TKey, TValue> ToIl2CppDictionary<TKey, TValue>(
+        this System.Collections.Generic.Dictionary<TKey, TValue> dict)
+    {
+        if (dict == null) return null;
+        var result = new Il2CppSystem.Collections.Generic.Dictionary<TKey, TValue>();
+        foreach (var kvp in dict)
+        {
+            result.Add(kvp.Key, kvp.Value);
+        }
+        return result;
+    }
+
+    public static System.Collections.Generic.List<T> ToManagedList<T>(
+            this Il2CppSystem.Collections.Generic.List<T> il2cppList)
+    {
+        if (il2cppList == null)
+            return null;
+
+        var result = new System.Collections.Generic.List<T>(il2cppList.Count);
+        for (int i = 0; i < il2cppList.Count; i++)
+        {
+            result.Add(il2cppList[i]);
+        }
+
+        return result;
+    }
+
+    public static Il2CppSystem.Collections.Generic.List<T> ToIl2CppList<T> (this Il2CppSystem.Collections.Generic.IEnumerable<T> enumerable)
+    {
+        return new Il2CppSystem.Collections.Generic.List<T>(enumerable);
+    }
+    
     public static string DumpElements<T>(
         this Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> array,
         string separator = ", ")
@@ -134,44 +178,17 @@ public static class Extensions
         sb.Append(" }");
         return sb.ToString();
     }
-
-    public static System.Collections.Generic.List<KeyT> FilterKey<KeyT, ValueT>(
-        this Il2CppSystem.Collections.Generic.Dictionary<KeyT, ValueT> dict, Predicate<ValueT> condition)
+    
+    public static Il2CppSystem.Action ToIl2cppAction(this System.Action action)
     {
-        var result = new System.Collections.Generic.List<KeyT>();
-        foreach (var kv in dict)
-        {
-            if (condition(kv.Value)) result.Add(kv.Key);
-        }
-        return result;
+        return Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(action);
     }
 
-    public static Il2CppSystem.Collections.Generic.Dictionary<TKey, TValue> ToIl2CppDictionary<TKey, TValue>(
-        this System.Collections.Generic.Dictionary<TKey, TValue> dict)
+    public static Il2CppSystem.Action<T> ToIl2cppAction<T>(this System.Action<T> action)
     {
-        if (dict == null) return null;
-        var result = new Il2CppSystem.Collections.Generic.Dictionary<TKey, TValue>();
-        foreach (var kvp in dict)
-        {
-            result.Add(kvp.Key, kvp.Value);
-        }
-        return result;
+        return Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<T>>(action);
     }
 
-    public static System.Collections.Generic.List<T> ToManagedList<T>(
-            this Il2CppSystem.Collections.Generic.List<T> il2cppList)
-    {
-        if (il2cppList == null)
-            return null;
-
-        var result = new System.Collections.Generic.List<T>(il2cppList.Count);
-        for (int i = 0; i < il2cppList.Count; i++)
-        {
-            result.Add(il2cppList[i]);
-        }
-
-        return result;
-    }
 }
 
 public static class Il2CppEnumerableExtensions
@@ -450,7 +467,7 @@ public static partial class CommandScheduler
         Action execute,
         string executeInfo = "",
         Action beforeExecute = null,
-        float timeoutSeconds = 60f,
+        float timeoutSeconds = 90f,
         Action onTimeout = null)
     {
         if (executeWhen == null)

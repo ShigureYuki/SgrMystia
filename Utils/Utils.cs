@@ -119,5 +119,38 @@ public static partial class Utils
             Log.LogError($"Failed to process {typeof(T).Name} contents: {e.Message}\n{e.StackTrace}");
         }
     }
+
+    public static void SetButtonText(this DEYU.AdpUISystem.LogicalCollection.UIButtonToggle btn, string text)
+    {
+        if (btn == null) return;
+
+        var tmp = btn.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (tmp != null)
+        {
+            tmp.text = text;
+            return;
+        }
+
+        var uiText = btn.GetComponentInChildren<UnityEngine.UI.Text>(true);
+        if (uiText != null)
+        {
+            uiText.text = text;
+            return;
+        }
+
+        Log.Warning("Button text component not found");
+    }
+
+    public static RectOffset MakeRectOffset(int left, int right, int top, int bottom)
+    {
+        var rect = new RectOffset
+        {
+            left = left,
+            right = right,
+            top = top,
+            bottom = bottom
+        };
+        return rect;
+    }
 };
 

@@ -1,5 +1,6 @@
 using HarmonyLib;
 using NightScene.UI.GuestManagementUtility;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 [HarmonyPatch(typeof(NightScene.UI.GuestManagementUtility.WorkSceneServePannel))]
@@ -7,6 +8,7 @@ namespace MetaMystia;
 public partial class WorkSceneServePannelPatch
 {
     public static WorkSceneServePannel instanceRef = null;
+    public static volatile bool ManuallyClosePanel = false;
 
     [HarmonyPatch(nameof(WorkSceneServePannel.OnPanelInitialize))]
     [HarmonyPostfix]
@@ -28,6 +30,7 @@ public partial class WorkSceneServePannelPatch
     [HarmonyPrefix]
     public static bool OnPanelClose_Prefix(WorkSceneServePannel __instance)
     {
+        if (ManuallyClosePanel) return true;
         if (__instance == null)
         {
             return false;
@@ -58,17 +61,9 @@ public partial class WorkSceneServePannelPatch
                     {
                         trayInstance.Receive(beverageIdInTray.Duplicate());
                     }
-                    
                 }
 
-                var trayPanel = __instance.m_CurrentTray;
-                trayPanel?.ClosePanel();
-
-                var director = NightScene.NightSceneDirector.Instance;
-                if (director != null && director.CanGotoNextPhase())
-                {
-                    director.OnInteractableExit();
-                }
+                WorkSceneManager.CloseTrayPanel(__instance);
                 return false;
             }
 
@@ -150,14 +145,11 @@ public partial class WorkSceneServePannelPatch
     {
         if (toSend == null || __instance == null)
         {
-            Log.Warning($"toSend is null, will close trayPanel");
-            var trayPanel = __instance.m_CurrentTray;
-            trayPanel?.ClosePanel();
-            var director = NightScene.NightSceneDirector.Instance;
-            if (director != null && director.CanGotoNextPhase())
+            Log.Error($"toSend is null, will close serve panel");
+            CommandScheduler.EnqueueWithNoCondition(() =>
             {
-                director.OnInteractableExit();
-            }
+                WorkSceneManager.CloseServePanel(__instance);
+            });
             return false;
         }
         return true;

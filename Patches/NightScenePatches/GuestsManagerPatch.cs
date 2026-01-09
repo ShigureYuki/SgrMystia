@@ -128,7 +128,12 @@ public partial class GuestsManagerPatch
         throw new System.NotImplementedException();
     }
 
-
+    // public unsafe NormalGuestsController SpawnNormalGuestGroup(
+    // IEnumerable<NormalGuest> normalGuests, 
+    // Il2CppSystem.Nullable<Vector3> overrideSpawnPosition = null, 
+    // GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
+    // int targetDeskCode = -1, 
+    // bool shouldFade = true)
     [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
         typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
         typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
@@ -425,7 +430,6 @@ public partial class GuestsManagerPatch
     }
 
 
-
     [HarmonyPatch(nameof(GuestsManager.PatientDepletedLeave))]
     [HarmonyReversePatch]    
     public static void PatientDepletedLeave_Original(GuestsManager __instance, GuestGroupController toPatientDepletedLeave)
@@ -490,13 +494,20 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]    
     public static void EvaluateOrder_Postfix(GuestsManager __instance, GuestGroupController toEvaluate, bool isTriggerByPartner)
     {
-        Log.LogDebug($"EvaluateOrder_Postfix called");
+        Log.Info($"EvaluateOrder_Postfix called");
         if (MpManager.IsConnected && !MpManager.InStory)
         {
             var uuid = WorkSceneManager.GetGuestUUID(toEvaluate);
             WorkSceneManager.ResetGuestOrderServed(uuid);
             WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.OrderEvaluated);
         }
+    }
+
+    [HarmonyPatch(nameof(GuestsManager.RemoveFromOrder))]
+    [HarmonyPrefix]    
+    public static void RemoveFromOrder_Prefix(GuestsManager __instance, GuestsManager.OrderBase order)
+    {
+        Log.Info($"RemoveFromOrder_Prefix called, order food {order.foodRequest}, bev {order.beverageRequest}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.GenerateOrderSession))]
@@ -510,10 +521,6 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]    
     public static bool GenerateOrderSession_Prefix(GuestsManager __instance, GuestGroupController guestGroup, bool doContinue)
     {
-        if (MpManager.IsConnectedClient)
-        {
-            Log.LogInfo($"GenerateOrderSession prefix for {WorkSceneManager.GetGuestUUID(guestGroup)}"); 
-        }
         if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
             var uuid = WorkSceneManager.GetGuestUUID(guestGroup);
@@ -538,10 +545,10 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]    
     public static void GenerateOrderSession_Postfix(GuestsManager __instance, GuestGroupController guestGroup)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
             Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}"); 
-            CommandScheduler.DelayExecute(WorkSceneManager.PatientAddedSecs, () => WorkSceneManager.SafeAddPatient(guestGroup));
+            WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);
         }
     }
 
