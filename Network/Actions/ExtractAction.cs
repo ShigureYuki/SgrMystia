@@ -15,7 +15,7 @@ public partial class ExtractAction : NetAction
         {
             Log.LogInfo("current in story, will skip receive");
         }
-        if (MpManager.LocalScene == Common.UI.Scene.ResultScene)
+        if (MpManager.LocalScene == Common.UI.Scene.ResultScene || MpManager.LocalScene == Common.UI.Scene.LoadScene)
         {
             return;
         }

@@ -59,6 +59,7 @@ public static partial class DLCManager
         Beverages = GetAllDLCBeverages() ?? [];
         if (Beverages.Contains(2001)) Beverages.Add(2000);  // 2000(鬼杀) not contained in GetAllDLCBeverages
         if (Beverages.Contains(1001)) Beverages.Add(1002);  // 1002(妖精雨露) not contained in GetAllDLCBeverages
+        if (Beverages.Contains(3000)) Beverages.Add(3001);  // 3001(麒麟) not contained in GetAllDLCBeverages
 
         NormalGuests = GetAllDLCNormalGuests() ?? [];
         SpecialGuests = GetAllDLCSpecialGuests() ?? [];
