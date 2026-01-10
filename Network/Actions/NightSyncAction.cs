@@ -19,7 +19,7 @@ public partial class NightSyncAction : NetAction
     {
         if (MpManager.LocalScene != Common.UI.Scene.WorkScene || MpManager.InStory)
         {
-            Log.Info("skipping on received");
+            Log.Debug("skipping on received");
             return;
         }
         PluginManager.Instance.RunOnMainThread(() =>

@@ -27,14 +27,17 @@ public partial class GuestSpawnAction : NetAction
             return;
         }
 
-        CommandScheduler.Enqueue(
+        CommandScheduler.EnqueueKey(
+            key: UUID,
             executeWhen: () => !MpManager.InStory,
             executeInfo: $"Spawned: guid {UUID}, special {GuestInfo.IsSpecial}",
             execute: () =>
             {
                 SetGuestStatus(UUID, Status.PendingGenerate);
                 SpawnGuestGroup(GuestInfo, UUID);
-            });
+            },
+            timeoutSeconds: 60
+        );
     }
 
     public static void Send(int guest, bool isSpecial, string uuid, int? guest1Visualid = null, int? guest2 = null, int? guest2Visualid = null)

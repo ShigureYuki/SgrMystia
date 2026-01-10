@@ -22,7 +22,7 @@ public partial class SyncAction : NetAction
     {
         if (MpManager.LocalScene != Common.UI.Scene.DayScene || MpManager.InStory)
         {
-            Log.Info("skipping on received");
+            Log.Debug("skipping on received");
             return;
         }
         PluginManager.Instance.RunOnMainThread(() =>
@@ -39,30 +39,30 @@ public partial class SyncAction : NetAction
         }
         if (MpManager.InStory)
         {
-            Log.Info("skipping send");
+            Log.Debug("skipping send");
             return;
         }
 
         var inputDirection = MystiaManager.InputDirection;
-        var position = MystiaManager.Instance.GetPosition();
+        var position = MystiaManager.GetPosition();
 
         NetPacket packet;
         if (MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
-            packet = new NetPacket([new NightSyncAction
+            packet = NetPacket.FromSingleAction(new NightSyncAction
             {
                 Vx = inputDirection.x,
                 Vy = inputDirection.y,
                 Px = position.x,
                 Py = position.y
-            }]);
+            });
         }
         else
         {
             var mapLabel = MystiaManager.MapLabel;
             var isSprinting = MystiaManager.IsSprinting;
 
-            packet = new NetPacket([new SyncAction
+            packet = NetPacket.FromSingleAction(new SyncAction
             {
                 IsSprinting = isSprinting,
                 Vx = inputDirection.x,
@@ -70,7 +70,7 @@ public partial class SyncAction : NetAction
                 MapLabel = mapLabel,
                 Px = position.x,
                 Py = position.y
-            }]);
+            });
         }
 
         SendToHostOrBroadcast(packet);

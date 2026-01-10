@@ -18,8 +18,8 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public string CharacterNameCHS => CharacterType.GetCharacter().NameCHS;
     public int CharacterID => CharacterType.GetCharacter().ID;
 
-    public bool characterSpriteDayInitialized = false;
-    public bool characterSpriteNightInitialized = false;
+    public bool MystiaSpriteDayInitialized = false;
+    public bool MystiaSpriteNightInitialized = false;
 
     public string MapLabel { get; private set; }
     public Common.UI.Scene Scene;
@@ -145,11 +145,11 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
                     var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character; 
-                    if(!characterSpriteDayInitialized && ret != null)
+                    if(!MystiaSpriteDayInitialized && ret != null)
                     {
                         Log.Message($"updating day kyouko's sprite to mystia..");
                         CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
-                        characterSpriteDayInitialized = true;
+                        MystiaSpriteDayInitialized = true;
                     }
                     return ret;        
                 }
@@ -161,18 +161,18 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {CharacterName}",
-                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), true, true)
+                        execute: () => SpawnNightCharacter(MystiaManager.GetPosition(), true, true)
                     );
                     return null;
                 }
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
                     var ret = Common.SceneDirector.Instance.characterCollection[CharacterName]; 
-                    if(!characterSpriteNightInitialized && ret != null)
+                    if(!MystiaSpriteNightInitialized && ret != null)
                     {
                         Log.Message($"updating night Kyouko's sprite to mystia..");
                         CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
-                        characterSpriteNightInitialized = true;
+                        MystiaSpriteNightInitialized = true;
                     }
                     return ret; 
                 }
@@ -196,7 +196,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {cha.Name}",
-                        execute: () => SpawnNightCharacter(MystiaManager.Instance.GetPosition(), cha.Name, cha.ID)
+                        execute: () => SpawnNightCharacter(MystiaManager.GetPosition(), cha.Name, cha.ID)
                     );
                     return null;
                 }
@@ -457,7 +457,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void IgnoreCollisionWithSelf(bool ignore = true)
     {
-        IgnoreCollision(GetCharacterUnit(), MystiaManager.Instance.GetCharacterUnit(), ignore);
+        IgnoreCollision(GetCharacterUnit(), MystiaManager.GetCharacterUnit(), ignore);
         Log.Debug($"IgnoreCollisionWithSelf set to {ignore}");
     }
 
@@ -484,7 +484,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         if (unit != null && spriteSetCompact != null)
         {
             unit.UpdateCharacterSprite(spriteSetCompact);
-            Log.Message($"updated {unit?.name} sprite to {spriteSetCompact.name}");
+            Log.Message($"updated {unit.name} sprite to {spriteSetCompact.name}");
         }
         else
         {

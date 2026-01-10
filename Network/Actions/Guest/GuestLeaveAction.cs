@@ -22,7 +22,7 @@ public partial class GuestLeaveAction : NetAction
         // FIXME: Any other leave method? 
     }
 
-    public string GuestUniqId { get; set; }
+    public string GuestUUID { get; set; }
 
     public LeaveType LType { get; set; }
 
@@ -38,17 +38,18 @@ public partial class GuestLeaveAction : NetAction
             return;
         }
 
-        CommandScheduler.Enqueue(
-            executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUniqId, WorkSceneManager.Status.Generated) && !MpManager.InStory,
-            executeInfo: $"Leave: guid {GuestUniqId}, type {LType}",
+        CommandScheduler.EnqueueKey(
+            key: GuestUUID,
+            executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUUID, WorkSceneManager.Status.Generated) && !MpManager.InStory,
+            executeInfo: $"Leave: guid {GuestUUID}, type {LType}",
             execute: () =>
             {
-                var guest = WorkSceneManager.GetGuest(GuestUniqId);
-                if (WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.Left))
+                var guest = WorkSceneManager.GetGuest(GuestUUID);
+                if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left))
                 {
                     return;
                 }
-                WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Left);
+                WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Left);
                 if (GuestsManager.instance == null)
                 {
                     Log.LogError($"GuestsManager.instance is null! Action : {ToString()}");
@@ -87,7 +88,8 @@ public partial class GuestLeaveAction : NetAction
                 // Just in case the LeaveFromDesk method fail
                 WorkSceneManager.RemoveOccupiedDesk(deskcode);
                 WorkSceneManager.RemoveOrder(guest);
-            }
+            },
+            timeoutSeconds: 15
          );
     }
 
@@ -95,7 +97,7 @@ public partial class GuestLeaveAction : NetAction
     {
         NetPacket packet = new([new GuestLeaveAction
         {
-            GuestUniqId = guest,
+            GuestUUID = guest,
             LType = leaveType
         }]);
         SendToHostOrBroadcast(packet);

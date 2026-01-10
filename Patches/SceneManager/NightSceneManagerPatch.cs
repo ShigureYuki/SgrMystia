@@ -36,12 +36,12 @@ public partial class NightSceneManagerPatch
                     MystiaManager.UpdateCharacterSprite();
                     MystiaManager.SetWorkscenePortrayal();
                 }
-                var position = MystiaManager.Instance.GetPosition();
+                var position = MystiaManager.GetPosition();
                 MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
                 WorkSceneManager.ModifyWorkTimeLeft(SceneManager.NIGHT_WHOLE_TIME * 2);
             },
             timeoutSeconds: 120
         );
-        MpManager.PeerList.ForEach((peer) => peer.characterSpriteNightInitialized = false);
+        MpManager.PeerList.ForEach((peer) => peer.MystiaSpriteNightInitialized = false);
     }
 }

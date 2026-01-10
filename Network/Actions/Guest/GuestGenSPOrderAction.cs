@@ -11,7 +11,7 @@ namespace MetaMystia;
 public partial class GuestGenSPOrderAction : NetAction
 {
     public override ActionType Type => ActionType.GUEST_GEN_SPECIAL_ORDER;
-    public string GuestUniqId { get; set; }
+    public string GuestUUID { get; set; }
     public GuestOrder Order { get; set; }
     public string Message { get; set; }
 
@@ -28,12 +28,13 @@ public partial class GuestGenSPOrderAction : NetAction
             return;
         }
 
-        CommandScheduler.Enqueue(
-            executeWhen: () => WorkSceneManager.CheckStatusIn(GuestUniqId, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory,
-            executeInfo: $"Gen SP order: guid {GuestUniqId}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag} ",
+        CommandScheduler.EnqueueKey(
+            key: GuestUUID,
+            executeWhen: () => WorkSceneManager.CheckStatusIn(GuestUUID, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory,
+            executeInfo: $"Gen SP order: guid {GuestUUID}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag} ",
             execute: () =>
             {
-                var guest = WorkSceneManager.GetGuest(GuestUniqId);
+                var guest = WorkSceneManager.GetGuest(GuestUUID);
                 var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
                 var SPOrder = Order.ToSpecialOrder(array[0].Pointer);
                 WorkSceneManager.orders.Enqueue((SPOrder, Message));
@@ -44,23 +45,24 @@ public partial class GuestGenSPOrderAction : NetAction
 
                     WorkSceneManager.DelayedSafeAddMaxPatient(guest);
 
-                    WorkSceneManager.ResetGuestOrderServed(GuestUniqId);
-                    WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.OrderGenerated);
+                    WorkSceneManager.ResetGuestOrderServed(GuestUUID);
+                    WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.OrderGenerated);
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"error in generating order for {GuestUniqId}, reason {ex.Message}, {ex.StackTrace}");
+                    Log.Error($"error in generating order for {GuestUUID}, reason {ex.Message}, {ex.StackTrace}");
                 }
-            }
+            },
+            timeoutSeconds: 30
          );
     }
 
-    public static void Send(string guestUniqId, int requestFoodTag, int requestBevTag, int deskCode, bool notShowInUI, bool isFree, string message)
+    public static void Send(string GuestUUID, int requestFoodTag, int requestBevTag, int deskCode, bool notShowInUI, bool isFree, string message)
     {
         var order = new GuestOrder(requestFoodTag, requestBevTag, deskCode, notShowInUI, isFree);
         NetPacket packet = new([new GuestGenSPOrderAction
         {
-            GuestUniqId = guestUniqId,
+            GuestUUID = GuestUUID,
             Order = order,
             Message = message
         }]);

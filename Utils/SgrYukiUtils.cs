@@ -446,6 +446,7 @@ public static partial class CommandScheduler
 
         public float TriggerTime; // 进入调度的时间
         public float ExpireTime;  // unscaled time
+        public float TimeoutSeconds;  // 设定的超时时间
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentQueue<Command> _pending = new();
@@ -456,8 +457,12 @@ public static partial class CommandScheduler
     // 延时队列（按 TriggerTime 排序）
     private static readonly System.Collections.Generic.PriorityQueue<Command, float> _delayed = new();
 
+    // 关键字队列
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, System.Collections.Concurrent.ConcurrentQueue<Command>> KeyQueue = new();
+
     private static void onTimeoutDefault(string text) => Log.Error($"{text} timeout!");
 
+    public static float Now => UnityEngine.Time.unscaledTime;
 
     // ================================
     // Public API 
@@ -494,6 +499,40 @@ public static partial class CommandScheduler
 
     public static void EnqueueWithNoCondition(Action execute) => Enqueue(() => true, execute);
 
+    public static void EnqueueKey(
+        string key,
+        Func<bool> executeWhen,
+        Action execute,
+        string executeInfo = "",
+        Action beforeExecute = null,
+        float timeoutSeconds = 30f,
+        Action onTimeout = null)
+    {
+        if (executeWhen == null)
+            throw new ArgumentNullException(nameof(executeWhen));
+        if (execute == null)
+            throw new ArgumentNullException(nameof(execute));
+
+        onTimeout ??= () => onTimeoutDefault(executeInfo);
+
+        float now = UnityEngine.Time.unscaledTime;
+
+        var queue = KeyQueue.GetOrAdd(key, new System.Collections.Concurrent.ConcurrentQueue<Command>());
+        queue.Enqueue(new Command
+        {
+            CanExecute = executeWhen,
+            Execute = execute,
+            ExecuteInfo = executeInfo,
+            BeforeExecute = beforeExecute,
+            OnTimeout = onTimeout,
+
+            TriggerTime = now,                     // 立即可调度
+            ExpireTime = now + timeoutSeconds,
+            TimeoutSeconds = timeoutSeconds
+        });
+    }
+
+
     // 延时执行 API
     public static void DelayExecute(
         float delaySeconds,
@@ -520,7 +559,8 @@ public static partial class CommandScheduler
             OnTimeout = onTimeout,
 
             TriggerTime = triggerTime,
-            ExpireTime = triggerTime + timeoutSeconds
+            ExpireTime = triggerTime + timeoutSeconds,
+            TimeoutSeconds = timeoutSeconds
         });
     }
 
@@ -595,6 +635,87 @@ public static partial class CommandScheduler
                 _queue.Enqueue(cmd);
             }
         }
+
+        TickKeyQueue();
+    }
+
+    private static void TickKeyQueue()
+    {
+        static void DequeueCommand(System.Collections.Concurrent.ConcurrentQueue<Command> commandQ)
+        {
+            commandQ.TryDequeue(out _);
+            if (commandQ.TryPeek(out var cmd))
+            {
+                cmd.ExpireTime = Now + cmd.TimeoutSeconds;
+            }
+
+        }
+        // 每个 KeyQueue 只取第一个命令，如果符合执行条件或超时，就将其移除，否则不动
+        foreach (var (k, commandQ) in KeyQueue)
+        {
+            if (commandQ.TryPeek(out var cmd))
+            {
+                if (Now > cmd.ExpireTime)
+                {
+                    cmd.OnTimeout?.Invoke();
+                    DequeueCommand(commandQ);
+                    continue;
+                }
+
+                bool canExecute = false;
+                try
+                {
+                    canExecute = cmd.CanExecute();
+                }
+                catch (MetaMystia.WorkSceneManager.GuestInvalidatedException e)
+                {
+                    Log.Warning($"ignore action {cmd.ExecuteInfo} for {e.Message}");
+                    DequeueCommand(commandQ);
+                    continue;
+                }
+                catch (Exception e)
+                {
+                    Log.Error($"Error when checking action {cmd.ExecuteInfo}, reason: {e.Message}");
+                    DequeueCommand(commandQ);
+                    continue;
+                }
+
+                if (canExecute)
+                {
+                    try
+                    {
+                        cmd.BeforeExecute?.Invoke();
+                        cmd.Execute();
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Error(
+                            $"Error when executing action {cmd.ExecuteInfo}, " +
+                            $"reason: {e.Message}, stacktrace {e.StackTrace}");
+                    }
+                    finally
+                    {
+                        DequeueCommand(commandQ);
+                    }
+                }
+            }
+        }
+
+    }
+
+    public static void ClearKeyQueue(bool logInfo = true)
+    {
+        foreach (var (k, commandQ) in KeyQueue)
+        {
+            while (commandQ.TryDequeue(out var command))
+            {
+                if (logInfo)
+                {
+                    Log.Message($"cleared key {k}, {command.ExecuteInfo}, trigger time {command.TriggerTime}");
+                }
+            }
+        }
+        KeyQueue.Clear();
     }
 }
 

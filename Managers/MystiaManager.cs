@@ -5,13 +5,9 @@ using UnityEngine;
 namespace MetaMystia;
 
 [AutoLog]
-public partial class MystiaManager
+public static partial class MystiaManager
 {
-    public const string Mystia_ID = "Mystia";
-    private static MystiaManager _instance;
-    private static readonly object _lock = new object();
-    
-    private DayScene.Input.DayScenePlayerInputGenerator _cachedInputGenerator;
+    private static DayScene.Input.DayScenePlayerInputGenerator _cachedInputGenerator;
     public static string MapLabel { get; set; } = "";
     public static bool IsSprinting { get; set; } = false;
     public static Vector2 InputDirection { get; set; } = Vector2.zero;
@@ -22,28 +18,9 @@ public partial class MystiaManager
     public static bool IsDayOver = false;
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
-    public static Sprite originalNightSceneSprite {get; private set;} = null;
+    private static Sprite originalNightScenePortrayalSprite = null;
 
-    public static MystiaManager Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_lock)
-                {
-                    _instance ??= new MystiaManager();
-                }
-            }
-            return _instance;
-        }
-    }
-
-    private MystiaManager()
-    {
-    }
-
-    public void Initialize()
+    public static void Initialize()
     {
         Log.LogInfo($"MystiaManager initialized");
 
@@ -55,7 +32,7 @@ public partial class MystiaManager
         IsDayOver = false;
     }
 
-    public DayScene.Input.DayScenePlayerInputGenerator GetInputGenerator(bool forceRefresh = false)
+    public static DayScene.Input.DayScenePlayerInputGenerator GetInputGenerator(bool forceRefresh = false)
     {
         if (_cachedInputGenerator == null || forceRefresh)
         {
@@ -76,9 +53,8 @@ public partial class MystiaManager
         return _cachedInputGenerator;
     }
 
-    public CharacterControllerUnit GetCharacterUnit(bool forceRefresh = false)
+    public static CharacterControllerUnit GetCharacterUnit(bool forceRefresh = false)
     {
-        
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
@@ -103,7 +79,7 @@ public partial class MystiaManager
         }
     }
 
-    private Rigidbody2D GetRigidbody2D(bool forceRefresh = false)
+    private static Rigidbody2D GetRigidbody2D(bool forceRefresh = false)
     {
         var characterUnit = GetCharacterUnit(forceRefresh);
         if (characterUnit == null)
@@ -115,7 +91,7 @@ public partial class MystiaManager
         return rb;
     }
 
-    public Vector2 GetPosition()
+    public static Vector2 GetPosition()
     {
         var rb = GetRigidbody2D();
         if (rb == null)
@@ -126,15 +102,15 @@ public partial class MystiaManager
         return rb.position;
     }
 
-    public static void RestoreCharacterSprite() => Instance.UpdateCharacterSprite(originalCompact);
-    public static void UpdateCharacterSprite() => Instance.UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.GetCharacter().Name));
+    public static void RestoreCharacterSprite() => UpdateCharacterSprite(originalCompact);
+    public static void UpdateCharacterSprite() => UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.GetCharacter().Name));
 
-    private void UpdateCharacterSprite(GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
+    private static void UpdateCharacterSprite(GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
     {
         PeerManager.UpdateCharacterSprite(GetCharacterUnit(), spriteSetCompact);
     }
 
-    public void StoreOriginalCharacterSprite(bool overrideExisting = false)
+    public static void StoreOriginalCharacterSprite(bool overrideExisting = false)
     {
         if (originalCompact == null || overrideExisting)
         {
@@ -145,13 +121,13 @@ public partial class MystiaManager
         }
     }
 
-    public static void RestoreNightSceneSprite() => SetWorkscenePortrayalSprite(originalNightSceneSprite);
-    public void StoreOriginalNightSceneSprite(bool overrideExisting = false)
+    public static void RestoreNightSceneSprite() => SetWorkscenePortrayalSprite(originalNightScenePortrayalSprite);
+    public static void StoreOriginalNightSceneSprite(bool overrideExisting = false)
     {
-        if (originalNightSceneSprite == null || overrideExisting)
+        if (originalNightScenePortrayalSprite == null || overrideExisting)
         {
-            originalNightSceneSprite = NightScene.UI.UIManager.Instance.characterPortrayal.activeSprite;
-            Log.Message($"stored original NightSceneSprite {originalNightSceneSprite.name}");
+            originalNightScenePortrayalSprite = NightScene.UI.UIManager.Instance.characterPortrayal.activeSprite;
+            Log.Message($"stored original NightSceneSprite {originalNightScenePortrayalSprite.name}");
         }
     }
 
@@ -167,7 +143,7 @@ public partial class MystiaManager
     {
         try
         {
-            var sprite = GetCharacterSprite(characterId);
+            var sprite = GetCharacterPortrayalSprite(characterId);
             SetWorkscenePortrayalSprite(sprite);
         }
         catch (Exception ex)
@@ -178,7 +154,7 @@ public partial class MystiaManager
     public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.GetCharacter().ID);
     public static void RestoreWorkscenePortrayal() => SetWorkscenePortrayal(PlayerCharacter.Type.Mystia.GetCharacter().ID);
 
-    public static Sprite GetCharacterSprite(int characterId)
+    public static Sprite GetCharacterPortrayalSprite(int characterId)
     {
         var asset = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[characterId].characterPortrayal.defaultPortrayal.m_VisualAssetAtlasReference[0];
         var sprite = asset.Asset.Cast<Sprite>();

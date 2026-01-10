@@ -31,7 +31,7 @@ public partial class DaySceneManagerPatch
                 },
                 timeoutSeconds: 120
             );
-            MpManager.PeerList.ForEach((peer) => peer.characterSpriteDayInitialized = false);
+            MpManager.PeerList.ForEach((peer) => peer.MystiaSpriteDayInitialized = false);
         }
         Log.LogInfo($"CurrentGameStage switched to DayScene");
     }

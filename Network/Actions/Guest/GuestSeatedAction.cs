@@ -10,7 +10,7 @@ public partial class GuestSeatedAction : NetAction
 {
     public override ActionType Type => ActionType.GUEST_SEATED;
 
-    public string GuestUniqId { get; set; }
+    public string GuestUUID { get; set; }
 
     public int DeskId { get; set; }
 
@@ -29,91 +29,96 @@ public partial class GuestSeatedAction : NetAction
         {
             return;
         }
+        
+        string executeInfo = $"Seated: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}";
 
-        bool executeWhen() => ExecuteWhen(GuestUniqId, DeskId);
+        bool executeWhen() => ExecuteWhen(GuestUUID, DeskId);
 
-        void onExecute() => Execute(GuestUniqId, DeskId, SeatId, FirstSpawn);
+        void onExecute() => Execute(GuestUUID, DeskId, SeatId, FirstSpawn);
 
         void beforeExecute()
         {
-            if (WorkSceneManager.IsGuestNull(GuestUniqId))
+            if (WorkSceneManager.IsGuestNull(GuestUUID))
             {
                 respawn();
             }
         }
 
-        void respawn() => Respawn(GuestUniqId);
+        void respawn() => Respawn(GuestUUID);
 
-        string executeInfo = $"Seated: guid {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}";
-        CommandScheduler.Enqueue(
+        void onTimeout()
+        {
+            if (WorkSceneManager.IsGuestNotNull(GuestUUID))
+            {
+                Log.Warning($"{executeInfo} timeout, calling RemoveGuestAndOrder");
+                WorkSceneManager.RemoveGuestAndOrder(DeskId);
+            }
+            else
+            {
+                Log.LogWarning($"Seated timeout for {GuestUUID}, guest is null, will re-generate");
+                CommandScheduler.EnqueueKey(
+                    key: GuestUUID,
+                    executeWhen: () => !MpManager.InStory,
+                    executeInfo: $"Seated-Respawned: guid {GuestUUID}",
+                    execute: respawn
+                );
+                CommandScheduler.EnqueueKey(
+                    key: GuestUUID,
+                    executeWhen: executeWhen,
+                    executeInfo: $"Seated again: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}",
+                    execute: onExecute,
+                    timeoutSeconds: 15
+                );
+            }
+            onExecute();
+        }
+
+        CommandScheduler.EnqueueKey(
+            key: GuestUUID,
             executeWhen: executeWhen,
             executeInfo: executeInfo,
             execute: onExecute,
             beforeExecute: beforeExecute,
-            timeoutSeconds: 60,
-            onTimeout: () =>
-            {
-                if (WorkSceneManager.IsGuestNotNull(GuestUniqId))
-                {
-                    Log.Warning($"{executeInfo} timeout, calling RemoveGuestAndOrder");
-                    WorkSceneManager.RemoveGuestAndOrder(DeskId);
-                }
-                else
-                {
-                    Log.LogWarning($"Seated timeout for {GuestUniqId}, guest is null, will re-generate");
-                    CommandScheduler.Enqueue(
-                        executeWhen: () => !MpManager.InStory,
-                        executeInfo: $"Seated-Respawned: guid {GuestUniqId}",
-                        execute: respawn
-                    );
-                    CommandScheduler.Enqueue(
-                        executeWhen: executeWhen,
-                        executeInfo: $"Seated again: guid {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}",
-                        execute: onExecute,
-                        timeoutSeconds: 15
-                    );
-                }
-                onExecute();
-            }
+            timeoutSeconds: 15
         );
     }
 
-    public static void Respawn(string GuestUniqId)
+    public static void Respawn(string GuestUUID)
     {
-        var info = WorkSceneManager.GetGuestInfo(GuestUniqId);
-        WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.PendingGenerate);
-        WorkSceneManager.SpawnGuestGroup(info, GuestUniqId);
-        Log.LogWarning($"Respawned: guid {GuestUniqId}");
+        var info = WorkSceneManager.GetGuestInfo(GuestUUID);
+        WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.PendingGenerate);
+        WorkSceneManager.SpawnGuestGroup(info, GuestUUID);
+        Log.LogWarning($"Respawned: guid {GuestUUID}");
     }
 
-    public static void Execute(string GuestUniqId, int DeskId, int SeatId, bool FirstSpawn)
+    public static void Execute(string GuestUUID, int DeskId, int SeatId, bool FirstSpawn)
     {
         var guestTargetDesk = GuestsManager.instance.GetInDeskGuest(DeskId);
-        var guest = WorkSceneManager.GetGuest(GuestUniqId);
+        var guest = WorkSceneManager.GetGuest(GuestUUID);
 
         if (guestTargetDesk != null && guestTargetDesk != guest)
         {
-            Log.LogWarning($"guest {GuestUniqId}, guestTargetDesk not null, will force set previous guest {WorkSceneManager.GetGuestUUID(guestTargetDesk)} out, DeskId {DeskId}, SeatId {SeatId}");
+            Log.LogWarning($"guest {GuestUUID}, guestTargetDesk not null, will force set previous guest {WorkSceneManager.GetGuestUUID(guestTargetDesk)} out, DeskId {DeskId}, SeatId {SeatId}");
             WorkSceneManager.RemoveGuestAndOrder(DeskId);
         }
 
-        WorkSceneManager.SetGuestDeskcodeSeat(GuestUniqId, SeatId);
+        WorkSceneManager.SetGuestDeskcodeSeat(GuestUUID, SeatId);
 
         var seated = GuestsManagerPatch.TrySendToSeat_Original(GuestsManager.instance, guest, FirstSpawn, DeskId, true);
         if (seated)
         {
-            WorkSceneManager.SetGuestStatus(GuestUniqId, WorkSceneManager.Status.Seated);
-            WorkSceneManager.SetGuestDeskcode(GuestUniqId, guest.DeskCode);
+            WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Seated);
+            WorkSceneManager.SetGuestDeskcode(GuestUUID, guest.DeskCode);
         }
         else
         {
-            Log.LogError($"try send to seat fail, guest {GuestUniqId}, DeskId {DeskId}, SeatId {SeatId}");
+            Log.LogError($"try send to seat fail, guest {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}");
         }
     }
 
-    public static bool ExecuteWhen(string GuestUniqId, int DeskId)
+    public static bool ExecuteWhen(string GuestUUID, int DeskId)
     {
-        if (WorkSceneManager.CheckStatus(GuestUniqId, WorkSceneManager.Status.Generated) && !MpManager.InStory)
+        if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Generated) && !MpManager.InStory)
         {
             if (GuestsManager.instance.GetInDeskGuest(DeskId) == null)
             {
@@ -129,11 +134,11 @@ public partial class GuestSeatedAction : NetAction
         return false;
     }
     
-    public static void Send(string guestUniqId, int deskId, bool firstSpawn, int seatId)
+    public static void Send(string GuestUUID, int deskId, bool firstSpawn, int seatId)
     {
         NetPacket packet = new([new GuestSeatedAction
         {
-            GuestUniqId = guestUniqId,
+            GuestUUID = GuestUUID,
             DeskId = deskId,
             FirstSpawn = firstSpawn,
             SeatId = seatId

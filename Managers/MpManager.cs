@@ -27,8 +27,8 @@ public static partial class MpManager
     public static List<PeerManager> PeerList => [.. Peers.Values];
     private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
 
-    public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{MystiaManager.Mystia_ID}-{PlayerId}";
-    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : $"米斯蒂娅";
+    public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{CharacterType.GetCharacter().Name}-{PlayerId}";
+    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
 
     public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
     public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
@@ -151,7 +151,7 @@ public static partial class MpManager
     public static void Initialize()
     {
         Log.LogInfo($"MpManager initialized");
-        MystiaManager.Instance.Initialize();
+        MystiaManager.Initialize();
         izakayaVotes.Clear();
         dayOverSet.Clear();
         foreach (var (_, v) in Peers)
@@ -220,7 +220,7 @@ public static partial class MpManager
                 executeInfo: $"update character on connected",
                 execute: () =>
                 {
-                    MystiaManager.Instance.StoreOriginalCharacterSprite();
+                    MystiaManager.StoreOriginalCharacterSprite();
                     MystiaManager.UpdateCharacterSprite();
                 },
                 timeoutSeconds: 120
