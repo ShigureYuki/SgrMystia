@@ -16,6 +16,7 @@ public static partial class MystiaManager
 
     public static MapVote MyVote;
     public static bool IsDayOver = false;
+    public static bool Stunned = false;
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
     private static Sprite originalNightScenePortrayalSprite = null;

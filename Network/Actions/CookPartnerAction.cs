@@ -1,0 +1,44 @@
+using GameData.Core.Collections;
+using MemoryPack;
+using SgrYuki.Utils;
+
+namespace MetaMystia;
+
+[MemoryPackable]
+[AutoLog]
+public partial class CookParterAction : NetAction
+{
+    public override ActionType Type => ActionType.COOK_PARTNER;
+    public long ClientId;
+    public override void OnReceivedDerived()
+    {
+        const int StunDuration = 8;
+        if (MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        {
+            if (ClientId == MpManager.ClientId)
+            {
+                if (!MystiaManager.Stunned)
+                {
+                    MystiaManager.Stunned = true;
+                    CommandScheduler.EnqueueWithNoCondition(() =>
+                    {
+                        NightScene.EventUtility.EventManager.Instance.Stun(StunDuration, null, out _);
+                        FloatingTextHelper.ShowFloatingTextSelf("被丢进了锅里", StunDuration);
+                        Notify.Show($"你被 {MpManager.GetIdentifierCHS(SenderId)} 丢进了锅里！");
+                    });
+                    CommandScheduler.DelayExecute(StunDuration, () => MystiaManager.Stunned = false);
+                }
+            }
+            else
+            {
+                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[ClientId].GetCharacterUnit(), "被丢进了锅里", StunDuration);
+                Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(ClientId)} 被 {MpManager.GetIdentifierCHS(SenderId)} 丢进了锅里！");
+            }
+        }
+    }
+
+    public static void Send(long ClientId)
+    {
+        SendToHostOrBroadcast(NetPacket.FromSingleAction(new CookParterAction{ClientId = ClientId}));
+    }
+}

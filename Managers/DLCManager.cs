@@ -9,9 +9,11 @@ namespace MetaMystia;
 [AutoLog]
 public static partial class DLCManager
 {
-    public static List<string> ActiveDLCLabel => Common.LoadingSceneManager.LoadedGameDataProfile.ActiveDLCLabel.ToManagedList();
+    public static List<string> ActiveDLCLabel { get; private set; } = [];
     public static GameData.Profile.ExpandableGameDataPack CoreDataPack => Common.LoadingSceneManager.LoadedGameDataProfile.coreDataPack;
-    public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GameData.Profile.GameDataProfile.DLCGameDataPack> DLCDataPacks => Common.LoadingSceneManager.LoadedGameDataProfile.dlcGameDataPacks;
+    
+    public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GameData.Profile.GameDataProfile.DLCGameDataPack>
+        DLCDataPacks => Common.LoadingSceneManager.LoadedGameDataProfile.dlcGameDataPacks;
 
     public static HashSet<int> CoreRecipes { get; private set; } = [];
     public static HashSet<int> CoreCookers { get; private set; } = [];
@@ -53,6 +55,9 @@ public static partial class DLCManager
 
     public static void Initialize()
     {
+        ActiveDLCLabel = Common.LoadingSceneManager.LoadedGameDataProfile.ActiveDLCLabel.ToManagedList();
+        ActiveDLCLabel.Sort();
+
         Recipes = GetAllDLCRecipes() ?? [];
         Cookers = GetAllDLCCookers() ?? [];
         Foods = GetAllDLCFoods() ?? [];

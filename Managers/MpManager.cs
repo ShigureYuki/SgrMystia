@@ -28,7 +28,7 @@ public static partial class MpManager
     private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
 
     public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{CharacterType.GetCharacter().Name}-{PlayerId}";
-    public static string GetIdentifierCHN(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
+    public static string GetIdentifierCHS(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
 
     public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
     public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
@@ -61,6 +61,8 @@ public static partial class MpManager
 
     private static readonly ConcurrentDictionary<MapVote, int> izakayaVotes = [];
     private static readonly ConcurrentHashSet<long> dayOverSet = new();
+
+    private const string SyncActionCommandID = "SyncAction";
 
     public static PlayerCharacter.Type GetPeerAvailableCharacter()
     {
@@ -188,7 +190,7 @@ public static partial class MpManager
             {
                 SwitchRole();
             }
-
+            client?.Close();
             Log.LogInfo($"[C] Connecting to {peerIp}:{port}...");
             client = new(peerIp, port);
             await client.StartAsync();
@@ -232,7 +234,7 @@ public static partial class MpManager
         PeerCharacterSet.Add(peer.CharacterType);
 
         SceneTransitAction.Send(LocalScene);
-        SyncAction.Send();
+        CommandScheduler.EnqueueInterval(SyncActionCommandID, 1, SyncAction.Send);
         Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
         
         // Notify everyone already connected
@@ -254,6 +256,7 @@ public static partial class MpManager
             PeerManager.RestoreKyoukoSprite();
             MystiaManager.RestoreNightSceneSprite();
         });
+        CommandScheduler.CancelInterval(SyncActionCommandID);
         Peers.Clear();
     }
 

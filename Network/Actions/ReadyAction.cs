@@ -23,7 +23,7 @@ public partial class ReadyAction : NetAction
         }
         Sender.IsReady = true;
         MpManager.DayOver(SenderId);
-        Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHN(SenderId)} 已经准备好营业啦！");
+        Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
     }
 
     public static void Send()

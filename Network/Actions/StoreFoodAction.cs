@@ -16,6 +16,7 @@ public partial class StoreFoodAction : NetAction
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip receive");
+            return;
         }
         PluginManager.Instance.RunOnMainThread(() =>
         {
@@ -30,6 +31,7 @@ public partial class StoreFoodAction : NetAction
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip send");
+            return;
         }
         NetPacket packet = new([new StoreFoodAction
         {

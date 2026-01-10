@@ -10,10 +10,10 @@ public partial class ExtractAction : NetAction
     public int GridIndex { get; set; }
     public override void OnReceivedDerived()
     {
-        
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip receive");
+            return;
         }
         if (MpManager.LocalScene == Common.UI.Scene.ResultScene || MpManager.LocalScene == Common.UI.Scene.LoadScene)
         {
@@ -36,6 +36,7 @@ public partial class ExtractAction : NetAction
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip send");
+            return;
         }
         NetPacket packet = new([new ExtractAction
         {

@@ -11,10 +11,10 @@ public partial class QTEAction : NetAction
     public float QTEScore { get; set; }
     public override void OnReceivedDerived()
     {
-        
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip receive");
+            return;
         }
         PluginManager.Instance.RunOnMainThread(() =>
         {
@@ -33,6 +33,7 @@ public partial class QTEAction : NetAction
         if (MpManager.InStory)
         {
             Log.LogInfo("current in story, will skip send");
+            return;
         }
         NetPacket packet = new([new QTEAction
         {

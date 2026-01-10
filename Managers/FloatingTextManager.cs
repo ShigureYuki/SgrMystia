@@ -41,7 +41,7 @@ public static class FloatingTextHelper
         comp.StartCoroutine(FadeAndDestroy(activeTextPeer.GetComponent<TextMeshPro>(), duration));
     }
 
-    private static void ShowFloatingTextSelf(string text, float duration = 5f)
+    public static void ShowFloatingTextSelf(string text, float duration = 5f)
     {
         if (activeTextSelf != null)
         {
@@ -86,13 +86,13 @@ public static class FloatingTextHelper
         }
     }
 
-    public static void ShowFloatingTextOnMainThread(Common.CharacterUtility.CharacterControllerUnit component, string Message)
+    public static void ShowFloatingTextOnMainThread(Common.CharacterUtility.CharacterControllerUnit component, string Message, float duration = 5f)
     {
-        PluginManager.Instance.RunOnMainThread(() => ShowFloatingText(component, Message));
+        PluginManager.Instance.RunOnMainThread(() => ShowFloatingText(component, Message, duration));
     }
 
-    public static void ShowFloatingTextSelfOnMainThread(string Message)
+    public static void ShowFloatingTextSelfOnMainThread(string Message, float duration = 5f)
     {
-        PluginManager.Instance.RunOnMainThread(() => ShowFloatingTextSelf(Message));
+        PluginManager.Instance.RunOnMainThread(() => ShowFloatingTextSelf(Message, duration));
     }
 }

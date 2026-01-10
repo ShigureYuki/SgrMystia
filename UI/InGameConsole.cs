@@ -540,6 +540,25 @@ public partial class InGameConsole
                     LogToConsole($"called try_close_izakaya");
                 }
                 break;
+            case "pot":
+                if (MpManager.LocalScene != Scene.WorkScene || !MpManager.IsConnected)
+                {
+                    LogToConsole($"not in work scene, skip");
+                }
+                else
+                {
+                    string characterKey = args[1];
+                    foreach (var (clientid, item) in MpManager.Peers)
+                    {
+                        if (item.CharacterName.ToLower().Equals(characterKey.ToLower()))
+                        {
+                            CookParterAction.Send(clientid);
+                            LogToConsole($"called cook partner");
+                            break;
+                        }
+                    }
+                }
+                break;
             default:
                 LogToConsole($"Unknown method: {method}");
                 LogToConsole($"Available methods: {availableFields}");

@@ -33,7 +33,8 @@ public enum ActionType : ushort
     GUEST_LEAVE,
     BUFF,
     IZAKAYA_CLOSE,
-    GET_COLLECTABLE
+    GET_COLLECTABLE,
+    COOK_PARTNER
 }
 
 [MemoryPackable]
@@ -67,6 +68,7 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.BUFF, typeof(BuffAction))]
 [MemoryPackUnion((ushort)ActionType.IZAKAYA_CLOSE, typeof(IzakayaCloseAction))]
 [MemoryPackUnion((ushort)ActionType.GET_COLLECTABLE, typeof(GetCollectableAction))]
+[MemoryPackUnion((ushort)ActionType.COOK_PARTNER, typeof(CookParterAction))]
 [AutoLog]
 
 public abstract partial class NetAction
