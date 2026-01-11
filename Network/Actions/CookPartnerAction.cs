@@ -10,9 +10,11 @@ public partial class CookParterAction : NetAction
 {
     public override ActionType Type => ActionType.COOK_PARTNER;
     public long ClientId;
+
+    [MemoryPackIgnore]
+    public const int StunDuration = 10;
     public override void OnReceivedDerived()
     {
-        const int StunDuration = 8;
         if (MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
             if (ClientId == MpManager.ClientId)

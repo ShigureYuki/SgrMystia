@@ -16,10 +16,11 @@ public partial class ClientLeftAction : NetAction
 
     public override void OnReceivedDerived()
     {
-        if (MpManager.IsConnectedHost)
+        if (MpManager.IsHost || !MpManager.Peers.ContainsKey(ClientId))
         {
             return;
         }
+
         MpManager.OnDisconnectedFromClient(ClientId);
     }
 

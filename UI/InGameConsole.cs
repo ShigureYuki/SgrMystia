@@ -552,6 +552,8 @@ public partial class InGameConsole
                     {
                         if (item.CharacterName.ToLower().Equals(characterKey.ToLower()))
                         {
+                            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookParterAction.StunDuration);
+                            Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
                             CookParterAction.Send(clientid);
                             LogToConsole($"called cook partner");
                             break;

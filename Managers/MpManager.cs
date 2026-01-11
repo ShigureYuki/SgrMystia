@@ -27,6 +27,7 @@ public static partial class MpManager
     public static List<PeerManager> PeerList => [.. Peers.Values];
     private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
 
+    public static string GetIdentifierCHS() => GetIdentifierCHS(ClientId);
     public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{CharacterType.GetCharacter().Name}-{PlayerId}";
     public static string GetIdentifierCHS(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
 
@@ -223,6 +224,7 @@ public static partial class MpManager
                 execute: () =>
                 {
                     MystiaManager.StoreOriginalCharacterSprite();
+                    MystiaManager.StoreOriginalWorkscenePortrayal();
                     MystiaManager.UpdateCharacterSprite();
                 },
                 timeoutSeconds: 120
@@ -252,9 +254,8 @@ public static partial class MpManager
         CommandScheduler.EnqueueWithNoCondition(() =>
         {
             MystiaManager.RestoreCharacterSprite();
-            MystiaManager.RestoreWorkscenePortrayal();
             PeerManager.RestoreKyoukoSprite();
-            MystiaManager.RestoreNightSceneSprite();
+            MystiaManager.RestoreWorkscenePortrayal();
         });
         CommandScheduler.CancelInterval(SyncActionCommandID);
         Peers.Clear();
@@ -311,7 +312,11 @@ public static partial class MpManager
         }
     }
 
-    // Host
+    /// <summary>
+    /// Broadcast the packet to all peers except senderId. If the caller is client, nothing will happen.
+    /// </summary>
+    /// <param name="senderId"></param>
+    /// <param name="packet"></param>
     public static void BroadcastExcept(long senderId, NetPacket packet)
     {
         if (IsConnectedHost)

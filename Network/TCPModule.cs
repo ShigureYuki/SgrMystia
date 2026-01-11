@@ -259,7 +259,7 @@ public sealed partial class TcpServer : IDisposable
             Log.Info($"Accept connection from {tcpClient?.Client?.RemoteEndPoint as IPEndPoint}");
             if (!HandleHelloHandshake(tcpClient))
             {
-                Log.Info($"HandleHelloHandshake fail from {tcpClient?.Client?.RemoteEndPoint as IPEndPoint}");
+                Log.Warning($"HandleHelloHandshake fail from {tcpClient?.Client?.RemoteEndPoint as IPEndPoint}");
 
                 try { tcpClient.Close(); } catch { }
             }
@@ -305,7 +305,10 @@ public sealed partial class TcpServer : IDisposable
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log.Warning($"[S] unexpected exception {ex.Message}");
+        }
         return false;
     }
 
@@ -527,8 +530,9 @@ public sealed partial class TcpServer : IDisposable
             }
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            Log.Message($"[S] Send fail, reason {ex.Message}");
             HandleClientDisconnected(session);
             return false;
         }

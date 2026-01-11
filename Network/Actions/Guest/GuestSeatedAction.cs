@@ -79,7 +79,7 @@ public partial class GuestSeatedAction : NetAction
             executeInfo: executeInfo,
             execute: onExecute,
             beforeExecute: beforeExecute,
-            timeoutSeconds: 15
+            timeoutSeconds: 10
         );
     }
 
@@ -129,7 +129,7 @@ public partial class GuestSeatedAction : NetAction
                 return true;
             }
             var guestTargetDesk = WorkSceneManager.GetGuestUUID(GuestsManager.instance.GetInDeskGuest(DeskId));
-            return WorkSceneManager.GetGuestDeskcodeSeat(guestTargetDesk) != DeskId + 1;
+            return WorkSceneManager.GetGuestDeskcode(guestTargetDesk) != DeskId + 1;
         }
         return false;
     }

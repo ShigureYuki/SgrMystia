@@ -102,6 +102,5 @@ public partial class GuestLeaveAction : NetAction
         }]);
         SendToHostOrBroadcast(packet);
     }
-
 }
 

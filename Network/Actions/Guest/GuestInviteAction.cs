@@ -17,7 +17,7 @@ public partial class GuestInviteAction : NetAction
         {
             foreach (var item in InvitedGuestIDs.Where(item => DLCManager.SpecialGuestAvailable(item)))
             {
-                GameData.RunTime.Common.StatusTracker.Instance.RecordInvitedGuest(item);
+                StatusTrackerPatch.RecordInvitedGuest_Original(GameData.RunTime.Common.StatusTracker.Instance, item);
             }
         });
     }

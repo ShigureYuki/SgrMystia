@@ -328,16 +328,14 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         Log.LogDebug($"{CharacterName} move speed set to {speed}");
     }
 
+    [OnMainThread]
     public void SyncFromPeer(string mapLabel, bool isSprinting, Vector2 inputDirection, Vector2 position)
     {
         if (FirstSync)
         {
             GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterName, mapLabel, position, 0, out var oldNPCData);
-            PluginManager.Instance.RunOnMainThread(() =>
-            {
-                TryAddHeightProcessor();
-                IgnoreCollisionWithSelf();
-            });
+            TryAddHeightProcessor();
+            IgnoreCollisionWithSelf();
             FirstSync = false;
             Log.LogWarning($"First sync received, added HeightProcessor to {CharacterName}");
         }
@@ -368,7 +366,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
     }
 
-    
+    [OnMainThread]
     public void NightSyncFromPeer(Vector2 inputDirection, Vector2 position)
     {
         Log.LogDebug($"NightSyncFromPeer, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
@@ -377,15 +375,16 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         UpdateOffsetPosition(position);
     }
 
+    [OnMainThread]
     public void SpawnNightCharacter(Vector2 position, bool enableHeightProcessor = true, bool ignoreCollisionWithSelf = true)
     {
         if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName) || MpManager.InStory)
         {
-            Log.LogWarning($"{CharacterName} already exists or in story, skip spawning");
+            Log.Message($"{CharacterName} already exists or in story, skip spawning");
             return;
         }
         Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterID, position, CharacterName);
-        Log.LogWarning($"Spawned {CharacterName}");
+        Log.Message($"Spawned {CharacterName}");
         if (enableHeightProcessor)
         {
             TryAddHeightProcessor();
@@ -393,17 +392,19 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         IgnoreCollisionWithSelf(ignoreCollisionWithSelf);
     }
 
+    [OnMainThread]
     public static void SpawnNightCharacter(Vector2 position, string CharacterID, int CharacterIDInt)
     {
         if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.InStory)
         {
-            Log.LogWarning($"{CharacterID} already exists or in story, skip spawning");
+            Log.Message($"{CharacterID} already exists or in story, skip spawning");
             return;
         }
         Common.SceneDirector.Instance.SpawnCharacter(Common.SceneDirector.Identity.Special, CharacterIDInt, position, CharacterID);
-        Log.LogWarning($"Spawned {CharacterID}");
+        Log.Message($"Spawned {CharacterID}");
     }
 
+    [OnMainThread]
     public void TryAddHeightProcessor()
     {
         var characterUnit = GetCharacterUnit();
@@ -432,6 +433,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         Log.LogInfo($"Added HeightBlendedInputProcessorComponent to {CharacterName}");
     }
 
+    [OnMainThread]
     private void TryInitHeightMap()
     {
         var heightProcessor = GetCharacterUnit()?.GetComponent<HeightBlendedInputProcessorComponent>();
@@ -455,17 +457,19 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
     }
 
+    [OnMainThread]
     public void IgnoreCollisionWithSelf(bool ignore = true)
     {
         IgnoreCollision(GetCharacterUnit(), MystiaManager.GetCharacterUnit(), ignore);
         Log.Debug($"IgnoreCollisionWithSelf set to {ignore}");
     }
 
+    [OnMainThread]
     public static void IgnoreCollision(CharacterControllerUnit a, CharacterControllerUnit b, bool ignore = true)
     {
         if (a == null || b == null)
         {
-            Log.Warning($"a is null: {a == null}, b is null: {b == null}");
+            Log.Debug($"IgnoreCollision: a is null: {a == null}, b is null: {b == null}");
             return;
         }
         try
@@ -479,6 +483,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
     }
 
+    [OnMainThread]
     public static void UpdateCharacterSprite(CharacterControllerUnit unit, GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact spriteSetCompact)
     {
         if (unit != null && spriteSetCompact != null)
@@ -493,6 +498,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
     }
 
+    [OnMainThread]
     public static void RestoreKyoukoSprite()
     {
         var unit = GetCharacterUnit(PlayerCharacter.Type.Kyouko.GetCharacter());

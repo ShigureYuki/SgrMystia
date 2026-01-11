@@ -77,7 +77,11 @@ public static partial class WorkSceneManager
     public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new(); 
 
     public static int WorkTimeLeft => NightScene.EventUtility.EventManager.Instance.totalCountDown;
-    public static void ModifyWorkTimeLeft(int time) => NightScene.EventUtility.EventManager.Instance.totalCountDown = time;
+    public static void ModifyWorkTimeLeft(int time)
+    {
+        NightScene.EventUtility.EventManager.Instance.totalCountDown = time;
+        Log.Message($"modified work time to {time}");
+    } 
 
     public const int PatientAddedSecs = 15;
     private static void AddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) => guest?.SetPatient(Math.Min(guest.CurrentPatient + patientSecs, guest.MaxPatient));
@@ -180,7 +184,11 @@ public static partial class WorkSceneManager
         guestStatus[uuid] = value;
     }
 
-    // Returns the real desk + 1
+    /// <summary>
+    /// Returns the real desk + 1
+    /// </summary>
+    /// <param name="uuid"></param>
+    /// <returns></returns>
     public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, 0);
 
     public static void SetGuestDeskcode(string uuid, int desk) => guestDesks[uuid] = desk + 1;
@@ -255,8 +263,8 @@ public static partial class WorkSceneManager
             guests.Add(guest2);
         }
 
-        var controller = GuestsManagerPatch.SpawnNormalGuestGroup_WithArg_Original(
-                GuestsManager.instance, guests.ToIEnumerable(), new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true);
+        var controller = GuestsManagerPatch.SpawnNormalGuestGroup_Original_MinHook(
+                GuestsManager.instance, guests.ToIEnumerable(), new Il2CppSystem.Nullable<UnityEngine.Vector3>());
         if (IsGuestNull(controller))
         {
             Log.Error($"{UUID} is null after executing SpawnNormalGuestGroup_WithArg_Original!");
@@ -352,7 +360,7 @@ public static partial class WorkSceneManager
                 var prevOrder = guest.PeekOrders();
                 if (prevOrder != null)
                 {
-                    Log.LogWarning($"removed guest {GetGuestUUID(guest)} order");
+                    Log.Message($"removed guest {GetGuestUUID(guest)} order");
                     GuestsManager.instance.RemoveFromOrder(prevOrder);
                 }
             }

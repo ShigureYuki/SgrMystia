@@ -122,8 +122,7 @@ public static partial class MystiaManager
         }
     }
 
-    public static void RestoreNightSceneSprite() => SetWorkscenePortrayalSprite(originalNightScenePortrayalSprite);
-    public static void StoreOriginalNightSceneSprite(bool overrideExisting = false)
+    public static void StoreOriginalWorkscenePortrayal(bool overrideExisting = false)
     {
         if (originalNightScenePortrayalSprite == null || overrideExisting)
         {
@@ -132,7 +131,7 @@ public static partial class MystiaManager
         }
     }
 
-    private static void SetWorkscenePortrayalSprite(Sprite sprite)
+    private static void SetWorkscenePortrayal(Sprite sprite)
     {
         if (sprite != null && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
@@ -144,8 +143,8 @@ public static partial class MystiaManager
     {
         try
         {
-            var sprite = GetCharacterPortrayalSprite(characterId);
-            SetWorkscenePortrayalSprite(sprite);
+            var sprite = GetCharacterPortrayal(characterId);
+            SetWorkscenePortrayal(sprite);
         }
         catch (Exception ex)
         {
@@ -153,9 +152,9 @@ public static partial class MystiaManager
         }
     }
     public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.GetCharacter().ID);
-    public static void RestoreWorkscenePortrayal() => SetWorkscenePortrayal(PlayerCharacter.Type.Mystia.GetCharacter().ID);
+    public static void RestoreWorkscenePortrayal() => SetWorkscenePortrayal(originalNightScenePortrayalSprite);
 
-    public static Sprite GetCharacterPortrayalSprite(int characterId)
+    public static Sprite GetCharacterPortrayal(int characterId)
     {
         var asset = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[characterId].characterPortrayal.defaultPortrayal.m_VisualAssetAtlasReference[0];
         var sprite = asset.Asset.Cast<Sprite>();

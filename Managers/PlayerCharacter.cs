@@ -13,7 +13,7 @@ public static class PlayerCharacter
     }
 
     // Let client generate Kyouko for the host and change sprite
-    public static readonly Character Mystia = new() { Type = Type.Mystia, Name = "Kyouko", NameCHS = "米斯蒂娅", ID = -1 };
+    public static readonly Character Mystia = new() { Type = Type.Mystia, Name = "Kyouko", NameCHS = "米斯蒂娅", ID = 0 };
     public static readonly Character Kyouko = new() { Type = Type.Kyouko, Name = "Kyouko", NameCHS = "幽谷响子", ID = 14 };
     public static readonly Character Kosuzu = new() { Type = Type.Kosuzu, Name = "Kosuzu", NameCHS = "本居小铃", ID = 18 };
     public static readonly Character Aunn = new() { Type = Type.Aunn, Name = "Aunn", NameCHS = "高丽野阿吽", ID = 19 };

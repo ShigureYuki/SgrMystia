@@ -14,6 +14,7 @@ public enum ActionType : ushort
     SYNC,
     READY,
     MESSAGE,
+    NOTIFY,     // Notify peer, will not show floating text
     MAP_VOTE,
     MAP_DECIDED,
     PREP,
@@ -48,6 +49,7 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.SYNC, typeof(SyncAction))]
 [MemoryPackUnion((ushort)ActionType.READY, typeof(ReadyAction))]
 [MemoryPackUnion((ushort)ActionType.MESSAGE, typeof(MessageAction))]
+[MemoryPackUnion((ushort)ActionType.NOTIFY, typeof(NotifyAction))]
 [MemoryPackUnion((ushort)ActionType.MAP_VOTE, typeof(MapVoteAction))]
 [MemoryPackUnion((ushort)ActionType.MAP_DECIDED, typeof(MapDecidedAction))]
 [MemoryPackUnion((ushort)ActionType.PREP, typeof(PrepAction))]

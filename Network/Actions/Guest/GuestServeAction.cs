@@ -135,7 +135,8 @@ public partial class GuestServeAction : NetAction
                 }
                 // already set in EvaluateOrder_Postfix
                 // NightGuestManager.SetGuestStatus(GuestUUID, NightGuestManager.Status.OrderEvaluated); 
-            }
+            },
+            timeoutSeconds: 10
         );
     }
 
