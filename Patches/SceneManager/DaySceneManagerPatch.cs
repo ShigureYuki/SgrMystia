@@ -118,7 +118,11 @@ public partial class DaySceneManagerPatch
     [HarmonyPrefix]
     public static bool SwapMap_Prefix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount)
     {
-        Log.Message($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
+        Log.Info($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
+        if (MpManager.IsConnected && MystiaManager.IsDayOver && !MpManager.InStory)
+        {
+            return false;
+        }
         return true;
     }
 
@@ -126,6 +130,6 @@ public partial class DaySceneManagerPatch
     [HarmonyPostfix]
     public static void SwapMap_Postfix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount)
     {
-        Log.Message($"SwapMap_Postfix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
+        Log.Debug($"SwapMap_Postfix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
     }
 }
