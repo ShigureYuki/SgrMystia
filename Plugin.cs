@@ -4,6 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using MetaMystia.Debugger;
+using SgrYuki.Utils;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -51,7 +52,8 @@ public class Plugin : BasePlugin
         typeof(QTERewardManagerPatch),
         typeof(NightSceneEventManagerPatch),
         typeof(MystiaQTEBuffRewardPatch),
-        typeof(RunTimeAlbumPatch)
+        typeof(RunTimeAlbumPatch),
+        typeof(StatusTrackerPatch)
         // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
     ];
 
@@ -89,7 +91,11 @@ public class Plugin : BasePlugin
                 harmony.PatchAll(patch);
                 Log.LogInfo($"Applied {patch.Name}");
             }
-            
+
+            NativeDllExtractor.Extract("MetaMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
+            MinHook_SpawnNormalGuestGroup.InstallHook();
+            // MinHook_EscMainPannel_GetData.InstallHook();
+
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             NetAction.RegisterAllFormatter();
 
@@ -97,7 +103,7 @@ public class Plugin : BasePlugin
 
         }
         catch (Exception ex) {
-            Log.LogFatal($"FAILED to Apply Hooks! {ex.Message}");
+            Log.LogFatal($"FAILED to Apply Hooks! {ex.Message}");   
             PatchedException = ex;
         }
     }

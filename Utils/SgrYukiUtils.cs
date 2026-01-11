@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using LibCpp2IL;
@@ -732,7 +733,10 @@ public static partial class CommandScheduler
         static void DequeueCommand(
             System.Collections.Concurrent.ConcurrentQueue<Command> commandQ)
         {
-            commandQ.TryDequeue(out _);
+            if (commandQ.TryDequeue(out var last))
+            {
+                Log.Info($"dequeued {last.ExecuteInfo}");
+            }
             if (commandQ.TryPeek(out var cmd))
             {
                 cmd.ExpireTime = Now + cmd.TimeoutSeconds;
@@ -804,6 +808,18 @@ public static partial class CommandScheduler
             }
         }
         KeyQueue.Clear();
+    }
+
+    public static void RemoveFromKeyQueue(string key)
+    {
+        if (KeyQueue.TryGetValue(key, out var commandQ))
+        {
+            while (commandQ.TryDequeue(out var command))
+            {
+                Log.Message($"removed key {key}, {command.ExecuteInfo}, trigger time {command.TriggerTime}");
+            }
+            KeyQueue.TryRemove(key, out _);
+        }
     }
 }
 
@@ -941,5 +957,29 @@ public static partial class Panel
         // GameData.Core.Collections.CharacterUtility.DataBaseCharacter.LoadActivePlayerSkinAsync(GameData.RunTime.Common.RunTimeStorage.GetAllClothes()[1]);  // changed album, not skin
         // GameData.Core.Collections.DaySceneUtility.DataBaseDay.allNPCs["Kosuzu"].GetVisual();
         // MetaMystia.MystiaManager.Instance.GetCharacterUnit(false).UpdateCharacterSprite(GameData.Core.Collections.DaySceneUtility.DataBaseDay.allNPCs["Kosuzu"].GetVisual());
+    }
+}
+
+public static class NativeDllExtractor
+{
+    public static string Extract(string resourceName, string fileName)
+    {
+        string targetPath = System.IO.Path.Combine(
+            AppContext.BaseDirectory,
+            fileName
+        );
+
+        if (System.IO.File.Exists(targetPath))
+            return targetPath;
+
+        using var stream =
+            Assembly.GetExecutingAssembly()
+                    .GetManifestResourceStream(resourceName)
+            ?? throw new Exception("Resource not found: " + resourceName);
+
+        using var file = System.IO.File.Create(targetPath);
+        stream.CopyTo(file);
+
+        return targetPath;
     }
 }

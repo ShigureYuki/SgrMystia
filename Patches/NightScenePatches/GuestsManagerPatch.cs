@@ -14,6 +14,7 @@ namespace MetaMystia;
 public partial class GuestsManagerPatch
 {
     // public static readonly System.Threading.AsyncLocal<bool> PassGuestSpawn = new();
+    public static volatile bool SpawnNormalGuestGroup_WithArg_Manual_Call = false;
 
     [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
     [HarmonyPrefix]    
@@ -104,7 +105,7 @@ public partial class GuestsManagerPatch
                     var arr = guestGroups.ToArray();
                     if (arr.All((guest) => MpManager.PeerList.All((peer) => peer.PeerNormalGuestAvailable(guest.id))))
                     {
-                        _ = SpawnNormalGuestGroup_WithArg_Original(
+                        _ = SpawnNormalGuestGroup_Original_MinHook(
                                     GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true);
                         return false;
                     }
@@ -114,19 +115,32 @@ public partial class GuestsManagerPatch
         return true;
     }
 
-
-    [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
-        typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
-        typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
-        typeof(GuestGroupController.LeaveType),
-        typeof(int),
-        typeof(bool),
-    ])]
-    [HarmonyReversePatch]    
-    public static NormalGuestsController SpawnNormalGuestGroup_WithArg_Original(GuestsManager __instance, Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, GuestGroupController.LeaveType leaveType, int targetDeskCode, bool shouldFade)
+    public static NormalGuestsController SpawnNormalGuestGroup_Original_MinHook(
+        GuestsManager __instance, 
+        Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, 
+        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = null, 
+        GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
+        int targetDeskCode = -1, 
+        bool shouldFade = true)
     {
-        throw new System.NotImplementedException();
+        SpawnNormalGuestGroup_WithArg_Manual_Call = true;
+        var res = __instance.SpawnNormalGuestGroup(normalGuests, overrideSpawnPosition, leaveType, targetDeskCode, shouldFade);
+        SpawnNormalGuestGroup_WithArg_Manual_Call = false;
+        return res;
     }
+
+    // [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
+    //     typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
+    //     typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
+    //     typeof(GuestGroupController.LeaveType),
+    //     typeof(int),
+    //     typeof(bool),
+    // ])]
+    // [HarmonyReversePatch]    
+    // public static NormalGuestsController SpawnNormalGuestGroup_WithArg_Original(GuestsManager __instance, Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, GuestGroupController.LeaveType leaveType, int targetDeskCode, bool shouldFade)
+    // {
+    //     throw new System.NotImplementedException();
+    // }
 
     // public unsafe NormalGuestsController SpawnNormalGuestGroup(
     // IEnumerable<NormalGuest> normalGuests, 
@@ -134,38 +148,40 @@ public partial class GuestsManagerPatch
     // GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
     // int targetDeskCode = -1, 
     // bool shouldFade = true)
-    [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
-        typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
-        typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
-        typeof(GuestGroupController.LeaveType),
-        typeof(int),
-        typeof(bool),
-    ])]
-    [HarmonyPrefix]    
-    public static bool SpawnNormalGuestGroup_WithArg_Prefix(GuestsManager __instance, 
-        Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, 
-        ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, 
-        GuestGroupController.LeaveType leaveType, 
-        int targetDeskCode, 
-        bool shouldFade, 
-        ref NormalGuestsController __result)
-    {   
-        Log.LogInfo($"SpawnNormalGuestGroup_WithArg_Prefix called, overrideSpawnPosition {(overrideSpawnPosition.hasValue? overrideSpawnPosition.Value.ToString() : "null")}");
-        overrideSpawnPosition ??= new Il2CppSystem.Nullable<UnityEngine.Vector3>();
-        if (MpManager.IsConnected)
-        {
-            if (MpManager.IsClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
-            {
-                return false;
-            } 
-            else if (MpManager.IsHost)
-            {
-                __result = SpawnNormalGuestGroup_WithArg_Original(__instance, normalGuests, overrideSpawnPosition, leaveType, targetDeskCode, shouldFade);
-                return false;
-            }
-        }
-        return true;
-    }
+    
+    // [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
+    //     typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
+    //     typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
+    //     typeof(GuestGroupController.LeaveType),
+    //     typeof(int),
+    //     typeof(bool),
+    // ])]
+    // [HarmonyPrefix]    
+    // public static bool SpawnNormalGuestGroup_WithArg_Prefix(
+    //     GuestsManager __instance, 
+    //     Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, 
+    //     ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, 
+    //     GuestGroupController.LeaveType leaveType, 
+    //     int targetDeskCode, 
+    //     bool shouldFade, 
+    //     ref NormalGuestsController __result)
+    // {   
+    //     Log.LogInfo($"SpawnNormalGuestGroup_WithArg_Prefix called, overrideSpawnPosition {(overrideSpawnPosition.hasValue? overrideSpawnPosition.Value.ToString() : "null")}");
+    //     overrideSpawnPosition ??= new Il2CppSystem.Nullable<UnityEngine.Vector3>();
+    //     if (MpManager.IsConnected)
+    //     {
+    //         if (MpManager.IsClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+    //         {
+    //             return false;
+    //         } 
+    //         else if (MpManager.IsHost)
+    //         {
+    //             __result = SpawnNormalGuestGroup_WithArg_Original(__instance, normalGuests, overrideSpawnPosition, leaveType, targetDeskCode, shouldFade);
+    //             return false;
+    //         }
+    //     }
+    //     return true;
+    // }
 
     [HarmonyPatch(nameof(GuestsManager.SpawnSpecialGuestGroup))]
     [HarmonyReversePatch]    

@@ -4,6 +4,7 @@
     <IncludeAssemblies>
       MemoryPack.Core
     </IncludeAssemblies>
+    <LoadAtModuleInit>true</LoadAtModuleInit>
     <CreateTemporaryAssemblies>false</CreateTemporaryAssemblies>
     <DisableCompression>false</DisableCompression>
     <IncludeDebugSymbols>true</IncludeDebugSymbols>
