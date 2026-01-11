@@ -10,13 +10,9 @@ public partial class ExtractAction : NetAction
     public int GridIndex { get; set; }
     public override void OnReceivedDerived()
     {
-        if (MpManager.InStory)
+        if (MpManager.InStory || MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             Log.LogInfo("current in story, will skip receive");
-            return;
-        }
-        if (MpManager.LocalScene == Common.UI.Scene.ResultScene || MpManager.LocalScene == Common.UI.Scene.LoadScene)
-        {
             return;
         }
         PluginManager.Instance.RunOnMainThread(() =>

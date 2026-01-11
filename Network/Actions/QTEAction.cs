@@ -11,7 +11,7 @@ public partial class QTEAction : NetAction
     public float QTEScore { get; set; }
     public override void OnReceivedDerived()
     {
-        if (MpManager.InStory)
+        if (MpManager.InStory || MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             Log.LogInfo("current in story, will skip receive");
             return;
