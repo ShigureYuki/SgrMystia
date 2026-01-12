@@ -2,6 +2,10 @@ using GameData.Core.Collections.CharacterUtility;
 using BepInEx;
 using System.IO;
 using UnityEngine;
+using System.Linq;
+using Il2CppSystem.Configuration;
+using System.Text.Json;
+using System.Text.Encodings.Web;
 
 namespace MetaMystia;
 
@@ -13,6 +17,30 @@ namespace MetaMystia;
 public static partial class ExportUtils
 {
     public static string ExportRoot { get; set; } = Path.Combine(Paths.GameRootPath, "Exports");
+
+    public static void ExportAllFoodSprite(string exportDir)
+    {
+        
+        var allFood = GameData.CoreLanguage.Collections.DataBaseLanguage.Foods;
+        foreach (var kvp in allFood)
+        {
+            Log.Warning($"Food ID: {kvp.Key}, BriefName: {kvp.Value.BriefName}, BriefDescription: {kvp.Value.BriefDescription}");
+            Sprite sprite = kvp.Value.Visual;
+            if (sprite != null)
+            {
+                var filename = $"Food_{kvp.Key}_{kvp.Value.BriefName}.png";
+                var filepath = Path.Combine(exportDir, filename);
+                
+                TrySaveSprite(sprite, filepath);
+                Log.LogInfo($"Exported: {filepath}");
+            }
+            else
+            {
+                Log.LogWarning($"Food ID {kvp.Key} has no sprite.");
+            }
+        }
+    }
+
     public static void ExportAllPortrayals(string exportDir)
     {
         if (!Directory.Exists(exportDir))
@@ -189,5 +217,132 @@ public static partial class ExportUtils
                 UnityEngine.Object.DestroyImmediate(finalTexture);
             }
         }
+    }
+    public static string DumpDataBase(string exportDir = null)
+    {
+        var recipesList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.Core.Collections.DataBaseCore.Recipes)
+        {
+            var recipe = kvp.Value;
+            recipesList.Add(new
+            {
+                id = recipe.Id,
+                foodId = recipe.FoodID,
+                ingredients = recipe.Ingredients,
+                baseCookTime = recipe.BaseCookTime,
+                cookerType = recipe.CookerType.ToString()
+            });
+        }
+
+        var foodsList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.Core.Collections.DataBaseCore.Foods)
+        {
+            var food = kvp.Value;
+            object tags = null;
+            try { tags = food.Tags; } catch { }
+            
+            foodsList.Add(new
+            {
+                id = food.Id,
+                briefName = food.Text.BriefName,
+                briefDescription = food.Text.BriefDescription,
+                level = food.Level,
+                tags = tags,
+                baseValue = food.BaseValue,
+            });
+        }
+
+        var ingredientsList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.Core.Collections.DataBaseCore.Ingredients)
+        {
+            var ingredient = kvp.Value;
+            object tags = null;
+            try { tags = ingredient.Tags; } catch { }
+
+            ingredientsList.Add(new
+            {
+                id = ingredient.Id,
+                name = ingredient.Text.BriefName,
+                description = ingredient.Text.BriefDescription,
+                level = ingredient.Level,
+                prefix = ingredient.Prefix,
+                isFish = ingredient.IsFish,
+                isMeat = ingredient.IsMeat,
+                isVeg = ingredient.IsVeg,
+                baseValue = ingredient.BaseValue,
+                tags = tags
+            });
+        }
+
+        var beverageList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.Core.Collections.DataBaseCore.Beverages)
+        {
+            var beverage = kvp.Value;
+            object tags = null;
+            try { tags = beverage.Tags; } catch { }
+
+            beverageList.Add(new 
+            {
+                id = beverage.Id,
+                briefName = beverage.Text.BriefName,
+                briefDescription = beverage.Text.BriefDescription,
+                level = beverage.Level,
+                tags = tags,
+                baseValue = beverage.BaseValue,
+            });
+        }
+
+        var foodTagsList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.CoreLanguage.Collections.DataBaseLanguage.FoodTags)
+        {
+            foodTagsList.Add(new 
+            {
+                id = kvp.Key,
+                name = kvp.Value,
+            });
+        }
+
+        var bevTagsList = new System.Collections.Generic.List<object>();
+        foreach (var kvp in GameData.CoreLanguage.Collections.DataBaseLanguage.BeverageTags)
+        {
+            bevTagsList.Add(new 
+            {
+                id = kvp.Key,
+                name = kvp.Value,
+            });
+        }
+
+
+        var data = new
+        {
+            recipes = recipesList,
+            foods = foodsList,
+            ingredients = ingredientsList,
+            beverages = beverageList,
+            foodTags = foodTagsList,
+            beverageTags = bevTagsList
+        };
+
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        string json = JsonSerializer.Serialize(data, options);
+
+        if (!string.IsNullOrEmpty(exportDir))
+        {
+            if (!Directory.Exists(exportDir))
+            {
+                Directory.CreateDirectory(exportDir);
+            }
+            string filePath = Path.Combine(exportDir, "database.json");
+            File.WriteAllText(filePath, json);
+            Log.LogInfo($"Database dumped to {filePath}");
+        }
+
+        Log.LogInfo("Dumped database.");
+        return json;
     }
 }

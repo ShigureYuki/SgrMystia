@@ -202,8 +202,8 @@
       <Private>False</Private>
     </Reference>
     <Reference Include="Omt.GamePlatformAPI">
-        <HintPath>$(GamePath)\BepInEx\interop\Omt.GamePlatformAPI.dll</HintPath>
-        <Private>False</Private>
+      <HintPath>$(GamePath)\BepInEx\interop\Omt.GamePlatformAPI.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="Omt.GamePlatformAPI">
       <HintPath>$(GamePath)\BepInEx\interop\DEYU.AdaptiveUISystem.dll</HintPath>

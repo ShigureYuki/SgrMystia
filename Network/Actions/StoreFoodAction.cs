@@ -13,7 +13,7 @@ public partial class StoreFoodAction : NetAction
     public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
     public override void OnReceivedDerived()
     {
-        if (MpManager.InStory)
+        if (MpManager.InStory || MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             Log.LogInfo("current in story, will skip receive");
             return;

@@ -16,8 +16,7 @@ public partial class DataBaseCharacterPatch
     public static void Initialize_Postfix()
     {
         Log.LogInfo("DataBaseCharacter.Initialize Postfix called.");
-        ResourceExManager.RegisterAllSpecialGuestPairs();
-        ResourceExManager.RegisterAllSpecialGuests();
+        ResourceExManager.OnDataBaseCharacterInitialized();
     }
 
     [HarmonyPatch(nameof(DataBaseCharacter.GetNPCLabel))]

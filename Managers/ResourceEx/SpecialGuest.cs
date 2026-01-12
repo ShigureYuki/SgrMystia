@@ -42,7 +42,21 @@ TODO:
 
 public static partial class ResourceExManager
 {
-    public static void RegisterSpecialPortraits()
+    public static IEnumerable<CharacterConfig> GetAllCharacterConfigs()
+    {
+        return _characterConfigs.Values;
+    }
+    
+    public static CharacterConfig GetCharacterConfig(int id, string type)
+    {
+        if (_characterConfigs.TryGetValue((id, type), out var config))
+        {
+            return config;
+        }
+        return null;
+    }
+
+    private static void RegisterSpecialPortraits()
     {
         Log.Info($"Registering Special Portraits from ResourceEx...");
         
@@ -84,7 +98,7 @@ public static partial class ResourceExManager
         }
     }
 
-    public static void RegisterAllSpecialGuests()
+    private static void RegisterAllSpecialGuests()
     {
         Log.Info($"Registering Special Guests from ResourceEx...");
         GetAllCharacterConfigs()
@@ -114,6 +128,11 @@ public static partial class ResourceExManager
 
         var template = specialGuests[0];
 
+
+        // var templateDialog = _builtDialogPackages["Kizuna__Daiyousei_LV1_Welcome_001"];
+        // var templateDialogArray = new Il2CppReferenceArray<DialogPackage>(1);
+        // templateDialogArray[0] = templateDialog;
+
         var specialGuest = new SpecialGuest(
             config.id,
             config.label,
@@ -122,6 +141,7 @@ public static partial class ResourceExManager
             likeFoodTag,
             likeBevTag,
             template.Reaction, template.destination, template.CommisionAreaLabel,
+            // templateDialogArray, templateDialogArray, templateDialogArray, templateDialogArray, templateDialogArray,
             template.characterKizunaLevel1Welcome, template.characterKizunaLevel2Welcome, template.characterKizunaLevel3Welcome, template.characterKizunaLevel4Welcome, template.characterKizunaLevel5Welcome,
             template.characterKizunaLevel1ChatData, template.characterKizunaLevel2ChatData, template.characterKizunaLevel3ChatData, template.characterKizunaLevel4ChatData, template.characterKizunaLevel5ChatData,
             template.characterKizunaLevel2InviteSucceed, template.characterKizunaLevel2InviteFailed, template.characterKizunaLevel3InviteSucceed, template.characterKizunaLevel3InviteFailed, template.characterKizunaLevel4InviteSucceed, template.characterKizunaLevel4InviteFailed, template.characterKizunaLevel5InviteSucceed,
@@ -136,7 +156,7 @@ public static partial class ResourceExManager
         Log.Info($"Registered Special Guest: {config.name} ({config.id})");
     }
 
-    public static void RegisterAllEvaluations()
+    private static void RegisterAllEvaluations()
     {
         Log.Info($"Registering Special Guest Evaluations from ResourceEx...");
         GetAllCharacterConfigs()
@@ -151,7 +171,7 @@ public static partial class ResourceExManager
         Log.Info($"Registered Special Guest Evaluation: {config.name} ({config.id})");
     }
 
-    public static void RegisterAllConversations()
+    private static void RegisterAllConversations()
     {
         Log.Info($"Registering Special Guest Evaluations and Conversations from ResourceEx...");
         GetAllCharacterConfigs()
@@ -160,7 +180,7 @@ public static partial class ResourceExManager
             .ForEach(RegisterConversation);
     }
 
-    public static void RegisterConversation(CharacterConfig config)
+    private static void RegisterConversation(CharacterConfig config)
     {
         if (config.guest == null || config.guest.conversation == null) return;
         NightSceneLanguage.SpecialConversation[config.id] = config.guest.conversation
@@ -170,7 +190,7 @@ public static partial class ResourceExManager
     }
 
 
-    public static void RegisterAllFoodRequests()
+    private static void RegisterAllFoodRequests()
     {
         Log.Info($"Registering Food Requests from ResourceEx...");
         GetAllCharacterConfigs()
@@ -186,7 +206,7 @@ public static partial class ResourceExManager
         Log.Info($"Registered Food Requests for Special Guest: {config.name} ({config.id})");
     }
     
-    public static void RegisterAllBevRequests()
+    private static void RegisterAllBevRequests()
     {
         Log.Info($"Registering Beverage Requests from ResourceEx...");
         GetAllCharacterConfigs()
@@ -202,7 +222,7 @@ public static partial class ResourceExManager
         Log.Info($"Registering Beverage Requests for Special Guest: {config.name} ({config.id})");
     }
 
-    public static void RegisterAllSpecialGuestPairs()
+    private static void RegisterAllSpecialGuestPairs()
     {
         Log.Info($"Registering Special Guest Pairs from ResourceEx...");
         GetAllCharacterConfigs()
@@ -321,7 +341,7 @@ public static partial class ResourceExManager
         }
     }
 
-    public static void RegisterNPCs()
+    private static void RegisterNPCs()
     {
         Log.Info($"Registering NPCs from ResourceEx...");
         GetAllCharacterConfigs()
@@ -384,3 +404,56 @@ public static partial class ResourceExManager
         }
     }
 }
+
+
+
+
+/* 字段猜测
+GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuest
+
+public SpecialGuest(int id, 
+	string stringId, // 字符串 id，label
+	Vector2Int fundRange, // 资金范围
+	int[] hateFoodTag, // 讨厌的食物标签
+	SpecialGuest.WeightedTag[] likeFoodTag, // 喜欢的食物标签权重 
+	SpecialGuest.WeightedTag[] likeBevTag,  // 喜欢的饮品标签权重
+	SpecialGuest.Prespective reaction, // ？
+	NPC.Destination destination,  // ？
+	string commisionAreaLabel,  // 委托采集对应地图标签，例如 (0)Wriggle 是 BeastForest，(3)Akyuu 是 HumanVillage，似乎对尚未实现自定义地图的 mod 无用
+	DialogPackage[] characterKizunaLevel1Welcome,
+	DialogPackage[] characterKizunaLevel2Welcome,
+	DialogPackage[] characterKizunaLevel3Welcome,
+	DialogPackage[] characterKizunaLevel4Welcome,
+	DialogPackage[] characterKizunaLevel5Welcome,
+	string[] characterKizunaLevel1ChatData,
+	string[] characterKizunaLevel2ChatData,
+	string[] characterKizunaLevel3ChatData,
+	string[] characterKizunaLevel4ChatData,
+	string[] characterKizunaLevel5ChatData,
+	DialogPackage[] characterKizunaLevel2InviteSucceed, 
+	DialogPackage[] characterKizunaLevel2InviteFailed, 
+	DialogPackage[] characterKizunaLevel3InviteSucceed, 
+	DialogPackage[] characterKizunaLevel3InviteFailed, 
+	DialogPackage[] characterKizunaLevel4InviteSucceed, 
+	DialogPackage[] characterKizunaLevel4InviteFailed, 
+	DialogPackage[] characterKizunaLevel5InviteSucceed, 
+	DialogPackage[] characterKizunaLevel3RequestIngerdient, 
+	DialogPackage[] characterKizunaLevel4RequestIngerdient, 
+	DialogPackage[] characterKizunaLevel5RequestIngerdient, 
+	DialogPackage[] characterKizunaLevel4RequestBeverage, 
+	DialogPackage[] characterKizunaLevel5RequestBeverage, 
+	DialogPackage[] characterKizunaLevel5Commision, 
+	DialogPackage[] characterKizunaLevel5CommisionFinish, 
+	bool hideInAlbum, 
+	bool isParticular, 
+	bool isCollabCharacter, 
+	SpecialGuest.WorkSceneSpawnType spawnType, 
+	string[] unifiedSpawnExclusion, 
+	string unifiedSpawnWhereAfterEventOrMission, 
+	float unifiedSpawnProb, 
+	AssetReferenceT<SpecialGuestExtraDialogData> specialGuestExtraDialogData, 
+	bool doNotShowInNightByDefault, 
+	bool doNotShowInChallenge, 
+	GuestFoodEasterEggData guestFoodEasterEggData);
+
+*/
