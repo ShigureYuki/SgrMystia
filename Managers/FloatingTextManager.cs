@@ -27,6 +27,8 @@ public static class FloatingTextHelper
 
         return go;  
     }
+
+    [OnMainThread]
     private static void ShowFloatingText(Common.CharacterUtility.CharacterControllerUnit comp, string text, float duration = 5f)
     {
         if (activeTextPeer != null)
@@ -41,6 +43,7 @@ public static class FloatingTextHelper
         comp.StartCoroutine(FadeAndDestroy(activeTextPeer.GetComponent<TextMeshPro>(), duration));
     }
 
+    [OnMainThread]
     public static void ShowFloatingTextSelf(string text, float duration = 5f)
     {
         if (activeTextSelf != null)

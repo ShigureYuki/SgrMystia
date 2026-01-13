@@ -20,40 +20,51 @@ public class Plugin : BasePlugin
     public const bool EnableWebConsole = false;
 
     public static Type[] ToBePatched = [
+        // SceneManager Patches
+        typeof(MainSceneManagerPatch),
+        typeof(DaySceneManagerPatch),
+        typeof(NightSceneManagerPatch),
+        typeof(PrepNightSceneManagerPatch),
+        typeof(ResultSceneManagerPatch),
+        typeof(StaffSceneManagerPatch),
+        typeof(UniversalGameManagerPatch),
+
+        // DayScene Patches
+        typeof(DaySceneUtilityPatch),
+        typeof(RunTimeAlbumPatch),
+        typeof(StatusTrackerPatch),
+        typeof(RunTimeSchedulerPatch),
         typeof(CharacterControllerUnitPatch),
         typeof(CharacterInputPatch),
-        typeof(CookControllerPatch),
-        typeof(DataBaseCharacterPatch),
-        typeof(DaySceneManagerPatch),
-        typeof(DaySceneMapProfilePatch),
         typeof(DayScenePlayerInputPatch),
-        typeof(DialogPannelPatch),
+
+        // PrepScene Patches
         typeof(IzakayaConfigPannelPatch),
         typeof(IzakayaConfigurePatch),
         typeof(IzakayaSelectorPanelPatch),
-        typeof(MainSceneManagerPatch),
-        typeof(NightSceneManagerPatch),
-        typeof(PrepNightSceneManagerPatch),
-        typeof(RunTimeSchedulerPatch),
-        typeof(StaffSceneManagerPatch),
-        typeof(UniversalGameManagerPatch),
-        typeof(WorkSceneStoragePannelPatch),
+
+        // WorkScene Patches
+        typeof(CookControllerPatch),
         typeof(GuestsManagerPatch),
         typeof(GuestGroupControllerPatch),
         typeof(WorkSceneServePannelPatch),
-        typeof(GameTimeManagerPatch),
-        typeof(ResultSceneManagerPatch),
-        typeof(SpecialGuestDescriberPatch),
-        typeof(DataBaseDayPatch),
-        typeof(DataBaseCorePatch),
-        typeof(DataBaseLanguagePatch),
-        typeof(NightSceneLanguagePatch),
-        typeof(DaySceneUtilityPatch),
+        typeof(WorkSceneStoragePannelPatch),
         typeof(QTERewardManagerPatch),
         typeof(NightSceneEventManagerPatch),
         typeof(MystiaQTEBuffRewardPatch),
-        typeof(RunTimeAlbumPatch),
-        typeof(StatusTrackerPatch)
+        typeof(GameTimeManagerPatch),
+
+        // ResourceEx Patches
+        // typeof(DataBaseCharacterPatch),
+        // typeof(DataBaseDayPatch),
+        // typeof(DataBaseCorePatch),
+        // typeof(DataBaseLanguagePatch),
+        // typeof(NightSceneLanguagePatch),
+        // typeof(SpecialGuestDescriberPatch),
+        // typeof(DaySceneMapProfilePatch),
+        // typeof(DialogPannelPatch),
+
+
         // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
     ];
 
@@ -97,6 +108,7 @@ public class Plugin : BasePlugin
             // MinHook_EscMainPannel_GetData.InstallHook();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
+            // ShigureYuki.DiagnosticUtils.SafeAutoPatch.PatchAllMethods(harmony, typeof(Common.UI.ReceivedObjectDisplayerController));
             NetAction.RegisterAllFormatter();
 
             // ResourceExManager.Initialize();

@@ -9,7 +9,7 @@ using SgrYuki.Utils;
 
 namespace MetaMystia;
 
-[HarmonyPatch(typeof(NightScene.GuestManagementUtility.GuestsManager))] 
+[HarmonyPatch(typeof(NightScene.GuestManagementUtility.GuestsManager))]
 [AutoLog]
 public partial class GuestsManagerPatch
 {
@@ -17,52 +17,44 @@ public partial class GuestsManagerPatch
     public static volatile bool SpawnNormalGuestGroup_WithArg_Manual_Call = false;
 
     [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
     {
         // Log.LogInfo($"PostInitializeGuestGroup_Prefix called");
-        bool isNormalGuest = Functional.CheckStacktraceContains("NightScene.GuestManagementUtility.GuestsManager::SpawnNormalGuestGroup");
+        bool isNormalGuest = !Functional.CheckStacktraceContains("NightScene.GuestManagementUtility.GuestsManager::SpawnSpecialGuestGroup");
 
         // Sync host's guest spawn here because GuestsManager::SpawnNormalGuestGroup/0 does not return guest controller
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            if (MpManager.IsHost){
+            if (MpManager.IsHost)
+            {
                 string uuid = WorkSceneManager.StoreGuest(initializedController);
-
                 var array = initializedController.GetAllGuests().ToIl2CppReferenceArray();
+                int indexAt(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<CharacterSpriteSetCompact> arr, CharacterSpriteSetCompact item, int cnt)
+                {
+                    int result = 0;
+                    var itemString = item.ToString();
+                    for (int i = 0; i < arr.Length; i++)
+                    {
+                        if (itemString.Equals(arr[i].ToString()))
+                        {
+                            result = i;
+                            Log.LogMessage($"{uuid} found {cnt} at {i}, {itemString} => {arr[i].ToString()}");
+                            break;
+                        }
+                    }
+                    return result;
+                }
                 if (array != null)
                 {
                     if (isNormalGuest)
                     {
-                        // var profile0 = array[0].OnGetVisual(array[0].id);
-                        int normalGuestVisual = 0;
                         var normalGuestVArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[0].id).SortByToString();
-                        // Log.LogMessage(normalGuestVArrayS.DumpElements("\n"));
-                        var normalGuestVisualString = array[0].CharacterPixel.ToString();
-                        for (int i = 0;i<normalGuestVArrayS.Length;i++)
-                        {
-                            if(normalGuestVisualString.Equals(normalGuestVArrayS[i].ToString()))
-                            {
-                                normalGuestVisual = i;
-                                Log.LogMessage($"{uuid} found 1 at {i}, {normalGuestVisualString} => {normalGuestVArrayS[i].ToString()}");
-                                break;
-                            }
-                        }
-                        
+                        int normalGuestVisual = indexAt(normalGuestVArrayS, array[0].CharacterPixel, 1);
                         if (array.Length > 1)
                         {
-                            int normalGuest2Visual = 0;
                             var normalGuest2VArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[1].id).SortByToString();
-                            var normalGuest2VisualString = array[1].CharacterPixel.ToString();
-                            for (int i = 0;i<normalGuest2VArrayS.Length;i++)
-                            {
-                                if(normalGuest2VisualString.Equals(normalGuest2VArrayS[i].ToString()))
-                                {
-                                    normalGuest2Visual = i; 
-                                    Log.LogMessage($"{uuid} found 2 at {i} {normalGuest2VisualString} => {normalGuest2VArrayS[i].ToString()}");
-                                    break;
-                                }
-                            }
+                            int normalGuest2Visual = indexAt(normalGuest2VArrayS, array[1].CharacterPixel, 2);
                             GuestSpawnAction.Send(array[0].id, false, uuid, normalGuestVisual, array[1].id, normalGuest2Visual);
                         }
                         else
@@ -75,13 +67,13 @@ public partial class GuestsManagerPatch
                         GuestSpawnAction.Send(array[0].id, true, uuid);
                     }
                 }
-            } 
+            }
         }
         return true;
     }
 
     [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [])]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool SpawnNormalGuestGroup_Prefix()
     {
         // Log.LogInfo($"SpawnNormalGuestGroup_Prefix called");
@@ -116,11 +108,11 @@ public partial class GuestsManagerPatch
     }
 
     public static NormalGuestsController SpawnNormalGuestGroup_Original_MinHook(
-        GuestsManager __instance, 
-        Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, 
-        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = null, 
-        GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
-        int targetDeskCode = -1, 
+        GuestsManager __instance,
+        Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests,
+        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = null,
+        GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move,
+        int targetDeskCode = -1,
         bool shouldFade = true)
     {
         SpawnNormalGuestGroup_WithArg_Manual_Call = true;
@@ -148,7 +140,7 @@ public partial class GuestsManagerPatch
     // GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
     // int targetDeskCode = -1, 
     // bool shouldFade = true)
-    
+
     // [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
     //     typeof(Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>),
     //     typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>),
@@ -184,34 +176,34 @@ public partial class GuestsManagerPatch
     // }
 
     [HarmonyPatch(nameof(GuestsManager.SpawnSpecialGuestGroup))]
-    [HarmonyReversePatch]    
-    public static SpecialGuestsController SpawnSpecialGuestGroup_Original(GuestsManager __instance, 
-        int id, 
+    [HarmonyReversePatch]
+    public static SpecialGuestsController SpawnSpecialGuestGroup_Original(GuestsManager __instance,
+        int id,
         SpecialGuestsController.GuestSpawnType guestSpawnType,
-        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = null, 
-        Il2CppSystem.Action<GuestGroupController> onGuestLeave = null, 
-        GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
-        bool recordIzakaya = true, 
-        int targetDeskCode = -1, 
-        bool tryToJumpQueue = false, 
-        Il2CppSystem.Action<Common.CharacterUtility.AStarInputGeneratorComponent> postProcessCharacterCallback = null, 
+        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = null,
+        Il2CppSystem.Action<GuestGroupController> onGuestLeave = null,
+        GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move,
+        bool recordIzakaya = true,
+        int targetDeskCode = -1,
+        bool tryToJumpQueue = false,
+        Il2CppSystem.Action<Common.CharacterUtility.AStarInputGeneratorComponent> postProcessCharacterCallback = null,
         bool shouldFade = true)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.SpawnSpecialGuestGroup))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool SpawnSpecialGuestGroup_Prefix(GuestsManager __instance, ref SpecialGuestsController __result,
-        int id, 
+        int id,
         SpecialGuestsController.GuestSpawnType guestSpawnType,
-        ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, 
-        Il2CppSystem.Action<GuestGroupController> onGuestLeave, 
-        GuestGroupController.LeaveType leaveType, 
-        bool recordIzakaya, 
-        int targetDeskCode, 
-        bool tryToJumpQueue, 
-        Il2CppSystem.Action<Common.CharacterUtility.AStarInputGeneratorComponent> postProcessCharacterCallback, 
+        ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition,
+        Il2CppSystem.Action<GuestGroupController> onGuestLeave,
+        GuestGroupController.LeaveType leaveType,
+        bool recordIzakaya,
+        int targetDeskCode,
+        bool tryToJumpQueue,
+        Il2CppSystem.Action<Common.CharacterUtility.AStarInputGeneratorComponent> postProcessCharacterCallback,
         bool shouldFade)
     {
         overrideSpawnPosition ??= new Il2CppSystem.Nullable<UnityEngine.Vector3>();
@@ -221,7 +213,7 @@ public partial class GuestsManagerPatch
             return true;
         }
 
-        if (MpManager.IsClient && MpManager.LocalScene == Common.UI.Scene.WorkScene )
+        if (MpManager.IsClient && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
             if (Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene"))
             {
@@ -241,19 +233,19 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.TrySendToSeat))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static bool TrySendToSeat_Original(object __instance, GuestGroupController toTry, bool firstSpawn, int targetDeskCode, bool shouldOrder)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.TrySendToSeat))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool TrySendToSeat_Prefix(GuestsManager __instance, GuestGroupController toTry, bool firstSpawn, ref int targetDeskCode, bool shouldOrder)
     {
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            if(MpManager.IsClient)
+            if (MpManager.IsClient)
             {
                 Log.LogDebug($"TrySendToSeat prevented");
                 return false;
@@ -280,14 +272,14 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.LeaveFromDesk))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void LeaveFromDesk_Original(GuestsManager __instance, GuestGroupController toLeave, GuestGroupController.LeaveType leaveType, Il2CppSystem.Action leaveAction, bool triggerLeaveBuff)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.LeaveFromDesk))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool LeaveFromDesk_Prefix(GuestsManager __instance, GuestGroupController toLeave)
     {
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
@@ -319,7 +311,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.PayAndLeave))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void PayAndLeave_Original(GuestsManager __instance, GuestGroupController toPayAndLeave, bool includeTip)
     {
         throw new System.NotImplementedException();
@@ -346,14 +338,14 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.ExBadLeave))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void ExBadLeave_Original(GuestsManager __instance, GuestGroupController toExBadLeave)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.ExBadLeave))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool ExBadLeave_Prefix(GuestsManager __instance, GuestGroupController toExBadLeave)
     {
         Log.LogInfo($"ExBadLeave_Prefix called");
@@ -373,14 +365,14 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.RepellAndLeavePay))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void RepellAndLeavePay_Original(GuestsManager __instance, GuestGroupController toRepell, GuestGroupController.LeaveType leaveType, bool triggerBuff)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.RepellAndLeavePay))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool RepellAndLeavePay_Prefix(GuestsManager __instance, GuestGroupController toRepell)
     {
         Log.LogInfo($"RepellAndLeavePay_Prefix called");
@@ -393,14 +385,14 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.RepellAndLeaveNoPay))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void RepellAndLeaveNoPay_Original(GuestsManager __instance, GuestGroupController toRepell, GuestGroupController.LeaveType leaveType, bool triggerBuff)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.RepellAndLeaveNoPay))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool RepellAndLeaveNoPay_Prefix(GuestsManager __instance, GuestGroupController toRepell)
     {
         Log.LogInfo($"RepellAndLeaveNoPay_Prefix called");
@@ -418,14 +410,14 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.PlayerRepell))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void PlayerRepell_Original(GuestsManager __instance, int deskCode)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.PlayerRepell))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool PlayerRepell_Prefix(GuestsManager __instance, int deskCode)
     {
         Log.LogInfo($"PlayerRepell_Prefix called");
@@ -447,14 +439,14 @@ public partial class GuestsManagerPatch
 
 
     [HarmonyPatch(nameof(GuestsManager.PatientDepletedLeave))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void PatientDepletedLeave_Original(GuestsManager __instance, GuestGroupController toPatientDepletedLeave)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.PatientDepletedLeave))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool PatientDepletedLeave_Prefix(GuestsManager __instance, GuestGroupController toPatientDepletedLeave)
     {
         Log.LogDebug($"PatientDepletedLeave_Prefix called");
@@ -474,7 +466,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.PayByMood))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool PayByMood_Prefix(GuestsManager __instance)
     {
         Log.LogInfo($"PayByMood_Prefix called\n");
@@ -482,7 +474,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.GuestPay))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool GuestPay_Prefix(GuestsManager __instance, GuestGroupController toPayAndLeave, bool includeTip)
     {
         Log.LogInfo($"GuestPay_Prefix called");
@@ -499,7 +491,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.Eval))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool Eval_Prefix(GuestsManager __instance, int firstMood, int moon, float delay, int amount, bool shouldAddCombo)
     {
         Log.LogInfo($"Eval_Prefix called firstMood {firstMood}, moon {moon}, delay {delay}, amount {amount}, shouldAddCombo {shouldAddCombo}\n");
@@ -507,7 +499,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.EvaluateOrder))]
-    [HarmonyPostfix]    
+    [HarmonyPostfix]
     public static void EvaluateOrder_Postfix(GuestsManager __instance, GuestGroupController toEvaluate, bool isTriggerByPartner)
     {
         Log.Info($"EvaluateOrder_Postfix called");
@@ -520,21 +512,21 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.RemoveFromOrder))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static void RemoveFromOrder_Prefix(GuestsManager __instance, GuestsManager.OrderBase order)
     {
         Log.Info($"RemoveFromOrder_Prefix called, order food {order.foodRequest}, bev {order.beverageRequest}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.GenerateOrderSession))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void GenerateOrderSession_Original(GuestsManager __instance, GuestGroupController guestGroup, bool doContinue)
     {
         throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(GuestsManager.GenerateOrderSession))]
-    [HarmonyPrefix]    
+    [HarmonyPrefix]
     public static bool GenerateOrderSession_Prefix(GuestsManager __instance, GuestGroupController guestGroup, bool doContinue)
     {
         if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
@@ -544,7 +536,7 @@ public partial class GuestsManagerPatch
             if (WorkSceneManager.CheckStatusIn(uuid, [WorkSceneManager.Status.Seated, WorkSceneManager.Status.OrderEvaluated]))
             {
                 WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.PendingOrder);
-            } 
+            }
             else
             {
                 if (!WorkSceneManager.CheckStatus(uuid, WorkSceneManager.Status.OrderGenerated))
@@ -558,18 +550,18 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.GenerateOrderSession))]
-    [HarmonyPostfix]    
+    [HarmonyPostfix]
     public static void GenerateOrderSession_Postfix(GuestsManager __instance, GuestGroupController guestGroup)
     {
         if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
         {
-            Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}"); 
+            Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}");
             WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);
         }
     }
 
     [HarmonyPatch(nameof(GuestsManager.TryCloseIzakaya))]
-    [HarmonyPostfix]    
+    [HarmonyPostfix]
     public static void TryCloseIzakaya_Postfix(GuestsManager __instance)
     {
         Log.LogWarning("TryCloseIzakaya called!");
@@ -577,7 +569,7 @@ public partial class GuestsManagerPatch
     }
 
     [HarmonyPatch(nameof(GuestsManager.TryCloseIzakaya))]
-    [HarmonyReversePatch]    
+    [HarmonyReversePatch]
     public static void TryCloseIzakaya_Original(GuestsManager __instance)
     {
         throw new System.NotImplementedException();

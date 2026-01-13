@@ -11,6 +11,8 @@ using GameData.Core.Collections;
 using System.Linq;
 using Il2CppSystem.Runtime.InteropServices.ComTypes;
 using GameData.CoreLanguage;
+using HarmonyLib;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -25,6 +27,7 @@ public partial class PluginManager : MonoBehaviour
     private readonly List<(Action action, Func<bool> condition)> _conditionalActions = new List<(Action, Func<bool>)>();
     public static Scene CurrentGameScene { get; set; } = Scene.MainScene;
     public const bool DEBUG = true;
+    public const bool OTHER_DEBUG = false;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {
@@ -73,7 +76,6 @@ public partial class PluginManager : MonoBehaviour
             try
             {
                 action();
-                // Log.LogDebug($"Successfully executed action on main thread");
             }
             catch (Exception e)
             {
@@ -87,7 +89,7 @@ public partial class PluginManager : MonoBehaviour
         {
             Log.LogInfo($"\n");
         }
-        if (Input.GetKeyDown(KeyCode.Backslash)) 
+        if (Input.GetKeyDown(KeyCode.Backslash))
         {
             isTextVisible = !isTextVisible;
             Log.LogMessage($"Toggled text visibility: " + isTextVisible);
@@ -96,17 +98,24 @@ public partial class PluginManager : MonoBehaviour
 
         if (DEBUG)
         {
+            if (Input.GetKeyDown(KeyCode.F8))
+            {
+                var clientid = MpManager.Peers.Keys.GetRandomOne();
+                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookParterAction.StunDuration);
+                Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
+                CookParterAction.Send(clientid);
+            }
             if (Input.GetKeyDown(KeyCode.F9))
             {
-                WorkSceneManager.CloseIzakayaIfPossible(); 
+                WorkSceneManager.CloseIzakayaIfPossible();
             }
             if (Input.GetKeyDown(KeyCode.F10))
             {
-                WorkSceneManager.ModifyWorkTimeLeft(3); 
+                WorkSceneManager.ModifyWorkTimeLeft(3);
             }
             if (Input.GetKeyDown(KeyCode.F11))
             {
-                Plugin.Debugger??= new Debugger.WebDebugger();
+                Plugin.Debugger ??= new Debugger.WebDebugger();
                 Plugin.Debugger?.Start();
             }
 
@@ -123,39 +132,41 @@ public partial class PluginManager : MonoBehaviour
                 MpManager.Stop();
             }
 
-            if (Input.GetKeyDown(KeyCode.F1))
+            if (OTHER_DEBUG)
             {
-                
-            }
-            if (Input.GetKeyDown(KeyCode.F2))
-            {
-                if (!GameData.RunTime.Common.RunTimeStorage.Recipes.Contains(9000))
+                if (Input.GetKeyDown(KeyCode.F1))
                 {
-                    GameData.RunTime.Common.RunTimeStorage.Recipes.Add(9000);
-                    Log.Warning($"Added test recipe to RunTimeStorage.Recipes");
+
                 }
-            }
-            if (Input.GetKeyDown(KeyCode.F3))
-            {
-                // string preNode = "Main_1_BeastForest_008-Event";
-                // DataBaseScheduler.allNodes[preNode].postEvents.AddItem(preNode);
-
-                // 注册 trigger 
-                var trigger = new SchedulerNode.Trigger();
-                trigger.triggerType = SchedulerNode.Trigger.TriggerType.KizunaCheckPoint;
-                trigger.triggerId = "_Daiyousei";
-
-                var eventNode = ScriptableObject.CreateInstance<EventNode>();
-                eventNode.name = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event";
-                eventNode.label = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event";
-                eventNode.debugLabel = "大妖精测试";
-                eventNode.scheduledEvent = new SchedulerNode.ScheduledEvent()
+                if (Input.GetKeyDown(KeyCode.F2))
                 {
-                    trigger = trigger
-                };
-                
-                eventNode.rewards = new EventNode.Reward[]
+                    if (!GameData.RunTime.Common.RunTimeStorage.Recipes.Contains(9000))
+                    {
+                        GameData.RunTime.Common.RunTimeStorage.Recipes.Add(9000);
+                        Log.Warning($"Added test recipe to RunTimeStorage.Recipes");
+                    }
+                }
+                if (Input.GetKeyDown(KeyCode.F3))
                 {
+                    // string preNode = "Main_1_BeastForest_008-Event";
+                    // DataBaseScheduler.allNodes[preNode].postEvents.AddItem(preNode);
+
+                    // 注册 trigger 
+                    var trigger = new SchedulerNode.Trigger();
+                    trigger.triggerType = SchedulerNode.Trigger.TriggerType.KizunaCheckPoint;
+                    trigger.triggerId = "_Daiyousei";
+
+                    var eventNode = ScriptableObject.CreateInstance<EventNode>();
+                    eventNode.name = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event";
+                    eventNode.label = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event";
+                    eventNode.debugLabel = "大妖精测试";
+                    eventNode.scheduledEvent = new SchedulerNode.ScheduledEvent()
+                    {
+                        trigger = trigger
+                    };
+
+                    eventNode.rewards = new EventNode.Reward[]
+                    {
                     new EventNode.Reward()
                     {
                         rewardId = "_Daiyousei",
@@ -163,29 +174,29 @@ public partial class PluginManager : MonoBehaviour
                         objectType = EventNode.Reward.ObjectType.Recipe,
                         rewardIntArray = new int[] { 9000 }
                     }
-                };
-                eventNode.missionType = SchedulerNode.SchedulerType.Kitsuna;
-                eventNode.postMissionsAfterPerformance.AddItem("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission");
-                var _ = DataBaseScheduler.allNodes.TryAdd("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event", eventNode);
-                Log.Warning($"Added test event node for Daiyousei bond level up. Success: {_}");
+                    };
+                    eventNode.missionType = SchedulerNode.SchedulerType.Kitsuna;
+                    eventNode.postMissionsAfterPerformance.AddItem("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission");
+                    var _ = DataBaseScheduler.allNodes.TryAdd("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event", eventNode);
+                    Log.Warning($"Added test event node for Daiyousei bond level up. Success: {_}");
 
-                var missionNode = ScriptableObject.CreateInstance<MissionNode>();
-                missionNode.name = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission";
-                missionNode.label = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission";
-                missionNode.missionFailedAction = MissionNode.MissionFailedAction.None;
-                missionNode.sender = "_Daiyousei";
-                missionNode.reciever = "_Daiyousei";
-                missionNode.rewards = new MissionNode.Reward[]
-                {
+                    var missionNode = ScriptableObject.CreateInstance<MissionNode>();
+                    missionNode.name = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission";
+                    missionNode.label = "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission";
+                    missionNode.missionFailedAction = MissionNode.MissionFailedAction.None;
+                    missionNode.sender = "_Daiyousei";
+                    missionNode.reciever = "_Daiyousei";
+                    missionNode.rewards = new MissionNode.Reward[]
+                    {
                     new MissionNode.Reward()
                     {
                         rewardType = MissionNode.Reward.RewardType.GiveItem,
                         objectType = MissionNode.Reward.ObjectType.Recipe,
                         rewardIntArray = new int[] { 9000 }
                     }
-                };
-                missionNode.finishCondition = new MissionNode.FinishCondition[]
-                {
+                    };
+                    missionNode.finishCondition = new MissionNode.FinishCondition[]
+                    {
                     new MissionNode.FinishCondition()
                     {
                         conditionType = MissionNode.FinishCondition.ConditionType.ServeInWork,
@@ -199,35 +210,37 @@ public partial class PluginManager : MonoBehaviour
                         //     productLabel: "Test Food"
                         // )
                     }
-                };
-                missionNode.missionType = SchedulerNode.SchedulerType.Kitsuna;
+                    };
+                    missionNode.missionType = SchedulerNode.SchedulerType.Kitsuna;
 
-                DataBaseScheduler.allNodes.TryAdd("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission", missionNode);
+                    DataBaseScheduler.allNodes.TryAdd("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission", missionNode);
 
 
-                Log.Warning($"Adding test event and mission for Daiyousei bond level up.");
+                    Log.Warning($"Adding test event and mission for Daiyousei bond level up.");
 
-                GameData.CoreLanguage.Collections.DataBaseLanguage.Missions.TryAdd(
-                    "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission", 
-                    new LanguageBase("【title】请大妖精尝尝 TestFood 吧", "【description】请大妖精尝尝 TestFood 吧")
-                );
+                    GameData.CoreLanguage.Collections.DataBaseLanguage.Missions.TryAdd(
+                        "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission",
+                        new LanguageBase("【title】请大妖精尝尝 TestFood 吧", "【description】请大妖精尝尝 TestFood 吧")
+                    );
+                }
+                if (Input.GetKeyDown(KeyCode.F4))
+                {
+                    var scheduledEvents = GameData.RunTime.Common.RunTimeScheduler.scheduledEvents;
+                    scheduledEvents[-1].Add("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event");
+                    Log.Warning($"Injected event into RunTimeScheduler cache for trigger -1");
+                }
+                if (Input.GetKeyDown(KeyCode.F5))
+                {
+                    // 强制触发任务 - 成功 -> missionNode 构造测试成功
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission");
+                }
+
+                if (Input.GetKeyDown(KeyCode.F8))
+                {
+                    ExportUtils.DumpDataBase("E:/Desktop/");
+                }
             }
-            if (Input.GetKeyDown(KeyCode.F4))
-            {
-                var scheduledEvents = GameData.RunTime.Common.RunTimeScheduler.scheduledEvents;
-                scheduledEvents[-1].Add("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event");
-                Log.Warning($"Injected event into RunTimeScheduler cache for trigger -1");
-            }
-            if (Input.GetKeyDown(KeyCode.F5))
-            {
-                // 强制触发任务 - 成功 -> missionNode 构造测试成功
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission");
-            }
 
-            if (Input.GetKeyDown(KeyCode.F8))
-            {
-                ExportUtils.DumpDataBase("E:/Desktop/");
-            }
         }
     }
 
@@ -237,6 +250,7 @@ public partial class PluginManager : MonoBehaviour
         _mainThreadQueue.Enqueue(action);
     }
 
+    [Obsolete("Use CommandScheduler.Enqueue instead")]
     public void RunOnMainThread(Action action, Func<bool> condition)
     {
         if (condition == null)

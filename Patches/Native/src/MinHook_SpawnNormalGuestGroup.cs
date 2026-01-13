@@ -47,7 +47,7 @@ public static partial class MinHook_SpawnNormalGuestGroup
         bool shouldFade,
         IntPtr method)
     {
-        Log.Message("Hook_SpawnNormalGuestGroup called");
+        Log.Info("Hook_SpawnNormalGuestGroup called");
         
         if (!GuestsManagerPatch.SpawnNormalGuestGroup_WithArg_Manual_Call 
             && MpManager.IsConnectedClient 

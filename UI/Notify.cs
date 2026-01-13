@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Common.UI;
+using NightScene.UI;
 
 namespace MetaMystia;
 
@@ -11,13 +12,16 @@ public static partial class Notify
     public static bool CanNotify(Scene scene) => !NotAvailableScenes.Any((s) => s == scene);
     public static bool CanNotify() => CanNotify(MpManager.LocalScene);
 
-    // Note: should run on main thread
+    public static ReceivedObjectDisplayerController instance => DEYU.Singletons.MonoSingleton<ReceivedObjectDisplayerController>.Instance;
+
+    [OnMainThread]
     public static void Show(string text)
     {
         if (!CanNotify()) return;
         try
         {
-            ReceivedObjectDisplayerController.Instance.NotifyTextMessage(text);
+            Log.LogInfo(text);  
+            ReceivedObjectDisplayerController.Instance?.NotifyTextMessage(text);
         } 
         catch
         {

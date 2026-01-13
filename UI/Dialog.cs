@@ -103,6 +103,7 @@ public static partial class Dialog
         }
     }
 
+    [OnMainThread]
     public static void ShowReadyDialog(bool isReady, System.Action onFinishCallback = null) 
     {
         if (isReady)
@@ -121,6 +122,7 @@ public static partial class Dialog
         } // 文案: 余烬特调
     }
 
+    [OnMainThread]
     public static void ShowSelectedDialog(string mapLabelM, System.Action onFinishCallback = null) 
     {
         var mapNameM = Utils.GetMapLabelNameCN(mapLabelM);
@@ -136,6 +138,7 @@ public static partial class Dialog
         BuildAndShow(dialogList, onFinishCallback);
     }
 
+    [OnMainThread]
     public static void ShowInformDialog(string mapLabelK, int mapLevelK, System.Action onFinishCallback = null) 
     {
         var mapNameK = Utils.GetMapLabelNameCN(mapLabelK);
@@ -153,6 +156,7 @@ public static partial class Dialog
 
     }
 
+    [OnMainThread]
     public static void ShowRejectDialog(string mapLabelM, string mapLabelK, System.Action onFinishCallback = null) 
     {
         var mapNameM = Utils.GetMapLabelNameCN(mapLabelM);
@@ -177,6 +181,7 @@ public static partial class Dialog
         BuildAndShow(dialogList, onFinishCallback);
     }
 
+    [OnMainThread]
     public static void ShowConfirmDialog(string mapLabel, System.Action onFinishCallback = null) 
     {
         var mapName = Utils.GetMapLabelNameCN(mapLabel); // Confirm 中不分 M/K
@@ -201,6 +206,7 @@ public static partial class Dialog
 
     }
     
+    [OnMainThread]
     public static void ShowTestDialog(System.Action onFinishCallback = null) 
     {
         var dialogList = new CustomDialogList();

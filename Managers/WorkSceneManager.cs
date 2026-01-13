@@ -76,7 +76,17 @@ public static partial class WorkSceneManager
     public static ConcurrentQueue<(OrderBase, string)> orders = new();
     public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new(); 
 
-    public static int WorkTimeLeft => NightScene.EventUtility.EventManager.Instance.totalCountDown;
+    public static Il2CppSystem.Func<int> GetWholeNightTimeOriginal;
+    public static Func<int> GetWholeNightTimeReplaced = () => GetWholeNightTimeOriginal.Invoke() * 2;   // 240*2 = 480s = 8min
+
+    public static bool InHakugyokurouChallenge => NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Basic 
+        || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Advanced 
+        || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Yuyuko;
+    public static bool InChallenge => NightScene.NightSceneDirector.ChallengeMode != NightScene.NightSceneDirector.ChallengeType.NotChallenge;
+
+    public static void ClearGuestCommandSchedulerQueue() => CommandScheduler.ClearKeyQueue();
+
+    public static int WorkTimeLeft => NightScene.EventUtility.EventManager.Instance.TotalCountDown;
     public static void ModifyWorkTimeLeft(int time)
     {
         NightScene.EventUtility.EventManager.Instance.totalCountDown = time;
@@ -129,6 +139,7 @@ public static partial class WorkSceneManager
 
         orders.Clear();
         normalGuestProfilePairIndexQueue.Clear();
+        ClearGuestCommandSchedulerQueue();
     }
 
     public static string StoreGuest(GuestGroupController guest)

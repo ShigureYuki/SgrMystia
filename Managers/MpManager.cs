@@ -224,7 +224,6 @@ public static partial class MpManager
                 execute: () =>
                 {
                     MystiaManager.StoreOriginalCharacterSprite();
-                    MystiaManager.StoreOriginalWorkscenePortrayal();
                     MystiaManager.UpdateCharacterSprite();
                 },
                 timeoutSeconds: 120
@@ -236,9 +235,9 @@ public static partial class MpManager
         PeerCharacterSet.Add(peer.CharacterType);
 
         SceneTransitAction.Send(LocalScene);
-        CommandScheduler.EnqueueInterval(SyncActionCommandID, 1, SyncAction.Send);
+        CommandScheduler.EnqueueInterval(SyncActionCommandID, 0.5f, SyncAction.Send);
         Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
-        
+    
         // Notify everyone already connected
         BroadcastExcept(peerId, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peer), peerId)));
     }
@@ -247,6 +246,7 @@ public static partial class MpManager
 
     public static void OnDisconnectedFromHost()
     {
+        Log.Message($"OnDisconnectedFromHost called");
         foreach (var (id, _) in Peers)
         {
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
@@ -258,15 +258,24 @@ public static partial class MpManager
             MystiaManager.RestoreWorkscenePortrayal();
         });
         CommandScheduler.CancelInterval(SyncActionCommandID);
+
+        NightScene.EventUtility.EventManager.Instance?.GetWholeNightTime = WorkSceneManager.GetWholeNightTimeOriginal;
         Peers.Clear();
     }
 
     public static void OnDisconnectedFromClient(long id)
     {
+        Log.Message($"OnDisconnectedFromClient called with id={id}");
+
         Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
         BroadcastExcept(id, NetPacket.FromSingleAction(new ClientLeftAction(id)));
         PeerCharacterSet.Remove(Peers[id].CharacterType);
         Peers.Remove(id, out _);
+        if (Peers.IsEmpty)
+        {
+            CommandScheduler.CancelInterval(SyncActionCommandID);
+            NightScene.EventUtility.EventManager.Instance?.GetWholeNightTime = WorkSceneManager.GetWholeNightTimeOriginal;
+        }
     }
 
     public static void OnAction(NetAction action) => action.OnReceived();
@@ -465,12 +474,35 @@ public static partial class MpManager
         dayOverSet.Add(clientId);
         if (dayOverSet.Count == Peers.Count + 1)
         {
-            ReadyAction.Broadcast();
+            ReadyAction.Broadcast(ReadyType.DayOver);
 
-            // For host who will not receive map decided
-            // PluginManager.Instance.RunOnMainThread(DaySceneManagerPatch.OnDayOver_Original);
+            // For host who will not receive DayOver allready
             CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
             dayOverSet.Clear();
+        }
+    }
+
+    public static void PrepOver(long clientId)
+    {
+        if (!IsConnectedHost) return;
+        Log.Message($"{GetIdentifier(clientId)} prep over");
+        if (clientId == SERVER_ID)
+        {
+            MystiaManager.IsPrepOver = true;
+        }
+        else
+        {
+            Peers[clientId].IsPrepOver = true;
+        }
+
+        if (PeerList.All((peer) => peer.IsPrepOver) && MystiaManager.IsPrepOver)
+        {
+            ReadyAction.Broadcast(ReadyType.PrepOver);
+
+            // For host who will not receive PrepOver allready
+            CommandScheduler.EnqueueWithNoCondition(IzakayaConfigPannelPatch.PrepOver);
+            MystiaManager.IsPrepOver = false;
+            PeerList.ForEach((peer) => peer.IsPrepOver = false);
         }
     }
 }

@@ -143,6 +143,10 @@ public partial class WorkSceneServePannelPatch
     [HarmonyPrefix]
     public static bool Send_Prefix(WorkSceneServePannel __instance, GameData.Core.Collections.Sellable toSend)
     {
+        if (toSend != null)
+        {
+            Log.Info($"toSend {toSend.type}, id={toSend.Id}, {toSend.ToString()}");
+        }
         if (toSend == null || __instance == null)
         {
             Log.Error($"toSend is null, will close serve panel");

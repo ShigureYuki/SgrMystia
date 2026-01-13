@@ -88,19 +88,3 @@ public partial class MystiaQTEBuffRewardPatch
     }
 
 }
-
-[HarmonyPatch(typeof(NightScene.EventUtility.EventManager))]
-[AutoLog]
-public partial class NightSceneEventManagerPatch
-{
-    [HarmonyPatch(nameof(EventManager.Fever))]
-    [HarmonyPrefix]
-    public static void Fever_Prefix(EventManager __instance, int durationSec)
-    {
-        Log.Info($"Fever Prefix, durationSec {durationSec}");
-        if (QTERewardManagerPatch.BuffLocalTrigger)
-        {
-            BuffAction.Send(QTEBuff.Fever);
-        }
-    }
-}

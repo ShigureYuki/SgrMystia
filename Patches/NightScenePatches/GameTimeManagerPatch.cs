@@ -19,7 +19,7 @@ public partial class GameTimeManagerPatch
 
     [HarmonyPatch(nameof(Common.TimelineExtestion.GameTimeManager.OnPlayableDirectorPlayed))]
     [HarmonyPrefix]
-    public static void OnPlayableDirectorPlayed_Prefix(Common.TimelineExtestion.GameTimeManager __instance, ref UnityEngine.Playables.PlayableDirector playableDirector)
+    public static void OnPlayableDirectorPlayed_Prefix(Common.TimelineExtestion.GameTimeManager __instance, UnityEngine.Playables.PlayableDirector playableDirector)
     {
         var prevCollisionSettings = MpManager.PeerList.Select(peer => peer.GetIgnoreCollision()).ToList();
         var onStopped = (UnityEngine.Playables.PlayableDirector _) =>
@@ -33,14 +33,20 @@ public partial class GameTimeManagerPatch
                     {
                         MpManager.PeerList[i].IgnoreCollisionWithSelf(prevCollisionSettings[i]);
                     }
+                    playableDirector.remove_stopped(_onPlayableDirectorStoppedCallback);
+                    Log.Info($"removed callback for {playableDirector.name}");
                 }
             );
         };
-        playableDirector.add_stopped(onStopped);
+        _onPlayableDirectorStoppedCallback = onStopped;
+        playableDirector.add_stopped(_onPlayableDirectorStoppedCallback);
+
         SgrYuki.Utils.CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
             executeInfo: $"set ignore collision to true",
             execute: () => MpManager.PeerList.ForEach((peer) => peer.IgnoreCollisionWithSelf(true)) 
         );
     }
+
+    private static Il2CppSystem.Action<UnityEngine.Playables.PlayableDirector> _onPlayableDirectorStoppedCallback; 
 }

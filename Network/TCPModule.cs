@@ -788,6 +788,8 @@ public sealed partial class TcpClientWrapper : IDisposable
             ClientId = clientId,
             ReconnectToken = reconnectToken
         };
+        Log.LogMessage("[C] sending hello..");
+
         hello.LogActionSend(false, "");
         byte[] data = NetPacket.FromSingleAction(hello).ToBytesWithLength();
         stream.Write(data, 0, data.Length);

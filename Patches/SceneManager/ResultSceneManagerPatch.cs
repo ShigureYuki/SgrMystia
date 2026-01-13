@@ -16,7 +16,7 @@ public partial class ResultSceneManagerPatch
         PluginManager.CurrentGameScene = Scene.ResultScene;
         var callback = NightScene.GuestManagementUtility.GuestsManager.Instance?.getPostprocessCharacterCallback;
         NightScene.GuestManagementUtility.GuestsManager.Instance?.Initialize(callback);
-        CommandScheduler.ClearKeyQueue();
+        WorkSceneManager.Clear();
         Log.LogInfo($"CurrentGameStage switched to ResultScene");
         SceneTransitAction.Send(MpManager.LocalScene);
     }
