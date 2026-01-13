@@ -735,7 +735,7 @@ public static partial class CommandScheduler
         {
             if (commandQ.TryDequeue(out var last))
             {
-                Log.Info($"dequeued {last.ExecuteInfo}");
+                Log.Debug($"dequeued {last.ExecuteInfo}");
             }
             if (commandQ.TryPeek(out var cmd))
             {
@@ -871,6 +871,10 @@ public static partial class Panel
                 Log.Error($"TopPanelName is {TopPanelName}, will try convert then close");
                 CloseTopDialogPanel();
             }
+            else if ("WorkSceneSustainedPannel(Clone)".Equals(TopPanelName))
+            {
+                Log.Warning($"Will not close {TopPanelName}");
+            }
             else
             {
                 Log.Warning($"Closed regular panel {TopPanelName}");
@@ -937,12 +941,12 @@ public static partial class Panel
         }
     }
 
-    public static void ClosePanelUntil(string name)
+    public static void ClosePanelUntil(string name, string[] exclude)
     {
         while (true)
         {
             if (TopPanel == null) return;
-            if (!name.Equals(TopPanelName))
+            if (!name.Equals(TopPanelName) && !exclude.Any((ex) => ex.Equals(name)))
             {
                 CloseTopPanel();
             }

@@ -33,7 +33,8 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     private Vector2 positionOffset;
     private Vector2 currectVelocity;
 
-    public bool IsReady = false;
+    public bool IsDayOver = false;
+    public bool IsPrepOver = false;
     private bool FirstSync = true;
 
     public MapVote IzakayaVote;
@@ -54,7 +55,8 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         actualVelocity = Vector2.zero;
         positionOffset = Vector2.zero;
         currectVelocity = Vector2.zero;
-        IsReady = false;
+        IsDayOver = false;
+        IsPrepOver = false;
         FirstSync = true;
         IzakayaVote = null;
         Log.LogMessage($"initialized");

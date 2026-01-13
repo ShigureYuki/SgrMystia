@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using GameData.Core.Collections;
 
 namespace MetaMystia;
@@ -12,14 +13,10 @@ public static partial class PrepSceneManager
     public static readonly int MaxRecipes = 8;
     public static readonly int MaxBeverages = 8;
     public static readonly int MaxCookers = 8; // 可信联机下双方都不会越界
-    public static bool localPlayerReady = false;
-    public static bool remotePlayerReady = false;
+
     public static void init()
     {
         localPrepTable = new PrepAction.Table();
-        localPlayerReady = false;
-        remotePlayerReady = false;
-
         if (!MpManager.IsConnected)
         {
             return;

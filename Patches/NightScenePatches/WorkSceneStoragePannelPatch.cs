@@ -10,7 +10,6 @@ namespace MetaMystia;
 [AutoLog]
 public partial class WorkSceneStoragePannelPatch
 {
-
     public static WorkSceneStoragePannel instanceRef = null;
 
     [HarmonyPatch(nameof(WorkSceneStoragePannel.OnPanelOpen))]

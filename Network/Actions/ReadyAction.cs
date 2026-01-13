@@ -3,38 +3,67 @@ using SgrYuki.Utils;
 
 namespace MetaMystia;
 
+public enum ReadyType
+{
+    DayOver,
+    PrepOver
+}
+
 [MemoryPackable]
 [AutoLog]
 public partial class ReadyAction : NetAction
 {
     public override ActionType Type => ActionType.READY;
+    public ReadyType ReadyType;
     public bool AllReady = false;
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.DayScene)
+        switch (ReadyType)
         {
-            Log.LogWarning("READY action received outside DayScene, ignoring.");
-            return;
+            case ReadyType.DayOver:
+                if (MpManager.LocalScene != Common.UI.Scene.DayScene)
+                {
+                    Log.LogWarning("READY action received outside DayScene, ignoring.");
+                    return;
+                }
+                if (AllReady)
+                {
+                    CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
+                    return;
+                }
+                Sender.IsDayOver = true;
+                MpManager.DayOver(SenderId);
+                Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
+                break;
+            case ReadyType.PrepOver:
+                if (MpManager.LocalScene != Common.UI.Scene.IzakayaPrepScene)
+                {
+                    Log.LogWarning("READY action received outside IzakayaPrepScene, ignoring.");
+                    return;
+                }
+                if (AllReady)
+                {
+                    CommandScheduler.EnqueueWithNoCondition(IzakayaConfigPannelPatch.PrepOver);
+                    return;
+                }
+                Sender.IsPrepOver = true;
+                MpManager.PrepOver(SenderId);
+                break;
+            default:
+                break;
         }
-        if (AllReady)
-        {
-            CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
-            return;
-        }
-        Sender.IsReady = true;
-        MpManager.DayOver(SenderId);
-        Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
+
     }
 
-    public static void Send()
+    public static void Send(ReadyType readyType)
     {
-        var packet = NetPacket.FromSingleAction(new ReadyAction());
+        var packet = NetPacket.FromSingleAction(new ReadyAction{ReadyType = readyType});
         SendToHostOrBroadcast(packet);
     }
 
-    public static void Broadcast()
+    public static void Broadcast(ReadyType readyType)
     {
-        var packet = NetPacket.FromSingleAction(new ReadyAction{AllReady = true});
+        var packet = NetPacket.FromSingleAction(new ReadyAction{ReadyType = readyType, AllReady = true});
         SendToHostOrBroadcast(packet);
     }
 }

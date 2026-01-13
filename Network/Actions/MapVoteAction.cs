@@ -59,7 +59,7 @@ public partial class MapVoteAction : NetAction
         }
         MpManager.IfDecidedMapThenTransit();
         Sender.IzakayaVote = Vote;
-        // Dialog.ShowInformDialog(Vote.Label, Vote.Level, null); // should run on main thread
+        // Dialog.ShowInformDialog(Vote.Label, Vote.Level, null); 
     }
 
     public static void Send(MapVote vote)

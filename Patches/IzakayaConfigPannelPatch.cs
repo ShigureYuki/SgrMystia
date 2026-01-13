@@ -1,5 +1,6 @@
 using HarmonyLib;
 using PrepNightScene.UI;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -58,23 +59,28 @@ public partial class IzakayaConfigPannelPatch
             Log.LogDebug($"Not in multiplayer session, skipping patch");
             return true;
         }
-
-        // MetaMiku 注:
-        //     当 Mystia 确认营业后，Prep 面板关闭，触发但跳过 _SolveDailyCompletion_b__61_7 Ready 信号
-        //     等待 Kyouko 也准备好后合并 菜单/酒水/厨具 数据并真正进入工作场景
-        //     当收到 Kyouko 的 Ready 信号后，立即返回 Ready 信号并直接调用 _SolveDailyCompletion_b__61_7 以真正进入工作场景
-        //     即使双方同时确认营业，也不会导致数据分歧或死锁
-        //     Mystia 必须等待对方也 Ready 才能继续的目的是确保数据的一致性
-        //     _SolveDailyCompletion_b__61_7 负责关闭 PrepScene 并进入 WorkScene （大概）
-
-        Log.LogInfo($"_SolveDailyCompletion_b__61_7 called");
-        var remotePlayerReady = PrepSceneManager.remotePlayerReady;
-        if (!PrepSceneManager.localPlayerReady)
+        MystiaManager.IsPrepOver = true;
+        ReadyAction.Send(ReadyType.PrepOver);
+        if (MpManager.IsConnectedHost)
         {
-            PrepSceneManager.localPlayerReady = true;
-            PrepAction.Send(PrepSceneManager.localPrepTable, true);
+            MpManager.PrepOver(MpManager.SERVER_ID);
         }
-        Log.LogInfo($"remotePlayerReady: {remotePlayerReady}");
-        return remotePlayerReady;
+        return false;
+    }
+
+    [HarmonyPatch(nameof(IzakayaConfigPannel._SolveDailyCompletion_b__61_7))]
+    [HarmonyReversePatch]
+    private static void _SolveDailyCompletion_b__61_7_Original(IzakayaConfigPannel __instance)
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public static void PrepOver()
+    {
+        Log.Info("PrepOver called");
+        string[] ExceptPanels = ["WorkSceneTrayPannel(Clone)", "WorkSceneSustainedPannel(Clone)"];  // 白玉楼测验
+        Panel.ClosePanelUntil("IzakayaConfigPannelNew(Clone)", ExceptPanels);
+        WorkSceneManager.Clear();
+        _SolveDailyCompletion_b__61_7_Original(instanceRef);
     }
 }
