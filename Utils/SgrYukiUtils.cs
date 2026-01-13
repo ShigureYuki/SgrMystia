@@ -917,14 +917,25 @@ public static partial class Panel
         string[] PanelToBeClosed = ["NoteBook", "Storage", "DayScene_FastTravelPannel", "EscMenu"];
         string[] PanelMustBeClosedFirst = ["DayScene_FastTravelConfirmPannel(Clone)", "FlattenedFilterPanel(Clone)", "EscMenu_LoadSubPannel(Clone)",
             "DialogPannel(Clone)",
-            "IzakayaDetailPanel(Clone)", "IzakayaConfigRemindSubPanel(Clone)", "IzakayaPresetPannel(Clone), IzakayaConfigPannelSubPannel(Clone)"];
+            "IzakayaDetailPanel(Clone)", "IzakayaConfigRemindSubPanel(Clone)", "IzakayaPresetPannel(Clone), IzakayaConfigPannelSubPannel(Clone)", 
+            "WorkSceneQTEPannel(Clone)",
+            // "WorkSceneServePannel(Clone)", "WorkSceneTrayPannel(Clone)"
+            ];
 
         if (TopPanel == null) return;
         var count = TopPanelStack.Count;
-        if (PanelMustBeClosedFirst.Any((panel) => panel.Equals(TopPanelName)))
+        for (int i = 0; i < 2; i++)
         {
-            CloseTopPanel();
+            if (PanelMustBeClosedFirst.Any((panel) => panel.Equals(TopPanelName)))
+            {
+                CloseTopPanel();
+            }
+            else
+            {
+                break;
+            }
         }
+
         if (TopPanel == null) return;
         if (PanelToBeClosed.Any((panel) => TopPanelName.Contains(panel)))
         {

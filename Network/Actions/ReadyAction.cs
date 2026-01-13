@@ -36,7 +36,8 @@ public partial class ReadyAction : NetAction
                 Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
                 break;
             case ReadyType.PrepOver:
-                if (MpManager.LocalScene != Common.UI.Scene.IzakayaPrepScene)
+                if (MpManager.LocalScene != Common.UI.Scene.IzakayaPrepScene 
+                    && MpManager.LocalScene != Common.UI.Scene.WorkScene)   // 白玉楼
                 {
                     Log.LogWarning("READY action received outside IzakayaPrepScene, ignoring.");
                     return;
@@ -48,6 +49,7 @@ public partial class ReadyAction : NetAction
                 }
                 Sender.IsPrepOver = true;
                 MpManager.PrepOver(SenderId);
+                Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
                 break;
             default:
                 break;

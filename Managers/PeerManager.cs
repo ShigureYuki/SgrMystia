@@ -35,6 +35,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public bool IsDayOver = false;
     public bool IsPrepOver = false;
+    public ExtraScene ExtraScene = ExtraScene.Null;
     private bool FirstSync = true;
 
     public MapVote IzakayaVote;
@@ -59,6 +60,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         IsPrepOver = false;
         FirstSync = true;
         IzakayaVote = null;
+        ExtraScene = ExtraScene.Null;
         Log.LogMessage($"initialized");
     }
 

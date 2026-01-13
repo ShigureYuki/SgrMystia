@@ -37,7 +37,7 @@ public partial class WorkSceneServePannelPatch
         }
         Log.LogInfo($"OnPanelClose_Prefix called");
 
-        if(MpManager.IsConnected && !MpManager.InStory)
+        if(MpManager.IsConnected && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var order = __instance.operatingOrder;
             var guest = __instance.currentGuestController; 

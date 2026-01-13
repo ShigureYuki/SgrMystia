@@ -17,6 +17,7 @@ public static partial class MystiaManager
     public static MapVote MyVote;
     public static bool IsDayOver = false;
     public static bool IsPrepOver = false;
+    public static ExtraScene ExtraScene = ExtraScene.Null;
     public static bool Stunned = false;
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
@@ -33,6 +34,7 @@ public static partial class MystiaManager
         MyVote = null;
         IsDayOver = false;
         IsPrepOver = false;
+        ExtraScene = ExtraScene.Null;
     }
 
     public static DayScene.Input.DayScenePlayerInputGenerator GetInputGenerator(bool forceRefresh = false)

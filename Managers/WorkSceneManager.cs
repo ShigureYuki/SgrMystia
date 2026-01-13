@@ -164,7 +164,7 @@ public static partial class WorkSceneManager
         Log.Message($"stored guest pointer {guest.Pointer} => {uuid}");
     }
 
-    public static string GetGuestUUID(GuestGroupController guest)
+    public static string GetGuestUUID(this GuestGroupController guest)
     {
         if (guest == null)
         {
@@ -184,7 +184,7 @@ public static partial class WorkSceneManager
         }
     }
 
-    public static GuestGroupController GetGuest(string uuid) {
+    public static GuestGroupController GetGuest(this string uuid) {
         if (guests.TryGetValue(uuid, out GuestGroupController result))
         {
             return result;
@@ -379,7 +379,7 @@ public static partial class WorkSceneManager
             if (guest.AllOrdersData.Count > 0)
             {
                 var prevOrder = guest.PeekOrders();
-                if (prevOrder != null)
+                if (prevOrder != null && !prevOrder.IsFullfilled)
                 {
                     Log.Message($"removed guest {GetGuestUUID(guest)} order");
                     GuestsManager.instance.RemoveFromOrder(prevOrder);

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using Common.UI;
 using HarmonyLib;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -19,6 +21,18 @@ public partial class UniversalGameManagerPatch
         {
             // dialogPackage 为空时，直接调用原方法，将 onFinishCallback 传递下去
             return true;
+        }
+
+        if (MpManager.IsConnected)
+        {
+            var dialogName = dialogPackage.name;
+            List<string> Dialogs = ["Main_4_ScarletMansion_002-Dialog_Challenge_Phase1_Succeed", 
+                                    "Main_4_ScarletMansion_002-Dialog_Challenge_Phase2_Succeed", 
+                                    "Main_4_ScarletMansion_002-Dialog_Challenge_Phase3_Succeed"];
+            if(Dialogs.Any((item) => item.Equals(dialogName)) && MpManager.IsConnectedHost)
+            {
+                SceneTransitAction.Send(Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_Finished);
+            }
         }
 
         if (dialogPackage.dialogContext == null)
@@ -65,9 +79,13 @@ public partial class UniversalGameManagerPatch
 
     [HarmonyPatch(nameof(UniversalGameManager.LoadScene))]
     [HarmonyPrefix]
-    public static void LoadScene_Prefix()
+    public static void LoadScene_Prefix(Scene scene)
     {
         PluginManager.CurrentGameScene = Scene.LoadScene;
-        Log.LogInfo($"LoadScene called.");
+        if (MpManager.IsConnected)
+        {
+            Panel.CloseActivePanelsBeforeSceneTransit();
+        }
+        Log.LogInfo($"LoadScene called, scene {scene}, night scene ? {NightScene.EventUtility.EventManager.Instance?.EarnedFund}");
     }
 }

@@ -25,7 +25,7 @@ public partial class GuestsManagerPatch
             if (itemString.Equals(arr[i].ToString()))
             {
                 result = i;
-                Log.LogMessage($"{uuid} found at {i}, {itemString} => {arr[i].ToString()}");
+                Log.LogMessage($"{uuid} found at {i} => {itemString}");
                 break;
             }
         }
@@ -35,7 +35,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static void PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
     {
-        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             _ = WorkSceneManager.StoreGuest(initializedController);
         }
@@ -89,7 +89,7 @@ public partial class GuestsManagerPatch
     public static bool SpawnNormalGuestGroup_Prefix()
     {
         // Log.LogInfo($"SpawnNormalGuestGroup_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (MpManager.IsClient)
             {
@@ -221,7 +221,7 @@ public partial class GuestsManagerPatch
     {
         overrideSpawnPosition ??= new Il2CppSystem.Nullable<UnityEngine.Vector3>();
 
-        if (!MpManager.IsConnected || MpManager.InStory)
+        if (!MpManager.IsConnected || MpManager.InStory || MpManager.PeerServerOutWorkScene)
         {
             return true;
         }
@@ -267,7 +267,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static bool TrySendToSeat_Prefix(GuestsManager __instance, GuestGroupController toTry, bool firstSpawn, ref int targetDeskCode, bool shouldOrder)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (MpManager.IsClient)
             {
@@ -315,7 +315,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static bool LeaveFromDesk_Prefix(GuestsManager __instance, GuestGroupController toLeave)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(toLeave);
             Log.LogInfo($"LeaveFromDesk_Prefix called, {uuid} leaving");
@@ -355,10 +355,15 @@ public partial class GuestsManagerPatch
     public static bool PayAndLeave_Prefix(GuestsManager __instance, GuestGroupController toPayAndLeave, bool includeTip)
     {
         Log.LogInfo($"PayAndLeave_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (MpManager.IsClient)
             {
+                if (MpManager.PeerServerOutWorkScene)
+                {
+                    WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toPayAndLeave), WorkSceneManager.Status.Left);
+                    return true;
+                }
                 return WorkSceneManager.CheckStatus(WorkSceneManager.GetGuestUUID(toPayAndLeave), WorkSceneManager.Status.Left);
             }
             else
@@ -382,7 +387,7 @@ public partial class GuestsManagerPatch
     public static bool ExBadLeave_Prefix(GuestsManager __instance, GuestGroupController toExBadLeave)
     {
         Log.LogInfo($"ExBadLeave_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (MpManager.IsClient)
             {
@@ -409,10 +414,10 @@ public partial class GuestsManagerPatch
     public static bool RepellAndLeavePay_Prefix(GuestsManager __instance, GuestGroupController toRepell)
     {
         Log.LogInfo($"RepellAndLeavePay_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toRepell), WorkSceneManager.Status.Left);
-            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.RepellAndLeavePay);
+            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.RepelAndLeavePay);
         }
         return true;
     }
@@ -429,7 +434,7 @@ public partial class GuestsManagerPatch
     public static bool RepellAndLeaveNoPay_Prefix(GuestsManager __instance, GuestGroupController toRepell)
     {
         Log.LogInfo($"RepellAndLeaveNoPay_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(toRepell);
             if (uuid == null)
@@ -437,7 +442,7 @@ public partial class GuestsManagerPatch
                 return true;
             }
             WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Left);
-            GuestLeaveAction.Send(uuid, GuestLeaveAction.LeaveType.RepellAndLeaveNoPay);
+            GuestLeaveAction.Send(uuid, GuestLeaveAction.LeaveType.RepelAndLeaveNoPay);
         }
         return true;
     }
@@ -454,11 +459,11 @@ public partial class GuestsManagerPatch
     public static bool PlayerRepell_Prefix(GuestsManager __instance, int deskCode)
     {
         Log.LogInfo($"PlayerRepell_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var toRepell = __instance.GetInDeskGuest(deskCode);
             WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(toRepell), WorkSceneManager.Status.Left);
-            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.PlayerRepell);
+            GuestLeaveAction.Send(WorkSceneManager.GetGuestUUID(toRepell), GuestLeaveAction.LeaveType.PlayerRepel);
 
             if (WorkSceneManager.IsGuestNull(toRepell))
             {
@@ -483,7 +488,7 @@ public partial class GuestsManagerPatch
     public static bool PatientDepletedLeave_Prefix(GuestsManager __instance, GuestGroupController toPatientDepletedLeave)
     {
         Log.LogDebug($"PatientDepletedLeave_Prefix called");
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (MpManager.IsClient)
             {
@@ -511,7 +516,7 @@ public partial class GuestsManagerPatch
     public static bool GuestPay_Prefix(GuestsManager __instance, GuestGroupController toPayAndLeave, bool includeTip)
     {
         Log.LogInfo($"GuestPay_Prefix called");
-        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             // NightScene_GuestManagementUtility_GuestsManager__GenerateOrderSession
             if (Functional.CheckStacktraceContains("GenerateOrderSession"))
@@ -536,7 +541,7 @@ public partial class GuestsManagerPatch
     public static void EvaluateOrder_Postfix(GuestsManager __instance, GuestGroupController toEvaluate, bool isTriggerByPartner)
     {
         Log.Info($"EvaluateOrder_Postfix called");
-        if (MpManager.IsConnected && !MpManager.InStory)
+        if (MpManager.IsConnected && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(toEvaluate);
             WorkSceneManager.ResetGuestOrderServed(uuid);
@@ -562,7 +567,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static bool GenerateOrderSession_Prefix(GuestsManager __instance, GuestGroupController guestGroup, bool doContinue)
     {
-        if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(guestGroup);
             Log.LogInfo($"GenerateOrderSession prevented for {uuid}");
@@ -586,7 +591,7 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]
     public static void GenerateOrderSession_Postfix(GuestsManager __instance, GuestGroupController guestGroup)
     {
-        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}");
             WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);

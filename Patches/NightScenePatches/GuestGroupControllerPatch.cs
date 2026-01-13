@@ -19,7 +19,7 @@ public partial class GuestGroupControllerPatch
     public static bool GenerateOrderPrefix(GuestGroupController __instance, bool isFreeOrder, ref string orderGenerationMessage, ref GuestsManager.OrderBase generatedOrder, ref bool __result)
     {
         // Log.LogInfo($"GenerateOrderPrefix called");
-        if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnectedClient && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             if (WorkSceneManager.orders.TryDequeue(out var item))
             {
@@ -46,7 +46,7 @@ public partial class GuestGroupControllerPatch
         {
             return;
         }
-        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && generatedOrder != null && !MpManager.InStory)
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && generatedOrder != null && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(__instance), WorkSceneManager.Status.OrderGenerated);
             switch (generatedOrder.Type)
@@ -69,7 +69,7 @@ public partial class GuestGroupControllerPatch
     [HarmonyPrefix]
     public static bool MoveToDesk_Prefix(GuestGroupController __instance, int deskCode, Il2CppSystem.Action onMovementFinishCallback)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(__instance);
             if (uuid == null)
@@ -119,12 +119,4 @@ public partial class GuestGroupControllerPatch
     //     return true;
     // }
 
-    // [HarmonyPatch(typeof(Common.UI.ReceivedObjectDisplayerController), nameof(Common.UI.ReceivedObjectDisplayerController.NotifyTextMessage))]
-    // [HarmonyPrefix]
-    // public static bool NotifyTextMessage_Prefix(Common.UI.ReceivedObjectDisplayerController __instance, string content)
-    // {
-    //     FunctionUtil.LogStacktrace(Log._inner);
-    //     Log.LogMessage($"content {content}");
-    //     return true;
-    // }
 }

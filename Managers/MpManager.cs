@@ -54,9 +54,11 @@ public static partial class MpManager
 
 
     public static Common.UI.Scene LocalScene => PluginManager.CurrentGameScene;
+    public static bool PeerServerOutWorkScene => IsConnectedClient && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
 
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;
+
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
 

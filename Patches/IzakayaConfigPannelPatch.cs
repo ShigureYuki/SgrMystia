@@ -23,6 +23,12 @@ public partial class IzakayaConfigPannelPatch
                 PrepSceneManager.ClearGroups();
                 PrepSceneManager.UpdateUI();
             });
+            if (WorkSceneManager.InHakugyokurouChallenge)
+            {
+                WorkSceneManager.Clear();                    // 白玉楼挑战特判
+                Panel.CloseActivePanelsBeforeSceneTransit();
+                SceneTransitAction.Send(Common.UI.Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_IzakayaConfig);
+            }
         }
         Log.LogInfo($"IzakayaConfigPannel OnPanelOpen called");
     }
@@ -61,6 +67,7 @@ public partial class IzakayaConfigPannelPatch
         }
         MystiaManager.IsPrepOver = true;
         ReadyAction.Send(ReadyType.PrepOver);
+        Notify.ShowOnMainThread($"你已经准备好营业了");
         if (MpManager.IsConnectedHost)
         {
             MpManager.PrepOver(MpManager.SERVER_ID);
@@ -81,6 +88,11 @@ public partial class IzakayaConfigPannelPatch
         string[] ExceptPanels = ["WorkSceneTrayPannel(Clone)", "WorkSceneSustainedPannel(Clone)"];  // 白玉楼测验
         Panel.ClosePanelUntil("IzakayaConfigPannelNew(Clone)", ExceptPanels);
         WorkSceneManager.Clear();
+        if (WorkSceneManager.InHakugyokurouChallenge)
+        {
+            WorkSceneManager.ClearGuestCommandSchedulerQueue(); // 白玉楼挑战特判
+            SceneTransitAction.Send(Common.UI.Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_WorkScene);
+        }
         _SolveDailyCompletion_b__61_7_Original(instanceRef);
     }
 }

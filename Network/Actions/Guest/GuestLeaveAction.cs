@@ -14,10 +14,10 @@ public partial class GuestLeaveAction : NetAction
     {
         PayAndLeave,            // Host only
         ExBadLeave,             // Host only
-        RepellAndLeavePay,      // Both ok
-        RepellAndLeaveNoPay,    // Both ok
+        RepelAndLeavePay,      // Both ok
+        RepelAndLeaveNoPay,    // Both ok
         PatientDepletedLeave,   // Host only
-        PlayerRepell,           // Both ok
+        PlayerRepel,           // Both ok
         Other                   // LeaveFromDesk as the last function if all above failed, Host only
         // FIXME: Any other leave method? 
     }
@@ -69,10 +69,10 @@ public partial class GuestLeaveAction : NetAction
                     case LeaveType.ExBadLeave:
                         GuestsManagerPatch.ExBadLeave_Original(GuestsManager.instance, guest);
                         break;
-                    case LeaveType.RepellAndLeavePay:
+                    case LeaveType.RepelAndLeavePay:
                         GuestsManagerPatch.RepellAndLeavePay_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, true);
                         break;
-                    case LeaveType.RepellAndLeaveNoPay:
+                    case LeaveType.RepelAndLeaveNoPay:
                         GuestsManagerPatch.RepellAndLeaveNoPay_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, true);
                         break;
                     case LeaveType.PatientDepletedLeave:
@@ -81,7 +81,7 @@ public partial class GuestLeaveAction : NetAction
                     case LeaveType.Other:
                         GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
                         break;
-                    case LeaveType.PlayerRepell:
+                    case LeaveType.PlayerRepel:
                         GuestsManagerPatch.PlayerRepell_Original(GuestsManager.instance, guest.DeskCode);
                         break;
                 }
