@@ -16,61 +16,73 @@ public partial class GuestsManagerPatch
     // public static readonly System.Threading.AsyncLocal<bool> PassGuestSpawn = new();
     public static volatile bool SpawnNormalGuestGroup_WithArg_Manual_Call = false;
 
-    [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
-    [HarmonyPrefix]
-    public static bool PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
+    public static int IndexAt(string uuid, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<CharacterSpriteSetCompact> arr, CharacterSpriteSetCompact item)
     {
-        // Log.LogInfo($"PostInitializeGuestGroup_Prefix called");
-        bool isNormalGuest = !Functional.CheckStacktraceContains("NightScene.GuestManagementUtility.GuestsManager::SpawnSpecialGuestGroup");
-
-        // Sync host's guest spawn here because GuestsManager::SpawnNormalGuestGroup/0 does not return guest controller
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        int result = 0;
+        var itemString = item.ToString();
+        for (int i = 0; i < arr.Length; i++)
         {
-            if (MpManager.IsHost)
+            if (itemString.Equals(arr[i].ToString()))
             {
-                string uuid = WorkSceneManager.StoreGuest(initializedController);
-                var array = initializedController.GetAllGuests().ToIl2CppReferenceArray();
-                int indexAt(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<CharacterSpriteSetCompact> arr, CharacterSpriteSetCompact item, int cnt)
-                {
-                    int result = 0;
-                    var itemString = item.ToString();
-                    for (int i = 0; i < arr.Length; i++)
-                    {
-                        if (itemString.Equals(arr[i].ToString()))
-                        {
-                            result = i;
-                            Log.LogMessage($"{uuid} found {cnt} at {i}, {itemString} => {arr[i].ToString()}");
-                            break;
-                        }
-                    }
-                    return result;
-                }
-                if (array != null)
-                {
-                    if (isNormalGuest)
-                    {
-                        var normalGuestVArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[0].id).SortByToString();
-                        int normalGuestVisual = indexAt(normalGuestVArrayS, array[0].CharacterPixel, 1);
-                        if (array.Length > 1)
-                        {
-                            var normalGuest2VArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[1].id).SortByToString();
-                            int normalGuest2Visual = indexAt(normalGuest2VArrayS, array[1].CharacterPixel, 2);
-                            GuestSpawnAction.Send(array[0].id, false, uuid, normalGuestVisual, array[1].id, normalGuest2Visual);
-                        }
-                        else
-                        {
-                            GuestSpawnAction.Send(array[0].id, false, uuid, normalGuestVisual);
-                        }
-                    }
-                    else
-                    {
-                        GuestSpawnAction.Send(array[0].id, true, uuid);
-                    }
-                }
+                result = i;
+                Log.LogMessage($"{uuid} found at {i}, {itemString} => {arr[i].ToString()}");
+                break;
             }
         }
-        return true;
+        return result;
     }
+    [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
+    [HarmonyPrefix]
+    public static void PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
+    {
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        {
+            _ = WorkSceneManager.StoreGuest(initializedController);
+        }
+    }
+
+
+    // [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
+    // [HarmonyPrefix]
+    // public static bool PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
+    // {
+    //     // Log.LogInfo($"PostInitializeGuestGroup_Prefix called");
+    //     bool isNormalGuest = !Functional.CheckStacktraceContains("NightScene.GuestManagementUtility.GuestsManager::SpawnSpecialGuestGroup");
+
+    //     // Sync host's guest spawn here because GuestsManager::SpawnNormalGuestGroup/0 does not return guest controller
+    //     if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+    //     {
+    //         if (MpManager.IsHost)
+    //         {
+    //             string uuid = WorkSceneManager.StoreGuest(initializedController);
+    //             var array = initializedController.GetAllGuests().ToIl2CppReferenceArray();
+
+    //             if (array != null)
+    //             {
+    //                 if (isNormalGuest)
+    //                 {
+    //                     var normalGuestVArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[0].id).SortByToString();
+    //                     int normalGuestVisual = indexAt(normalGuestVArrayS, array[0].CharacterPixel, 1);
+    //                     if (array.Length > 1)
+    //                     {
+    //                         var normalGuest2VArrayS = DataBaseCharacter.NormalGuestVisual.Get(array[1].id).SortByToString();
+    //                         int normalGuest2Visual = indexAt(normalGuest2VArrayS, array[1].CharacterPixel, 2);
+    //                         GuestSpawnAction.Send(array[0].id, false, uuid, normalGuestVisual, array[1].id, normalGuest2Visual);
+    //                     }
+    //                     else
+    //                     {
+    //                         GuestSpawnAction.Send(array[0].id, false, uuid, normalGuestVisual);
+    //                     }
+    //                 }
+    //                 else
+    //                 {
+    //                     GuestSpawnAction.Send(array[0].id, true, uuid);
+    //                 }
+    //             }
+    //         }
+    //     }
+    //     return true;
+    // }
 
     [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [])]
     [HarmonyPrefix]
@@ -98,7 +110,7 @@ public partial class GuestsManagerPatch
                     if (arr.All((guest) => MpManager.PeerList.All((peer) => peer.PeerNormalGuestAvailable(guest.id))))
                     {
                         _ = SpawnNormalGuestGroup_Original_MinHook(
-                                    GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true);
+                                    GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true); 
                         return false;
                     }
                 }
@@ -116,6 +128,7 @@ public partial class GuestsManagerPatch
         bool shouldFade = true)
     {
         SpawnNormalGuestGroup_WithArg_Manual_Call = true;
+        // calling MinHook_SpawnNormalGuestGroup.Hook_SpawnNormalGuestGroup
         var res = __instance.SpawnNormalGuestGroup(normalGuests, overrideSpawnPosition, leaveType, targetDeskCode, shouldFade);
         SpawnNormalGuestGroup_WithArg_Manual_Call = false;
         return res;
@@ -229,6 +242,17 @@ public partial class GuestsManagerPatch
             id = newId;
         }
         __result = SpawnSpecialGuestGroup_Original(__instance, id, guestSpawnType, overrideSpawnPosition, onGuestLeave, leaveType, recordIzakaya, targetDeskCode, tryToJumpQueue, postProcessCharacterCallback, shouldFade);
+        var info = new WorkSceneManager.GuestInfo
+        {
+            Id = id,
+            IsSpecial = true,
+            LeaveType = leaveType,
+            OverrideSpawnPosition = overrideSpawnPosition.GetValueOrDefault()
+        };
+        // stored in PostInitializeGuestGroup_Prefix
+        var uuid = WorkSceneManager.GetGuestUUID(__result);
+        GuestSpawnAction.Send(uuid, info);
+        WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Generated);
         return false;
     }
 
@@ -259,13 +283,22 @@ public partial class GuestsManagerPatch
                 var seatRand = UnityEngine.Random.Range(0, 2);
                 var guuid = WorkSceneManager.GetGuestUUID(toTry);
 
+                int copiedTargetDeskCode = targetDeskCode;
+
                 WorkSceneManager.SetGuestDeskcodeSeat(guuid, seatRand);
-                WorkSceneManager.SetGuestDeskcode(guuid, targetDeskCode);
-                WorkSceneManager.SetGuestStatus(guuid, WorkSceneManager.Status.Seated);
-
+                WorkSceneManager.SetGuestDeskcode(guuid, copiedTargetDeskCode);
+                // Delay send seated action because SpawnNormalGuestGroup may execute TrySendToSeat first then return
+                CommandScheduler.Enqueue(
+                    executeWhen: () => WorkSceneManager.CheckStatus(guuid, WorkSceneManager.Status.Generated),
+                    executeInfo: $"waiting {guuid} generated",
+                    execute: () =>
+                    {
+                        WorkSceneManager.SetGuestStatus(guuid, WorkSceneManager.Status.Seated);
+                        GuestSeatedAction.Send(WorkSceneManager.GetGuestUUID(toTry), copiedTargetDeskCode, firstSpawn, seatRand);
+                    },
+                    timeoutSeconds: 10);
                 Log.LogDebug($"TrySendToSeat_Prefix called, desk code {targetDeskCode}, seat {seatRand}");
-
-                GuestSeatedAction.Send(WorkSceneManager.GetGuestUUID(toTry), targetDeskCode, firstSpawn, seatRand);
+            
             }
         }
         return true;

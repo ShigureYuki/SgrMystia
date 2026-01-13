@@ -40,21 +40,14 @@ public partial class GuestSpawnAction : NetAction
         );
     }
 
-    public static void Send(int guest, bool isSpecial, string uuid, int? guest1Visualid = null, int? guest2 = null, int? guest2Visualid = null)
+    public static void Send(string uuid, GuestInfo guestInfo)
     {
         NetPacket packet = new([new GuestSpawnAction
         {
             UUID = uuid,
-            GuestInfo = new GuestInfo {
-                Id = guest,
-                VisualId = guest1Visualid,
-                Id2 = guest2,
-                VisualId2 = guest2Visualid,
-                IsSpecial = isSpecial
-            }
+            GuestInfo = guestInfo
         }]);
         SendToHostOrBroadcast(packet);
     }
-
 }
 

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.Serialization;
+using System.Text.Json.Serialization;
 using GameData.Core.Collections.NightSceneUtility;
 using LibCpp2IL;
 using MemoryPack;
@@ -62,6 +63,10 @@ public static partial class WorkSceneManager
         public int? Id2 { get; set; }
         public int? VisualId2 { get; set; }
         public bool IsSpecial { get; set; } = false;
+
+        [JsonIgnore]
+        public UnityEngine.Vector3? OverrideSpawnPosition { get; set; } = null;
+        public GuestGroupController.LeaveType LeaveType { get; set; } = GuestGroupController.LeaveType.Move;
     }
     
     private static ConcurrentDictionary<string, GuestGroupController> guests = new(); 
@@ -257,7 +262,7 @@ public static partial class WorkSceneManager
 
     public static GuestGroupController SpawnGuestGroup(GuestInfo guestInfo, string UUID)
     {
-        return guestInfo.IsSpecial ? SpawnSpecialGuestGroup(guestInfo.Id, UUID) : SpawnNormalGuestGroup(guestInfo, UUID);
+        return guestInfo.IsSpecial ? SpawnSpecialGuestGroup(guestInfo, UUID) : SpawnNormalGuestGroup(guestInfo, UUID);
     }
 
     private static NormalGuestsController SpawnNormalGuestGroup(GuestInfo guestInfo, string UUID)
@@ -274,8 +279,12 @@ public static partial class WorkSceneManager
             guests.Add(guest2);
         }
 
+        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = guestInfo.OverrideSpawnPosition.HasValue
+            ? new Il2CppSystem.Nullable<UnityEngine.Vector3>(guestInfo.OverrideSpawnPosition.Value)
+            : new Il2CppSystem.Nullable<UnityEngine.Vector3>();
+
         var controller = GuestsManagerPatch.SpawnNormalGuestGroup_Original_MinHook(
-                GuestsManager.instance, guests.ToIEnumerable(), new Il2CppSystem.Nullable<UnityEngine.Vector3>());
+                GuestsManager.instance, guests.ToIEnumerable(), overrideSpawnPosition, guestInfo.LeaveType);
         if (IsGuestNull(controller))
         {
             Log.Error($"{UUID} is null after executing SpawnNormalGuestGroup_WithArg_Original!");
@@ -286,12 +295,13 @@ public static partial class WorkSceneManager
         return controller;
     }
 
-    private static SpecialGuestsController SpawnSpecialGuestGroup(int id, string UUID)
+    private static SpecialGuestsController SpawnSpecialGuestGroup(GuestInfo guestInfo, string UUID)
     {
         var controller = GuestsManagerPatch.SpawnSpecialGuestGroup_Original(
-                GuestsManager.instance, id, SpecialGuestsController.GuestSpawnType.Normal, new Il2CppSystem.Nullable<UnityEngine.Vector3>());
+                GuestsManager.instance, guestInfo.Id, SpecialGuestsController.GuestSpawnType.Normal, 
+                new Il2CppSystem.Nullable<UnityEngine.Vector3>(), leaveType: guestInfo.LeaveType);
 
-        StoreGuestInfo(new GuestInfo { Id = id, IsSpecial = true }, UUID);
+        StoreGuestInfo(guestInfo, UUID);
         StoreGuest(controller, UUID);
         SetGuestStatus(UUID, Status.Generated);
         return controller;

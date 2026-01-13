@@ -1,8 +1,12 @@
 using System;
 using System.Runtime.InteropServices;
 using DEYU.Utils;
+using GameData.Core.Collections.CharacterUtility;
+using GameData.Core.Collections.NightSceneUtility;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
+using NightScene.GuestManagementUtility;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -39,9 +43,9 @@ public static partial class MinHook_SpawnNormalGuestGroup
     }
 
     static IntPtr Hook_SpawnNormalGuestGroup(
-        IntPtr @this,
-        IntPtr normalGuests,
-        IntPtr overrideSpawnPosition,
+        IntPtr @this,               // GuestsManager
+        IntPtr normalGuests,        // Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>
+        IntPtr overrideSpawnPosition,   // Il2CppSystem.Nullable<UnityEngine.Vector3>
         int leaveType,
         int targetDeskCode,
         bool shouldFade,
@@ -57,7 +61,7 @@ public static partial class MinHook_SpawnNormalGuestGroup
             return IntPtr.Zero;
         }
 
-        return _original(
+        IntPtr res = _original(
             @this,
             normalGuests,
             overrideSpawnPosition,
@@ -66,6 +70,42 @@ public static partial class MinHook_SpawnNormalGuestGroup
             shouldFade,
             method
         );
+
+        if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        {
+            var guestGroupControllerCvt = new GuestGroupController(res);
+            // var normalGuestsCvt = new Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>(normalGuests);
+            var overrideSpawnPositionCvt = new Il2CppSystem.Nullable<UnityEngine.Vector3>(overrideSpawnPosition);
+            
+            // uuid stored in PostInitializeGuestGroup_Prefix
+            string uuid = WorkSceneManager.GetGuestUUID(guestGroupControllerCvt);
+            var array = guestGroupControllerCvt.GetAllGuests().ToIl2CppReferenceArray();
+
+            var guestVisualArraySorted = DataBaseCharacter.NormalGuestVisual.Get(array[0].id).SortByToString();
+            int visualId1 = GuestsManagerPatch.IndexAt(uuid, guestVisualArraySorted, array[0].CharacterPixel);
+            
+            var info = new WorkSceneManager.GuestInfo {
+                Id = array[0].id,
+                VisualId = visualId1,
+                IsSpecial = false,
+                LeaveType = (GuestGroupController.LeaveType)leaveType
+            };
+            if (overrideSpawnPositionCvt.HasValue && overrideSpawnPositionCvt.Value.sqrMagnitude < 15*15*3) // max: 15*15*3
+            {
+                info.OverrideSpawnPosition = overrideSpawnPositionCvt.Value;
+                Log.Warning($"overrideSpawnPositionCvt, {overrideSpawnPositionCvt.Value}");
+            }
+            if (array.Length > 1)
+            {
+                var guestVisualArray2Sorted = DataBaseCharacter.NormalGuestVisual.Get(array[1].id).SortByToString();
+                int visualId2 = GuestsManagerPatch.IndexAt(uuid, guestVisualArray2Sorted, array[1].CharacterPixel);
+                info.Id2 = array[1].id;
+                info.VisualId2 = visualId2;
+            }
+            GuestSpawnAction.Send(uuid, info);
+            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Generated);
+        }
+        return res;
     }
 }
 
