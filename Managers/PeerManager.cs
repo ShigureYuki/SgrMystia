@@ -162,6 +162,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName))
                 {
                     Log.LogWarning($"Character '{CharacterName}' not found in character collection, try respawn..");
+                    MystiaSpriteNightInitialized = false;
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {CharacterName}",
