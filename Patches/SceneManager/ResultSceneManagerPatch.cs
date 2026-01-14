@@ -13,11 +13,9 @@ public partial class ResultSceneManagerPatch
     [HarmonyPostfix]
     public static void SceneManager_Start_Postfix()
     {
-        PluginManager.CurrentGameScene = Scene.ResultScene;
+        MpManager.OnSceneTransit(Scene.ResultScene);
         var callback = NightScene.GuestManagementUtility.GuestsManager.Instance?.getPostprocessCharacterCallback;
         NightScene.GuestManagementUtility.GuestsManager.Instance?.Initialize(callback);
         WorkSceneManager.Clear();
-        Log.LogInfo($"CurrentGameStage switched to ResultScene");
-        SceneTransitAction.Send(MpManager.LocalScene);
     }
 }

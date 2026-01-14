@@ -25,7 +25,6 @@ public partial class PluginManager : MonoBehaviour
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
     private readonly List<(Action action, Func<bool> condition)> _conditionalActions = new List<(Action, Func<bool>)>();
-    public static Scene CurrentGameScene { get; set; } = Scene.MainScene;
     public const bool DEBUG = true;
     public const bool OTHER_DEBUG = false;
 
@@ -293,7 +292,7 @@ public partial class PluginManager : MonoBehaviour
             }
         }
 
-        switch (CurrentGameScene)
+        switch (MpManager.LocalScene)
         {
             case Scene.DayScene:
                 MpManager.PeerList.ForEach((peer) => peer.OnFixedUpdate());

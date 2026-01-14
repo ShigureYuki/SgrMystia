@@ -51,9 +51,7 @@ public static partial class MpManager
     public static bool IsHost => Role == ROLE.Host;
     public static bool IsClient => Role == ROLE.Client;
     public static string RoleTag => IsHost ? "[S]" : "[C]";
-
-
-    public static Common.UI.Scene LocalScene => PluginManager.CurrentGameScene;
+    public static Common.UI.Scene LocalScene {get; private set;} = Common.UI.Scene.EmptyScene;
     public static bool PeerServerOutWorkScene => IsConnectedClient && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
 
@@ -433,6 +431,13 @@ public static partial class MpManager
         sb.AppendLine(GetBriefStatus());
         sb.AppendLine($"DLC: {string.Join(", ", ActiveDLCLabel)}");
         return sb.ToString();
+    }
+
+    public static void OnSceneTransit(Common.UI.Scene newScene)
+    {
+        Log.Message($"LocalScene transit from {LocalScene} -> {newScene}");
+        SceneTransitAction.Send(newScene);
+        LocalScene = newScene;
     }
 
     public static int MapVote(MapVote vote, long clientId)

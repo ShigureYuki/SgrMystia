@@ -14,11 +14,10 @@ public partial class DaySceneManagerPatch
     [HarmonyPostfix]
     public static void Awake_Postfix()
     {
-        PluginManager.CurrentGameScene = Scene.DayScene;
+        MpManager.OnSceneTransit(Scene.DayScene);
         MpManager.Initialize();
         if (MpManager.IsConnected)
         {
-            SceneTransitAction.Send(MpManager.LocalScene);
             CommandScheduler.Enqueue(
                 executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                 executeInfo: $"update character sprite on day scene",
@@ -33,7 +32,6 @@ public partial class DaySceneManagerPatch
             );
             MpManager.PeerList.ForEach((peer) => peer.MystiaSpriteDayInitialized = false);
         }
-        Log.LogInfo($"CurrentGameStage switched to DayScene");
     }
 
 

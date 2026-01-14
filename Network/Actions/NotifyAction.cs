@@ -16,7 +16,7 @@ public partial class NotifyAction : NetAction
 
     public override void OnReceivedDerived()
     {
-        CommandScheduler.Enqueue(Notify.CanNotify, () => Notify.Show(Message));
+        Notify.ShowOnNextAvailableScene(Message);
     }
     
     private static NotifyAction CreateNotifyAction(string msg)
