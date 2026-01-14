@@ -11,6 +11,18 @@ namespace MetaMystia;
 [AutoLog]
 public partial class UniversalGameManagerPatch
 {
+    public static readonly List<string> ChallengeSucceedDialogs = [
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase1_Succeed",
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase2_Succeed",
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase3_Succeed"
+    ];
+    public static readonly List<string> ChallengeDialogs = [
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase1",
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase2",
+        "Main_4_ScarletMansion_002-Dialog_Challenge_Phase3"
+    ];
+
+
     [HarmonyPatch(nameof(UniversalGameManager.OpenDialogMenu))]
     [HarmonyPrefix]
     public static bool OpenDialogMenu_Prefix(ref GameData.Profile.DialogPackage dialogPackage, Il2CppSystem.Action onFinishCallback, ref Il2CppSystem.Action<Dictionary<int, string>> overrideReplaceTextCallback, DEYU.AdpUISystem.Managers.AdpUIPanelManager.PanelVisualMode previousPanelVisualMode = DEYU.AdpUISystem.Managers.AdpUIPanelManager.PanelVisualMode.HideVisual)
@@ -26,12 +38,14 @@ public partial class UniversalGameManagerPatch
         if (MpManager.IsConnected)
         {
             var dialogName = dialogPackage.name;
-            List<string> Dialogs = ["Main_4_ScarletMansion_002-Dialog_Challenge_Phase1_Succeed", 
-                                    "Main_4_ScarletMansion_002-Dialog_Challenge_Phase2_Succeed", 
-                                    "Main_4_ScarletMansion_002-Dialog_Challenge_Phase3_Succeed"];
-            if(Dialogs.Any((item) => item.Equals(dialogName)) && MpManager.IsConnectedHost)
+            if(ChallengeSucceedDialogs.Any((item) => item.Equals(dialogName)) && MpManager.IsConnectedHost)
             {
                 SceneTransitAction.Send(Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_Finished);
+            }
+
+            if(ChallengeDialogs.Any((item) => item.Equals(dialogName)))
+            {
+                Notify.ShowOnMainThread($"检测到正在进行白玉楼挑战，建议断开联机确保游戏体验");
             }
         }
 
@@ -81,11 +95,15 @@ public partial class UniversalGameManagerPatch
     [HarmonyPrefix]
     public static void LoadScene_Prefix(Scene scene)
     {
-        PluginManager.CurrentGameScene = Scene.LoadScene;
-        if (MpManager.IsConnected)
+        // if (MpManager.IsConnected)
         {
             Panel.CloseActivePanelsBeforeSceneTransit();
+            if (MpManager.LocalScene == Scene.DayScene && scene == Scene.WorkScene)
+            {
+                Notify.ShowOnNextAvailableScene("检测到可能在进行挑战，建议断开连接确保游戏体验!");
+            }
         }
-        Log.LogInfo($"LoadScene called, scene {scene}, night scene ? {NightScene.EventUtility.EventManager.Instance?.EarnedFund}");
+        MpManager.OnSceneTransit(Scene.LoadScene);
+        Log.LogInfo($"LoadScene called, scene {scene}, night scene fund {NightScene.EventUtility.EventManager.Instance?.EarnedFund}");
     }
 }
