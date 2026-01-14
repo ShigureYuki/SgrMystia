@@ -70,7 +70,7 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.BUFF, typeof(BuffAction))]
 [MemoryPackUnion((ushort)ActionType.IZAKAYA_CLOSE, typeof(IzakayaCloseAction))]
 [MemoryPackUnion((ushort)ActionType.GET_COLLECTABLE, typeof(GetCollectableAction))]
-[MemoryPackUnion((ushort)ActionType.COOK_PARTNER, typeof(CookParterAction))]
+[MemoryPackUnion((ushort)ActionType.COOK_PARTNER, typeof(CookPartnerAction))]
 [AutoLog]
 
 public abstract partial class NetAction

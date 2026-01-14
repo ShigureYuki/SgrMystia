@@ -101,9 +101,9 @@ public partial class PluginManager : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
-                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookParterAction.StunDuration);
+                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookPartnerAction.StunDuration);
                 Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
-                CookParterAction.Send(clientid);
+                CookPartnerAction.Send(clientid);
             }
             if (Input.GetKeyDown(KeyCode.F9))
             {

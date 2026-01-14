@@ -6,7 +6,7 @@ namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class CookParterAction : NetAction
+public partial class CookPartnerAction : NetAction
 {
     public override ActionType Type => ActionType.COOK_PARTNER;
     public long ClientId;
@@ -41,6 +41,6 @@ public partial class CookParterAction : NetAction
 
     public static void Send(long ClientId)
     {
-        SendToHostOrBroadcast(NetPacket.FromSingleAction(new CookParterAction{ClientId = ClientId}));
+        SendToHostOrBroadcast(NetPacket.FromSingleAction(new CookPartnerAction{ClientId = ClientId}));
     }
 }
