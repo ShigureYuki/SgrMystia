@@ -129,7 +129,7 @@ public partial class GuestSeatedAction : NetAction
                 return true;
             }
             var guestTargetDesk = WorkSceneManager.GetGuestUUID(GuestsManager.instance.GetInDeskGuest(DeskId));
-            return WorkSceneManager.GetGuestDeskcode(guestTargetDesk) != DeskId + 1;
+            return WorkSceneManager.GetGuestDeskcode(guestTargetDesk) != DeskId;
         }
         return false;
     }

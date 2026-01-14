@@ -52,7 +52,10 @@ public static partial class MpManager
     public static bool IsClient => Role == ROLE.Client;
     public static string RoleTag => IsHost ? "[S]" : "[C]";
     public static Common.UI.Scene LocalScene {get; private set;} = Common.UI.Scene.EmptyScene;
-    public static bool PeerServerOutWorkScene => IsConnectedClient && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
+    public static bool PeerServerOutWorkScene => IsConnectedClient 
+        && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
+            || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
+            || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
 
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;

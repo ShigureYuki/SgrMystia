@@ -60,7 +60,7 @@ public partial class GuestGenNormalOrderAction : NetAction
 
         void onTimeout()
         {
-            int desk = WorkSceneManager.GetGuestDeskcode(GuestUUID) - 1;
+            int desk = WorkSceneManager.GetGuestDeskcode(GuestUUID);
             Log.Error($"{exeInfo} timeout, desk {desk}");
             WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Null);
             void GenNormalOrderLeaveFromDesk()

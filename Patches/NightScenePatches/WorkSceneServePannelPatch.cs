@@ -68,6 +68,7 @@ public partial class WorkSceneServePannelPatch
             }
 
             var uuid = WorkSceneManager.GetGuestUUID(guest);
+            if (uuid == null) return true;
             if(WorkSceneManager.GetGuestOrderFullfilled(uuid))
             {
                 Log.LogInfo($"{uuid} GuestOrder Fullfilled !");
@@ -91,7 +92,7 @@ public partial class WorkSceneServePannelPatch
                 if (beverageId != null)
                 {
                     // food already served, only allow serving beverage
-                    GuestServeAction.Send(WorkSceneManager.GetGuestUUID(guest), null, beverageId.Value, GuestServeAction.ServeType.Beverage);
+                    GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
                     WorkSceneManager.SetGuestOrderServedBeverage(uuid);
                 }
             }
@@ -100,7 +101,7 @@ public partial class WorkSceneServePannelPatch
                 if (food != null)
                 {
                     // beverage already served, only allow serving food
-                    GuestServeAction.Send(WorkSceneManager.GetGuestUUID(guest), food, -1, GuestServeAction.ServeType.Food);
+                    GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     WorkSceneManager.SetGuestOrderServedFood(uuid);
                 }
             }
@@ -109,19 +110,19 @@ public partial class WorkSceneServePannelPatch
                 if (beverageId != null && food != null)
                 {
                     // none served, now serving both
-                    GuestServeAction.Send(WorkSceneManager.GetGuestUUID(guest), food, beverageId.Value, GuestServeAction.ServeType.Both);
+                    GuestServeAction.Send(uuid, food, beverageId.Value, GuestServeAction.ServeType.Both);
                     WorkSceneManager.SetGuestOrderFullfilled(uuid);
                 }
                 else if (beverageId != null)
                 {
                     // none served, now serving beverage
-                    GuestServeAction.Send(WorkSceneManager.GetGuestUUID(guest), null, beverageId.Value, GuestServeAction.ServeType.Beverage);
+                    GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
                     WorkSceneManager.SetGuestOrderServedBeverage(uuid);
                 }
                 else
                 {
                     // none served, now serving food
-                    GuestServeAction.Send(WorkSceneManager.GetGuestUUID(guest), food, -1, GuestServeAction.ServeType.Food);
+                    GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     WorkSceneManager.SetGuestOrderServedFood(uuid);
                 }
             }

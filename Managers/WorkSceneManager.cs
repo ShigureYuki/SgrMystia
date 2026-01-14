@@ -105,18 +105,22 @@ public static partial class WorkSceneManager
     private static void SafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
     {
         if (IsGuestNull(guest)) return;
-        if (CheckStatus(GetGuestUUID(guest), Status.OrderGenerated))
+        var uuid = GetGuestUUID(guest);
+        if (uuid == null) return;
+        if (CheckStatus(uuid, Status.OrderGenerated))
         {
-            Log.LogInfo($"added patient {patientSecs}s to {GetGuestUUID(guest)}");
+            Log.LogInfo($"added patient {patientSecs}s to {uuid}");
             AddPatient(guest, patientSecs);
         }
     }
     private static void SafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
     {
         if (IsGuestNull(guest)) return;
-        if (CheckStatus(GetGuestUUID(guest), Status.OrderGenerated))
+        var uuid = GetGuestUUID(guest);
+        if (uuid == null) return;
+        if (CheckStatus(uuid, Status.OrderGenerated))
         {
-            Log.LogInfo($"added max patient {patientSecs}s to {GetGuestUUID(guest)}");
+            Log.LogInfo($"added max patient {patientSecs}s to {uuid}");
             AddMaxPatient(guest, patientSecs);
             SetToMaxPatient(guest);
         }
@@ -196,18 +200,19 @@ public static partial class WorkSceneManager
     public static Status GetGuestStatusForLog(string uuid) => GetGuestStatus(uuid);
 
     public static void SetGuestStatus(string uuid, Status value) {
-        Log.Message($"{uuid} Desk [{GetGuestDeskcode(uuid)}] status {GetGuestStatus(uuid)} -> {value}");
+        Log.Message($"{uuid} Desk [{GetGuestDeskcodeForLog(uuid)}] status {GetGuestStatus(uuid)} -> {value}");
         guestStatus[uuid] = value;
     }
 
     /// <summary>
-    /// Returns the real desk + 1
+    /// Returns the real desk - 1
     /// </summary>
     /// <param name="uuid"></param>
     /// <returns></returns>
-    public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, 0);
+    public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, -1);
+    public static int GetGuestDeskcodeForLog(string uuid) => guestDesks.GetOrDefault(uuid, -1) + 1;
 
-    public static void SetGuestDeskcode(string uuid, int desk) => guestDesks[uuid] = desk + 1;
+    public static void SetGuestDeskcode(string uuid, int desk) => guestDesks[uuid] = desk;
 
     public static int GetGuestDeskcodeSeat(string uuid) => guestDeskSeats.GetOrDefault(uuid, -1);
 

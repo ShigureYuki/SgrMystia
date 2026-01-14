@@ -48,14 +48,16 @@ public partial class GuestGroupControllerPatch
         }
         if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && generatedOrder != null && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            WorkSceneManager.SetGuestStatus(WorkSceneManager.GetGuestUUID(__instance), WorkSceneManager.Status.OrderGenerated);
+            var uuid = __instance.GetGuestUUID();
+            if (uuid == null) return;
+            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.OrderGenerated);
             switch (generatedOrder.Type)
             {
                 case GuestsManager.OrderBase.OrderType.Normal:
-                    GuestGenNormalOrderAction.Send(WorkSceneManager.GetGuestUUID(__instance), generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
+                    GuestGenNormalOrderAction.Send(uuid, generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
                     break;
                 case GuestsManager.OrderBase.OrderType.Special:
-                    GuestGenSPOrderAction.Send(WorkSceneManager.GetGuestUUID(__instance), generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
+                    GuestGenSPOrderAction.Send(uuid, generatedOrder.foodRequest, generatedOrder.beverageRequest, generatedOrder.DeskCode, generatedOrder.NotShowInUI, generatedOrder.FreeOrder, orderGenerationMessage);
                     break;
                 default:
                     Log.LogError($"orderData wrong type!");
