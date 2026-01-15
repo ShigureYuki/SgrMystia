@@ -104,6 +104,6 @@ public partial class UniversalGameManagerPatch
             }
         }
         MpManager.OnSceneTransit(Scene.LoadScene);
-        Log.LogInfo($"LoadScene called, scene {scene}, night scene fund {NightScene.EventUtility.EventManager.Instance?.EarnedFund}");
+        Log.LogInfo($"LoadScene called, {MpManager.LocalScene} -> {scene}");
     }
 }

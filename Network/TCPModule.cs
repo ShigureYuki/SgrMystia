@@ -506,6 +506,7 @@ public sealed partial class TcpServer : IDisposable
 
     public bool Send(long clientId, NetPacket packet)
     {
+        if (clientId == MpManager.SERVER_ID) return false;
         ClientSession session;
 
         lock (lockObj)
@@ -513,7 +514,7 @@ public sealed partial class TcpServer : IDisposable
             if (!running || !clients.TryGetValue(clientId, out session))
                
             {
-                Log.LogWarning($"[S] Send failed: not running or currentClient is null");
+                Log.LogWarning($"[S] Send failed: not running or currentClient {clientId} is null");
                 return false;
             }
 

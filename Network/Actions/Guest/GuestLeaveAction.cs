@@ -38,7 +38,7 @@ public partial class GuestLeaveAction : NetAction
             return;
         }
 
-        CommandScheduler.EnqueueKey(
+        WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUUID, WorkSceneManager.Status.Generated) && !MpManager.InStory,
             executeInfo: $"Leave: guid {GuestUUID}, type {LType}",

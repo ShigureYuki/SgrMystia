@@ -55,7 +55,7 @@ public partial class GuestServeAction : NetAction
         
         }
 
-        CommandScheduler.EnqueueKey(
+        WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.OrderGenerated) && !MpManager.InStory,
             executeInfo: $"Serve: guid {GuestUUID}, type {FoodType}, foodid {Food?.FoodId}, beverage {BeverageId}",

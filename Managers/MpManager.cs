@@ -14,7 +14,8 @@ public static partial class MpManager
     public enum ROLE
     {
         Host,
-        Client
+        Client,
+        Both
     }
 
     private const int TCP_PORT = 40815;
@@ -48,7 +49,7 @@ public static partial class MpManager
 
     public static bool IsConnectedClient => IsConnected && IsClient;
     public static bool IsConnectedHost => IsConnected && IsHost;
-    public static bool IsHost => Role == ROLE.Host;
+    public static bool IsHost => Role == ROLE.Host || Role == ROLE.Both;
     public static bool IsClient => Role == ROLE.Client;
     public static string RoleTag => IsHost ? "[S]" : "[C]";
     public static Common.UI.Scene LocalScene => MystiaManager.Scene;
@@ -126,6 +127,11 @@ public static partial class MpManager
             case ROLE.Client:
                 Log.LogInfo("Starting MpManager as client");
                 break;
+            default:
+                server = new(TCP_PORT);
+                server.Start();
+                Log.LogInfo("Starting MpManager as host");
+                break;
         }
         return true;
     }
@@ -190,7 +196,7 @@ public static partial class MpManager
 
         try
         {
-            if (IsHost)
+            if (IsHost && Role != ROLE.Both)
             {
                 SwitchRole();
             }
@@ -233,6 +239,10 @@ public static partial class MpManager
             );
         }
         Log.Message($"Peer id {peerId}, {peer.Identifier} connected");
+        CommandScheduler.Enqueue(
+            executeWhen: () => peer.GetCharacterUnit() != null, 
+            execute: () => peer.EnableCollision());
+        
         // PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
         Peers[peerId] = peer;
         PeerCharacterSet.Add(peer.CharacterType);
@@ -298,6 +308,12 @@ public static partial class MpManager
         if (IsConnected)
         {
             packet.GetFirstAction().LogActionSend(false);
+            if (Role == ROLE.Both)
+            {
+                server.Broadcast(packet);
+                client.Send(packet);
+                return;
+            }
             if (IsHost)
             {
                 server.Broadcast(packet);
@@ -314,6 +330,12 @@ public static partial class MpManager
         if (IsConnected)
         {
             packet.GetFirstAction().LogActionSend(false);
+            if (Role == ROLE.Both)
+            {
+                server.Send(clientId, packet);
+                client.Send(packet);
+                return;
+            }
             if (IsHost)
             {
                 server.Send(clientId, packet);
@@ -423,7 +445,7 @@ public static partial class MpManager
         }
         else
         {
-            return $"Multiplayer: On (Not connected) as {(Role == ROLE.Host ? "Host" : "Client")}";
+            return $"Multiplayer: On (Not connected) as {(IsHost ? "Host" : "Client")}";
         }
     }
 

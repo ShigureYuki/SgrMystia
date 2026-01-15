@@ -75,11 +75,12 @@ public static partial class WorkSceneManager
     private static ConcurrentDictionary<string, int> guestDeskSeats = new(); 
     private static ConcurrentDictionary<string, GuestInfo> guestInfos = new(); 
     private static ConcurrentDictionary<IntPtr, string> guestIds = new();
-    private static ConcurrentDictionary<string, (bool, bool)> guestOrderFullfilled = new(); 
+    private static ConcurrentDictionary<string, (bool, bool)> guestOrderFulfilled = new(); 
 
 
     public static ConcurrentQueue<(OrderBase, string)> orders = new();
     public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new(); 
+
 
     public static Il2CppSystem.Func<int> GetWholeNightTimeOriginal;
     public static Func<int> GetWholeNightTimeReplaced = () => GetWholeNightTimeOriginal.Invoke() * 2;   // 240*2 = 480s = 8min
@@ -89,7 +90,16 @@ public static partial class WorkSceneManager
         || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Yuyuko;
     public static bool InChallenge => NightScene.NightSceneDirector.ChallengeMode != NightScene.NightSceneDirector.ChallengeType.NotChallenge;
 
-    public static void ClearGuestCommandSchedulerQueue() => CommandScheduler.ClearKeyQueue();
+    public static readonly ConcurrentDictionary<string, ConcurrentQueue<CommandScheduler.Command>> GuestCommandQueue = new();
+    public static void ClearGuestCommandSchedulerQueue() => CommandScheduler.ClearKeyQueue(GuestCommandQueue);
+    public static void EnqueueGuestCommand(
+        string key,
+        Func<bool> executeWhen,
+        Action execute,
+        string executeInfo = "",
+        Action beforeExecute = null,
+        float timeoutSeconds = 30f,
+        Action onTimeout = null) => CommandScheduler.EnqueueKey(GuestCommandQueue, key, executeWhen, execute, executeInfo, beforeExecute, timeoutSeconds, onTimeout);
 
     public static int WorkTimeLeft => NightScene.EventUtility.EventManager.Instance.TotalCountDown;
     public static void ModifyWorkTimeLeft(int time)
@@ -136,6 +146,11 @@ public static partial class WorkSceneManager
 
     //private static int getGuestControllerHashCode(GuestGroupController controller) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(controller);
 
+    static WorkSceneManager()
+    {
+        CommandScheduler.RegisterKeyQueue(GuestCommandQueue);
+    }
+
     public static void Clear()
     {
         guests.Clear();
@@ -144,7 +159,7 @@ public static partial class WorkSceneManager
         guestDeskSeats.Clear();
         guestInfos.Clear();
         guestIds.Clear();
-        guestOrderFullfilled.Clear();
+        guestOrderFulfilled.Clear();
 
         orders.Clear();
         normalGuestProfilePairIndexQueue.Clear();
@@ -220,41 +235,41 @@ public static partial class WorkSceneManager
 
     public static void SetGuestOrderServedFood(string uuid)
     {
-        if (guestOrderFullfilled.TryGetValue(uuid, out var item))
+        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
         {
             var (_, beverage) = item;
-            guestOrderFullfilled[uuid] = (true, beverage);
+            guestOrderFulfilled[uuid] = (true, beverage);
         }
         else
         {
-            guestOrderFullfilled[uuid] = (true, false);
+            guestOrderFulfilled[uuid] = (true, false);
         }
     }
 
     public static void SetGuestOrderServedBeverage(string uuid)
     {
-        if (guestOrderFullfilled.TryGetValue(uuid, out var item))
+        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
         {
             var (food, _) = item;
-            guestOrderFullfilled[uuid] = (food, true);
+            guestOrderFulfilled[uuid] = (food, true);
         }
         else
         {
-            guestOrderFullfilled[uuid] = (false, true);
+            guestOrderFulfilled[uuid] = (false, true);
         }
     }
 
-    public static void SetGuestOrderFullfilled(string uuid) => guestOrderFullfilled[uuid] = (true, true);
+    public static void SetGuestOrderFullfilled(string uuid) => guestOrderFulfilled[uuid] = (true, true);
 
-    public static void ResetGuestOrderServed(string uuid) => _ = guestOrderFullfilled.TryRemove(uuid, out _);
+    public static void ResetGuestOrderServed(string uuid) => _ = guestOrderFulfilled.TryRemove(uuid, out _);
 
-    public static bool GetGuestOrderServedFood(string uuid) => guestOrderFullfilled.GetOrDefault(uuid, (false, false)).Item1;
+    public static bool GetGuestOrderServedFood(string uuid) => guestOrderFulfilled.GetOrDefault(uuid, (false, false)).Item1;
 
-    public static bool GetGuestOrderServedBeverage(string uuid) => guestOrderFullfilled.GetOrDefault(uuid, (false, false)).Item2;
+    public static bool GetGuestOrderServedBeverage(string uuid) => guestOrderFulfilled.GetOrDefault(uuid, (false, false)).Item2;
 
     public static bool GetGuestOrderFullfilled(string uuid)
     {
-        if (guestOrderFullfilled.TryGetValue(uuid, out var item))
+        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
         {
             var (food, beverage) = item;
             return food && beverage;

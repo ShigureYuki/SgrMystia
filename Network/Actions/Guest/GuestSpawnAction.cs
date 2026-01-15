@@ -27,7 +27,7 @@ public partial class GuestSpawnAction : NetAction
             return;
         }
 
-        CommandScheduler.EnqueueKey(
+        WorkSceneManager.EnqueueGuestCommand(
             key: UUID,
             executeWhen: () => !MpManager.InStory,
             executeInfo: $"Spawned: guid {UUID}, special {GuestInfo.IsSpecial}",

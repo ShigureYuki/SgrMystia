@@ -164,7 +164,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 }
                 return Common.SceneDirector.Instance.characterCollection[CharacterName];
             default:
-                Log.LogWarning($"GetCharacterComponent called in invalid scene");
+                Log.Debug($"GetCharacterComponent called in invalid scene");
                 return null;
         }
     }
@@ -189,7 +189,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 if (Common.SceneDirector.Instance.characterCollection.TryGetValue(cha.Name, out var unit)) return unit;
                 return null;
             default:
-                Log.LogWarning($"GetCharacterComponent called in invalid scene");
+                Log.Debug($"static GetCharacterComponent called in invalid scene");
                 return null;
         }
     }
@@ -383,7 +383,11 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     {
         unit?.UpdateColliderStatus(enable);
         unit?.rb2d?.isKinematic = !enable;
+        Log.Info($"set collision for {unit?.name} to {enable}");
     }
+
+    [OnMainThread]
+    public void EnableCollision(bool enable = true) => EnableCollision(GetCharacterUnit(), enable);
 
     [OnMainThread]
     public bool GetIgnoreCollisionWithSelf()
@@ -412,7 +416,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     }
 
     [OnMainThread]
-    public static void IgnoreCollision(CharacterControllerUnit a, CharacterControllerUnit b, bool ignore = true)
+    private static void IgnoreCollision(CharacterControllerUnit a, CharacterControllerUnit b, bool ignore = true)
     {
         if (a == null || b == null)
         {

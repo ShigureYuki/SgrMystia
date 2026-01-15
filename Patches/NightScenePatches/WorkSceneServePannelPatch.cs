@@ -75,11 +75,13 @@ public partial class WorkSceneServePannelPatch
                 return true;
             }
 
-            SellableFood food = order.ServFood != null ? SellableFood.FromSellable(order.servFood) : null;
-            food ??= order.ServedFoodInAir != null ? SellableFood.FromSellable(order.ServedFoodInAir) : null;
-            food ??= __instance.willServeFood != null ? SellableFood.FromSellable(__instance.willServeFood) : null;
+            // SellableFood food = order.ServFood != null ? SellableFood.FromSellable(order.servFood) : null;
+            // food ??= order.ServedFoodInAir != null ? SellableFood.FromSellable(order.ServedFoodInAir) : null;
+            // food ??= __instance.willServeFood != null ? SellableFood.FromSellable(__instance.willServeFood) : null;
+            // int? beverageId = order.ServBeverage?.id ?? order.ServedBeverageInAir?.id ?? __instance.willServeBeverage?.id;
 
-            int? beverageId = order.ServBeverage?.id ?? order.ServedBeverageInAir?.id ?? __instance.willServeBeverage?.id;
+            SellableFood food = __instance.willServeFood != null ? SellableFood.FromSellable(__instance.willServeFood) : null;
+            int? beverageId = __instance.willServeBeverage?.id;
 
             if (food == null && beverageId == null)
             {
@@ -144,6 +146,7 @@ public partial class WorkSceneServePannelPatch
     [HarmonyPrefix]
     public static bool Send_Prefix(WorkSceneServePannel __instance, GameData.Core.Collections.Sellable toSend)
     {
+        // This function will not actually send food/bev to guest, because player can revoke them.
         if (toSend != null)
         {
             Log.Info($"toSend {toSend.type}, id={toSend.Id}, {toSend.ToString()}");

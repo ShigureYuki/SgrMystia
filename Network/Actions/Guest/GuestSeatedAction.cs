@@ -56,13 +56,13 @@ public partial class GuestSeatedAction : NetAction
             else
             {
                 Log.LogWarning($"Seated timeout for {GuestUUID}, guest is null, will re-generate");
-                CommandScheduler.EnqueueKey(
+                WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: () => !MpManager.InStory,
                     executeInfo: $"Seated-Respawned: guid {GuestUUID}",
                     execute: respawn
                 );
-                CommandScheduler.EnqueueKey(
+                WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: executeWhen,
                     executeInfo: $"Seated again: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}",
@@ -73,7 +73,7 @@ public partial class GuestSeatedAction : NetAction
             onExecute();
         }
 
-        CommandScheduler.EnqueueKey(
+        WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: executeWhen,
             executeInfo: executeInfo,

@@ -58,6 +58,7 @@ public partial class GuestGenNormalOrderAction : NetAction
             }
         }
 
+#pragma warning disable CS8321 // 已声明本地函数，但从未使用过
         void onTimeout()
         {
             int desk = WorkSceneManager.GetGuestDeskcode(GuestUUID);
@@ -73,21 +74,21 @@ public partial class GuestGenNormalOrderAction : NetAction
                 }
                 WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Left);
             }
-            CommandScheduler.EnqueueKey(
+            WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: () => !MpManager.InStory,
                     executeInfo: $"GenNormalOrder-LeaveFromDesk: guid {GuestUUID}",
                     execute: GenNormalOrderLeaveFromDesk,
                     timeoutSeconds: 15
                 );
-            CommandScheduler.EnqueueKey(
+            WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: () => WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left) && !MpManager.InStory,
                     executeInfo: $"GenNormalOrder-Respawned: guid {GuestUUID}",
                     execute: () => GuestSeatedAction.Respawn(GuestUUID),
                     timeoutSeconds: 15
                 );
-            CommandScheduler.EnqueueKey(
+            WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: () => GuestSeatedAction.ExecuteWhen(GuestUUID, desk),
                     executeInfo: $"Seated again: guid {GuestUUID}, DeskId {desk}",
@@ -96,7 +97,7 @@ public partial class GuestGenNormalOrderAction : NetAction
                 );
 
             var exeInfoGenOrder = $"{exeInfo} execute after respawn";
-            CommandScheduler.EnqueueKey(
+            WorkSceneManager.EnqueueGuestCommand(
                     key: GuestUUID,
                     executeWhen: executeWhen,
                     executeInfo: exeInfoGenOrder,
@@ -109,8 +110,9 @@ public partial class GuestGenNormalOrderAction : NetAction
                     }
                 );
         }
-        
-        CommandScheduler.EnqueueKey(
+#pragma warning restore CS8321 // 已声明本地函数，但从未使用过
+
+        WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: executeWhen,
             execute: () => executeGenOrder(0),
