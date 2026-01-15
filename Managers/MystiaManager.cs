@@ -90,18 +90,26 @@ public static partial class MystiaManager
     [OnMainThread]
     public static bool TeleportTo(string map, Vector2 position)
     {
-        int? travelCount = GuideMapControllerPatch.GetTravelCount(MapLabel, map);
+        // int? travelCount = GuideMapControllerPatch.GetTravelCount(MapLabel, map);
+        int? travelCount = 0;
         if (travelCount == null)
         {
             Notify.Show($"请先打开一次地图页面再进行传送！");
             return false;
         }
+        if (MpManager.LocalScene != Common.UI.Scene.DayScene)
+        {
+            Notify.Show($"请在白天传送！");
+            return false;
+        }
         Action onSwapFinish = () => {
-            CommandScheduler.EnqueueWithNoCondition(() =>
-            {
-                Log.Info($"teleported {GetRigidbody2D()?.position} to {position}");
-                GetRigidbody2D()?.position = position;
-            });
+            CommandScheduler.DelayExecute(
+                delaySeconds: 0.1f,
+                execute: () =>
+                {
+                    Log.Info($"teleported {GetRigidbody2D()?.position} to {position}");
+                    GetRigidbody2D()?.position = position;
+                });
         };
         DayScene.SceneManager.Instance.SwapMap(map, map, travelCount.Value, false, false, onSwapFinish: onSwapFinish);
         return true;
