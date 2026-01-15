@@ -122,9 +122,13 @@ public partial class PluginManager : MonoBehaviour
             {
                 _ = MpManager.ConnectToPeerAsync("192.168.1.39", 40815); // 这是 SgrYuki 的主机，测试用
             }
+            if (Input.GetKeyDown(KeyCode.P))
+            {
+                _ = MpManager.ConnectToPeerAsync("101.70.156.105", 10716); // 这是 SgrYuki 的主机，测试用
+            }
             if (Input.GetKeyDown(KeyCode.KeypadMultiply))
             {
-                MpManager.Start();
+                MpManager.Start(MpManager.ROLE.Both);
             }
             if (Input.GetKeyDown(KeyCode.KeypadMinus))
             {
@@ -217,25 +221,26 @@ public partial class PluginManager : MonoBehaviour
 
                     Log.Warning($"Adding test event and mission for Daiyousei bond level up.");
 
-                GameData.CoreLanguage.Collections.DataBaseLanguage.Missions.TryAdd(
-                    "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission", 
-                    new LanguageBase("【title】请大妖精尝尝 TestFood 吧", "【description】请大妖精尝尝 TestFood 吧")
-                );
-            }
-            if (Input.GetKeyDown(KeyCode.F4))
-            {
-                var scheduledEvents = GameData.RunTime.Common.RunTimeScheduler.scheduledEvents;
-                scheduledEvents[-1].Add("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event");
-                Log.Warning($"Injected event into RunTimeScheduler cache for trigger -1");
-            }
-            if (Input.GetKeyDown(KeyCode.F5))
-            {
-                // 强制触发任务 - 成功 -> missionNode 构造测试成功
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Daiyousei_LV1_Upgrade_001_Mission");
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Koakuma_LV1_Upgrade_001_Mission");
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_FlandreScarlet_LV1_Upgrade_001_Mission");
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_YagokoroEirin_LV1_Upgrade_001_Mission");
-                GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Shinki_LV1_Upgrade_001_Mission");
+                    GameData.CoreLanguage.Collections.DataBaseLanguage.Missions.TryAdd(
+                        "MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_002_Mission",
+                        new LanguageBase("【title】请大妖精尝尝 TestFood 吧", "【description】请大妖精尝尝 TestFood 吧")
+                    );
+                }
+                if (Input.GetKeyDown(KeyCode.F4))
+                {
+                    var scheduledEvents = GameData.RunTime.Common.RunTimeScheduler.scheduledEvents;
+                    scheduledEvents[-1].Add("MetaMystia_Kizuna__Daiyousei_LV1_Upgrade_001_Event");
+                    Log.Warning($"Injected event into RunTimeScheduler cache for trigger -1");
+                }
+                if (Input.GetKeyDown(KeyCode.F5))
+                {
+                    // 强制触发任务 - 成功 -> missionNode 构造测试成功
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Daiyousei_LV1_Upgrade_001_Mission");
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Koakuma_LV1_Upgrade_001_Mission");
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_FlandreScarlet_LV1_Upgrade_001_Mission");
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_YagokoroEirin_LV1_Upgrade_001_Mission");
+                    GameData.RunTime.Common.RunTimeScheduler.StartMission("_Kizuna_Shinki_LV1_Upgrade_001_Mission");
+                }
             }
         }
     }

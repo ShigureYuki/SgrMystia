@@ -147,7 +147,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {CharacterName}",
-                        execute: () => SpawnNightCharacter(MystiaManager.GetPosition(), true, true)
+                        execute: () => SpawnNightCharacter(MystiaManager.Position, true, true)
                     );
                     return null;
                 }
@@ -182,7 +182,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     CommandScheduler.Enqueue(
                         executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
                         executeInfo: $"respawn night {cha.Name}",
-                        execute: () => SpawnNightCharacter(MystiaManager.GetPosition(), cha.Name, cha.ID)
+                        execute: () => SpawnNightCharacter(MystiaManager.Position, cha.Name, cha.ID)
                     );
                     return null;
                 }

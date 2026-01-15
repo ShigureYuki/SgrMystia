@@ -44,7 +44,7 @@ public partial class SyncAction : NetAction
         }
 
         var inputDirection = MystiaManager.InputDirection;
-        var position = MystiaManager.GetPosition();
+        var position = MystiaManager.Position;
 
         NetPacket packet;
         if (MpManager.LocalScene == Common.UI.Scene.WorkScene)

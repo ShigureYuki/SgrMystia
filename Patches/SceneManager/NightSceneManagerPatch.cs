@@ -37,7 +37,7 @@ public partial class NightSceneManagerPatch
                     MystiaManager.UpdateCharacterSprite();
                     MystiaManager.SetWorkScenePortrayal();
                 }
-                var position = MystiaManager.GetPosition();
+                var position = MystiaManager.Position;
                 MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
                 PeerManager.CharacterListIgnoreCollisionWithEachOther();
                 PeerManager.CharacterListIgnoreCollisionWithSelf();

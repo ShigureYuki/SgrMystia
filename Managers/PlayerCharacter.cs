@@ -4,12 +4,12 @@ namespace MetaMystia;
 
 public static class PlayerCharacter
 {
-    public struct Character
+    public readonly record struct Character
     {
-        public Type Type;
-        public string Name;
-        public string NameCHS;
-        public int ID;
+        public Type Type { get; init; }
+        public string Name { get; init; }
+        public string NameCHS { get; init; }
+        public int ID { get; init; }
     }
 
     // Let client generate Kyouko for the host and change sprite
@@ -42,6 +42,18 @@ public static class PlayerCharacter
         Type.Reisen => Reisen,
         Type.Youmu => Youmu,
         _ => throw new System.NotImplementedException(),
+    };
+
+    public static Character? FromName(string name) => name.ToLower() switch
+    {
+        "mystia" => Mystia,
+        "kyouko" => Kyouko,
+        "kosuzu" => Kosuzu,
+        "aunn" => Aunn,
+        "sakuya" => Sakuya,
+        "reisen" => Reisen,
+        "youmu" => Youmu,
+        _ => null
     };
 
     public static List<Type> CharacterTypeList => [Type.Reisen, Type.Youmu, Type.Kosuzu, Type.Aunn, Type.Sakuya];

@@ -36,12 +36,13 @@ public partial class ReadyAction : NetAction
                 Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
                 break;
             case ReadyType.PrepOver:
-                if (MpManager.LocalScene != Common.UI.Scene.IzakayaPrepScene 
-                    && MpManager.LocalScene != Common.UI.Scene.WorkScene)   // 白玉楼
+                if ((MpManager.LocalScene != Common.UI.Scene.IzakayaPrepScene && MpManager.LocalScene != Common.UI.Scene.WorkScene) 
+                    || (MpManager.LocalScene == Common.UI.Scene.WorkScene && !WorkSceneManager.InHakugyokurouChallenge))   // 白玉楼
                 {
                     Log.LogWarning("READY action received outside IzakayaPrepScene, ignoring.");
                     return;
                 }
+
                 if (AllReady)
                 {
                     CommandScheduler.EnqueueWithNoCondition(IzakayaConfigPannelPatch.PrepOver);

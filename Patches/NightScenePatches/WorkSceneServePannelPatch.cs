@@ -81,12 +81,18 @@ public partial class WorkSceneServePannelPatch
             // int? beverageId = order.ServBeverage?.id ?? order.ServedBeverageInAir?.id ?? __instance.willServeBeverage?.id;
 
             SellableFood food = __instance.willServeFood != null ? SellableFood.FromSellable(__instance.willServeFood) : null;
+
             int? beverageId = __instance.willServeBeverage?.id;
 
             if (food == null && beverageId == null)
             {
                 Log.LogInfo($"{uuid} food and beverage are null !");
                 return true;
+            }
+
+            void LogWarningIfNoServe()
+            {
+                Log.Warning($"{uuid} fail to serve, status: food {WorkSceneManager.GetGuestOrderServedFood(uuid)}, bev {WorkSceneManager.GetGuestOrderServedBeverage(uuid)}; food {food?.FoodId}, bev {beverageId}");
             }
 
             if (WorkSceneManager.GetGuestOrderServedFood(uuid))
@@ -96,7 +102,7 @@ public partial class WorkSceneServePannelPatch
                     // food already served, only allow serving beverage
                     GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
                     WorkSceneManager.SetGuestOrderServedBeverage(uuid);
-                }
+                } else LogWarningIfNoServe();
             }
             else if (WorkSceneManager.GetGuestOrderServedBeverage(uuid))
             {
@@ -105,7 +111,7 @@ public partial class WorkSceneServePannelPatch
                     // beverage already served, only allow serving food
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     WorkSceneManager.SetGuestOrderServedFood(uuid);
-                }
+                } else LogWarningIfNoServe();
             }
             else
             {
@@ -127,7 +133,7 @@ public partial class WorkSceneServePannelPatch
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     WorkSceneManager.SetGuestOrderServedFood(uuid);
                 }
-            }
+            } 
         
             Log.LogInfo($"{uuid} served status: food {WorkSceneManager.GetGuestOrderServedFood(uuid)}, beverage {WorkSceneManager.GetGuestOrderServedBeverage(uuid)}; food {food?.FoodId}, beverage {beverageId}");
         }
@@ -161,13 +167,5 @@ public partial class WorkSceneServePannelPatch
             return false;
         }
         return true;
-    }
-
-
-    [HarmonyPatch(nameof(WorkSceneServePannel.Send))]
-    [HarmonyReversePatch]
-    public static void Send_Original(WorkSceneServePannel __instance, GameData.Core.Collections.Sellable toSend)
-    {
-         throw new System.NotImplementedException();
     }
 }

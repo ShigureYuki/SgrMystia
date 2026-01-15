@@ -5,7 +5,7 @@
     <LangVersion>14</LangVersion>
     <AssemblyName>MetaMystia</AssemblyName>
     <Product>MetaMystia</Product>
-    <Version>0.11.8</Version>
+    <Version>0.12.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestoreAdditionalProjectSources>
       https://api.nuget.org/v3/index.json;
@@ -20,12 +20,23 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
   </PropertyGroup>
+  
+  <Target Name="RenameBuildOutput" AfterTargets="Build">
+    <PropertyGroup>
+      <RenamedAssembly>$(AssemblyName)-v$(Version)</RenamedAssembly>
+      <RenamedAssemblyPath>$(OutputPath)$(RenamedAssembly)</RenamedAssemblyPath>
+    </PropertyGroup>
+    <Move SourceFiles="$(TargetPath)" DestinationFiles="$(RenamedAssemblyPath)$(TargetExt)"/>
+    <Message Text="Renamed $(TargetPath) to $(RenamedAssemblyPath)$(TargetExt)" Importance="High" />
+  </Target>
 
-  <Target Name="CopyToExtraOutputPaths" AfterTargets="Build">
+  <Target Name="CopyToExtraOutputPaths" AfterTargets="Build" DependsOnTargets="RenameBuildOutput">
     <ItemGroup>
       <ExtraOutputPaths Include="D:\Touhou Mystia Izakaya v4.3.0\BepInEx\plugins" />
     </ItemGroup>
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="@(ExtraOutputPaths)" />
+    <Copy SourceFiles="$(RenamedAssemblyPath)$(TargetExt)" DestinationFolder="@(ExtraOutputPaths)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pdb" DestinationFolder="@(ExtraOutputPaths)" SkipUnchangedFiles="true" />
+    <Message Text="Copied $(RenamedAssemblyPath)$(TargetExt) to @(ExtraOutputPaths)" Importance="High" />
   </Target>
 
   <ItemGroup>
@@ -71,6 +82,7 @@
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <PackageReference Include="Costura.Fody" Version="6.*">
       <PrivateAssets>all</PrivateAssets>
+      <Private>False</Private>
     </PackageReference>
     <PackageReference Include="Fody" Version="6.9.3">
       <PrivateAssets>all</PrivateAssets>

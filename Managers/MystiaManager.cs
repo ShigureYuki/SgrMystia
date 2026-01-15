@@ -1,29 +1,10 @@
 using System;
+using BepInEx;
 using Common.CharacterUtility;
+using SgrYuki.Utils;
 using UnityEngine;
 
 namespace MetaMystia;
-
-public class PlayerStatus
-{
-    public string MapLabel { get; set; } = "";
-    public bool IsDayOver = false;
-    public bool IsPrepOver = false;
-    public Common.UI.Scene Scene = Common.UI.Scene.EmptyScene;  // Don't clear
-    public ExtraScene ExtraScene = ExtraScene.Null;
-    public MapVote IzakayaVote;
-    public bool Stunned = false;
-
-    public void Clear()
-    {
-        MapLabel = "";
-        IsDayOver = false;
-        IsPrepOver = false;
-        ExtraScene = ExtraScene.Null;
-        IzakayaVote = null;
-        Stunned = false;
-    }
-}
 
 
 [AutoLog]
@@ -104,7 +85,45 @@ public static partial class MystiaManager
     }
 
     private static Rigidbody2D GetRigidbody2D(bool forceRefresh = false) => GetCharacterUnit(forceRefresh)?.rb2d;
-    public static Vector2 GetPosition() => GetRigidbody2D()?.position ?? Vector2.zero;
+    public static Vector2 Position => GetRigidbody2D()?.position ?? Vector2.zero;
+
+    [OnMainThread]
+    public static bool TeleportTo(string map, Vector2 position)
+    {
+        int? travelCount = GuideMapControllerPatch.GetTravelCount(MapLabel, map);
+        if (travelCount == null)
+        {
+            Notify.Show($"请先打开一次地图页面再进行传送！");
+            return false;
+        }
+        Action onSwapFinish = () => {
+            CommandScheduler.EnqueueWithNoCondition(() =>
+            {
+                Log.Info($"teleported {GetRigidbody2D()?.position} to {position}");
+                GetRigidbody2D()?.position = position;
+            });
+        };
+        DayScene.SceneManager.Instance.SwapMap(map, map, travelCount.Value, false, false, onSwapFinish: onSwapFinish);
+        return true;
+    }
+
+    [OnMainThread]
+    public static bool TeleportTo(PeerManager peer)
+    {
+        var peerPosition = peer.GetRigidbody2D()?.position;
+        if (peerPosition == null || peer.MapLabel.IsNullOrWhiteSpace())
+        {
+            Log.Warning($"Failed to teleport to {peer.CharacterName}, position {peerPosition}, map {peer.MapLabel}");
+            Notify.Show($"无法传送到目标 {peer.CharacterNameCHS}");
+            return false;
+        }
+        if (TeleportTo(peer.MapLabel, peerPosition.Value))
+        {
+            Notify.Show($"已传送到 {peer.CharacterNameCHS}！");
+            return true;
+        }
+        return false;
+    }
 
     public static void RestoreCharacterSprite() => UpdateCharacterSprite(originalCompact);
     public static void UpdateCharacterSprite() => UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.GetCharacter().Name));

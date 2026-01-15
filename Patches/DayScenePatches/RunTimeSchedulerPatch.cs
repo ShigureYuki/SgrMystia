@@ -10,10 +10,9 @@ public partial class RunTimeSchedulerPatch
     [HarmonyPostfix]
     public static void OnEnterDaySceneMap_Postfix(string mapLabel)
     {
-        MystiaManager.Status.MapLabel = mapLabel;
+        Log.Info($"OnEnterDaySceneMap_Postfix called, map {mapLabel}");
         if (MpManager.IsConnected && !MpManager.InStory)
         {
-            SyncAction.Send();
             MpManager.PeerList.ForEach((peer) => peer.TryAddHeightProcessor());
         }
     }

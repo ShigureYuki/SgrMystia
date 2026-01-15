@@ -94,5 +94,10 @@ public partial class DaySceneManagerPatch
     public static void SwapMap_Postfix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount)
     {
         Log.Debug($"SwapMap_Postfix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
+        MystiaManager.Status.MapLabel = targetMapLabel;
+        if (MpManager.IsConnected && !MpManager.InStory)
+        {
+            SyncAction.Send();
+        }
     }
 }

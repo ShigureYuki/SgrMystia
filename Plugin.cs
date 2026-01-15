@@ -37,6 +37,7 @@ public class Plugin : BasePlugin
         typeof(CharacterControllerUnitPatch),
         typeof(CharacterInputPatch),
         typeof(DayScenePlayerInputPatch),
+        typeof(GuideMapControllerPatch),
 
         // PrepScene Patches
         typeof(IzakayaConfigPannelPatch),
@@ -63,7 +64,7 @@ public class Plugin : BasePlugin
         // typeof(SpecialGuestDescriberPatch),
         // typeof(DaySceneMapProfilePatch),
         // typeof(DialogPannelPatch),
-        typeof(DataBaseSchedulerPatch)
+        // typeof(DataBaseSchedulerPatch)
 
 
         // typeof(EscMainPannel_OnPostPanelInitialize_Patch)

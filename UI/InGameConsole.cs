@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Common.UI;
 using Il2CppInterop.Runtime;
@@ -291,6 +292,9 @@ public partial class InGameConsole
                     LogToConsole(MpManager.DumpDebugText());
                     Log.Message(MpManager.DumpDebugText());
                     break;
+                case "tp":
+                    TeleportCommand(args);
+                    break;
                 default:
                     LogToConsole("Unknown command: " + command);
                     HelpCommand();
@@ -303,7 +307,7 @@ public partial class InGameConsole
 
     private void HelpCommand()
     {
-        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug");
+        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp");
     }
 
     private void GetCommand(string[] args)
@@ -324,7 +328,7 @@ public partial class InGameConsole
                 LogToConsole($"Current Active Map Label: {MystiaManager.MapLabel}");
                 break;
             case "pos":
-                LogToConsole($"Mystia position: {MystiaManager.GetPosition()}");
+                LogToConsole($"Mystia position: {MystiaManager.Position}");
                 break;
             default:
                 LogToConsole($"Unknown field: {field}");
@@ -589,6 +593,54 @@ public partial class InGameConsole
                 LogToConsole($"Available methods: {availableFields}");
                 break;
         }
+    }
+
+    private void TeleportCommand(string[] args)
+    {
+        if (!MpManager.IsConnected)
+        {
+            LogToConsole("No active connection");
+            return;
+        }
+        const string Usage = "Usage: /tp <player_character_name>";
+        if (args.Length > 1)
+        {
+            LogToConsole(Usage);
+            return;
+        }
+        PeerManager peer = null;
+        string player = args[0].ToLower();
+        if (int.TryParse(player, out int clientId))
+        {
+            if (!MpManager.Peers.TryGetValue(clientId, out peer))
+            {
+                LogToConsole($"Player client id={player} not exist");
+                return;
+            }
+        } 
+        else
+        {
+            var playerCharacter = PlayerCharacter.FromName(player);
+            if (playerCharacter == null)
+            {
+                LogToConsole($"{player} not exist");
+                return;
+            }
+            var peers = MpManager.PeerList.Where((peer) => peer.CharacterType == playerCharacter.Value.Type);
+            if (!peers.Any())
+            {
+                LogToConsole($"{player} not exist");
+                return;
+            }
+            peer = peers.First();
+        }
+
+        if (!MystiaManager.TeleportTo(peer))
+        {
+            LogToConsole($"cannot teleport to {player}");
+            return;
+        }
+        LogToConsole($"teleported to {player}");
     }
 }
 

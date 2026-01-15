@@ -115,6 +115,8 @@ public static partial class MpManager
             return true;
         }
 
+        Log.Info(DumpDebugText());
+
         IsRunning = true;
         Role = r;
 
@@ -438,9 +440,9 @@ public static partial class MpManager
         {
             StringBuilder sb = new();
             sb.Append($"Multiplayer: {RoleTag} Connected to ");
-            foreach (var (_, peer) in Peers)
+            foreach (var (id, peer) in Peers)
             {
-                sb.AppendLine($"{peer.CharacterName}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
+                sb.AppendLine($"[{id}] {peer.CharacterName}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
             }
             return sb.ToString();
         }
