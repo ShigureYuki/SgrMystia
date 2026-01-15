@@ -65,7 +65,7 @@ public partial class IzakayaConfigPannelPatch
             Log.LogDebug($"Not in multiplayer session, skipping patch");
             return true;
         }
-        MystiaManager.IsPrepOver = true;
+        MystiaManager.Status.IsPrepOver = true;
         ReadyAction.Send(ReadyType.PrepOver);
         Notify.ShowOnMainThread($"你已经准备好营业了");
         if (MpManager.IsConnectedHost)

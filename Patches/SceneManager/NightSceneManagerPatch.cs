@@ -33,20 +33,25 @@ public partial class NightSceneManagerPatch
             {
                 if (MpManager.IsConnectedClient)
                 {
-                    MystiaManager.StoreOriginalWorkscenePortrayal();
+                    MystiaManager.StoreOriginalWorkScenePortrayal();
                     MystiaManager.UpdateCharacterSprite();
-                    MystiaManager.SetWorkscenePortrayal();
+                    MystiaManager.SetWorkScenePortrayal();
                 }
                 var position = MystiaManager.GetPosition();
-                MpManager.PeerList.ForEach((item) => {
-                    item.SpawnNightCharacter(position, true, true);
-                    MpManager.PeerList
-                        .Where((item2) => item != item2)
-                        .ToList()
-                        .ForEach((item2) => PeerManager.IgnoreCollision(item.GetCharacterUnit(), item2.GetCharacterUnit()));
-                });
-                NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
-                Notify.Show($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
+                MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
+                PeerManager.CharacterListIgnoreCollisionWithEachOther();
+                PeerManager.CharacterListIgnoreCollisionWithSelf();
+
+                CommandScheduler.Enqueue(
+                    executeWhen: () => WorkSceneManager.WorkTimeLeft > 0,
+                    execute: () =>
+                    {
+                        NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
+                        Notify.Show($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
+                    }, 
+                    timeoutSeconds: 120
+                );
+
                 // CommandScheduler.EnqueueInterval(NotifyWorktimeIntervalCommandID, 30, () =>
                 // {
                 //     if (MpManager.IsConnected && 3 <= WorkSceneManager.WorkTimeLeft && WorkSceneManager.WorkTimeLeft <= 303)

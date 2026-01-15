@@ -51,7 +51,7 @@ public static partial class MpManager
     public static bool IsHost => Role == ROLE.Host;
     public static bool IsClient => Role == ROLE.Client;
     public static string RoleTag => IsHost ? "[S]" : "[C]";
-    public static Common.UI.Scene LocalScene {get; private set;} = Common.UI.Scene.EmptyScene;
+    public static Common.UI.Scene LocalScene => MystiaManager.Scene;
     public static bool PeerServerOutWorkScene => IsConnectedClient 
         && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
             || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
@@ -233,7 +233,7 @@ public static partial class MpManager
             );
         }
         Log.Message($"Peer id {peerId}, {peer.Identifier} connected");
-        PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
+        // PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
         Peers[peerId] = peer;
         PeerCharacterSet.Add(peer.CharacterType);
 
@@ -250,6 +250,7 @@ public static partial class MpManager
     public static void OnDisconnectedFromHost()
     {
         Log.Message($"OnDisconnectedFromHost called");
+        if (Peers.IsEmpty) return;
         foreach (var (id, _) in Peers)
         {
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
@@ -258,7 +259,7 @@ public static partial class MpManager
         {
             MystiaManager.RestoreCharacterSprite();
             PeerManager.RestoreKyoukoSprite();
-            MystiaManager.RestoreWorkscenePortrayal();
+            MystiaManager.RestoreWorkScenePortrayal();
         });
         CommandScheduler.CancelInterval(SyncActionCommandID);
 
@@ -440,12 +441,12 @@ public static partial class MpManager
     {
         Log.Message($"LocalScene transit from {LocalScene} -> {newScene}");
         SceneTransitAction.Send(newScene);
-        LocalScene = newScene;
+        MystiaManager.Status.Scene = newScene;
     }
 
     public static int MapVote(MapVote vote, long clientId)
     {
-        var previousVote = Peers.ContainsKey(clientId) ? Peers[clientId].IzakayaVote : MystiaManager.MyVote;
+        var previousVote = Peers.ContainsKey(clientId) ? Peers[clientId].IzakayaVote : MystiaManager.IzakayaVote;
         Log.Message($"{GetIdentifier(clientId)} voted {vote}, previous vote {previousVote}");
         if (previousVote != null)
         {
@@ -498,11 +499,11 @@ public static partial class MpManager
         Log.Message($"{GetIdentifier(clientId)} prep over");
         if (clientId == SERVER_ID)
         {
-            MystiaManager.IsPrepOver = true;
+            MystiaManager.Status.IsPrepOver = true;
         }
         else
         {
-            Peers[clientId].IsPrepOver = true;
+            Peers[clientId].Status.IsPrepOver = true;
         }
 
         if (PeerList.All((peer) => peer.IsPrepOver) && MystiaManager.IsPrepOver)
@@ -511,8 +512,8 @@ public static partial class MpManager
 
             // For host who will not receive PrepOver allready
             CommandScheduler.EnqueueWithNoCondition(IzakayaConfigPannelPatch.PrepOver);
-            MystiaManager.IsPrepOver = false;
-            PeerList.ForEach((peer) => peer.IsPrepOver = false);
+            MystiaManager.Status.IsPrepOver = false;
+            PeerList.ForEach((peer) => peer.Status.IsPrepOver = false);
         }
     }
 }

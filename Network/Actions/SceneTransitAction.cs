@@ -36,11 +36,11 @@ public partial class SceneTransitAction : NetAction
     {
         if (ExtraScene == ExtraScene.Null)
         {
-            Sender.Scene = Scene;
+            Sender.Status.Scene = Scene;
         }
         else
         {
-            Sender.ExtraScene = ExtraScene;
+            Sender.Status.ExtraScene = ExtraScene;
         }
         return;
         // Disabled this logic because if we cannot judge if peer is in story now.

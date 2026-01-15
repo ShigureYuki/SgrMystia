@@ -31,7 +31,7 @@ public partial class ReadyAction : NetAction
                     CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
                     return;
                 }
-                Sender.IsDayOver = true;
+                Sender.Status.IsDayOver = true;
                 MpManager.DayOver(SenderId);
                 Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
                 break;
@@ -47,7 +47,7 @@ public partial class ReadyAction : NetAction
                     CommandScheduler.EnqueueWithNoCondition(IzakayaConfigPannelPatch.PrepOver);
                     return;
                 }
-                Sender.IsPrepOver = true;
+                Sender.Status.IsPrepOver = true;
                 MpManager.PrepOver(SenderId);
                 Notify.ShowOnMainThread($"{MpManager.GetIdentifierCHS(SenderId)} 已经准备好营业啦！");
                 break;

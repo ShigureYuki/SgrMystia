@@ -4,21 +4,45 @@ using UnityEngine;
 
 namespace MetaMystia;
 
+public class PlayerStatus
+{
+    public string MapLabel { get; set; } = "";
+    public bool IsDayOver = false;
+    public bool IsPrepOver = false;
+    public Common.UI.Scene Scene = Common.UI.Scene.EmptyScene;  // Don't clear
+    public ExtraScene ExtraScene = ExtraScene.Null;
+    public MapVote IzakayaVote;
+    public bool Stunned = false;
+
+    public void Clear()
+    {
+        MapLabel = "";
+        IsDayOver = false;
+        IsPrepOver = false;
+        ExtraScene = ExtraScene.Null;
+        IzakayaVote = null;
+        Stunned = false;
+    }
+}
+
+
 [AutoLog]
 public static partial class MystiaManager
 {
     private static DayScene.Input.DayScenePlayerInputGenerator _cachedInputGenerator;
-    public static string MapLabel { get; set; } = "";
+
     public static bool IsSprinting { get; set; } = false;
     public static Vector2 InputDirection { get; set; } = Vector2.zero;
 
     public static bool CharacterSpawnedAndInitialized => Common.SceneDirector.instance.characterCollection.ContainsKey("Self");
-
-    public static MapVote MyVote;
-    public static bool IsDayOver = false;
-    public static bool IsPrepOver = false;
-    public static ExtraScene ExtraScene = ExtraScene.Null;
-    public static bool Stunned = false;
+    public static PlayerStatus Status = new();
+    public static string MapLabel => Status.MapLabel;
+    public static MapVote IzakayaVote => Status.IzakayaVote;
+    public static bool IsDayOver => Status.IsDayOver;
+    public static bool IsPrepOver => Status.IsPrepOver;
+    public static Common.UI.Scene Scene => Status.Scene;
+    public static ExtraScene ExtraScene => Status.ExtraScene;
+    public static bool Stunned => Status.Stunned;
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
     private static Sprite originalNightScenePortrayalSprite = null;
@@ -26,15 +50,10 @@ public static partial class MystiaManager
     public static void Initialize()
     {
         Log.LogInfo($"MystiaManager initialized");
-
         _cachedInputGenerator = null;
-        MapLabel = "";
         IsSprinting = false;
         InputDirection = Vector2.zero;
-        MyVote = null;
-        IsDayOver = false;
-        IsPrepOver = false;
-        ExtraScene = ExtraScene.Null;
+        Status.Clear();
     }
 
     public static DayScene.Input.DayScenePlayerInputGenerator GetInputGenerator(bool forceRefresh = false)
@@ -72,7 +91,7 @@ public static partial class MystiaManager
                 var characterUnit = inputGenerator.Character;
                 return characterUnit;        
             case Common.UI.Scene.WorkScene:
-                if (!MystiaManager.CharacterSpawnedAndInitialized)
+                if (!CharacterSpawnedAndInitialized)
                 {
                     Log.LogWarning($"Character 'Self' not found in character collection");
                     return null;
@@ -84,28 +103,8 @@ public static partial class MystiaManager
         }
     }
 
-    private static Rigidbody2D GetRigidbody2D(bool forceRefresh = false)
-    {
-        var characterUnit = GetCharacterUnit(forceRefresh);
-        if (characterUnit == null)
-        {
-            Log.LogWarning($"GetCharacterUnit returned null");
-            return null;
-        }
-        var rb = characterUnit.rb2d;
-        return rb;
-    }
-
-    public static Vector2 GetPosition()
-    {
-        var rb = GetRigidbody2D();
-        if (rb == null)
-        {
-            Log.LogWarning($"GetRigidbody2D returned null");
-            return Vector2.zero;
-        }
-        return rb.position;
-    }
+    private static Rigidbody2D GetRigidbody2D(bool forceRefresh = false) => GetCharacterUnit(forceRefresh)?.rb2d;
+    public static Vector2 GetPosition() => GetRigidbody2D()?.position ?? Vector2.zero;
 
     public static void RestoreCharacterSprite() => UpdateCharacterSprite(originalCompact);
     public static void UpdateCharacterSprite() => UpdateCharacterSprite(PeerManager.GetNPCSpriteSetCompact(MpManager.CharacterType.GetCharacter().Name));
@@ -126,7 +125,7 @@ public static partial class MystiaManager
         }
     }
 
-    public static void StoreOriginalWorkscenePortrayal(bool overrideExisting = false)
+    public static void StoreOriginalWorkScenePortrayal(bool overrideExisting = false)
     {
         if (originalNightScenePortrayalSprite == null || overrideExisting)
         {
@@ -135,7 +134,7 @@ public static partial class MystiaManager
         }
     }
 
-    private static void SetWorkscenePortrayal(Sprite sprite)
+    private static void SetWorkScenePortrayal(Sprite sprite)
     {
         if (sprite != null && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
@@ -143,20 +142,20 @@ public static partial class MystiaManager
             Log.Message($"SetWorkscenePortrayal to {sprite.name}");
         }
     }
-    private static void SetWorkscenePortrayal(int characterId)
+    private static void SetWorkScenePortrayal(int characterId)
     {
         try
         {
             var sprite = GetCharacterPortrayal(characterId);
-            SetWorkscenePortrayal(sprite);
+            SetWorkScenePortrayal(sprite);
         }
         catch (Exception ex)
         {
             Log.Warning($"SetWorkscenePortrayal, {ex.Message}, {ex.StackTrace}");
         }
     }
-    public static void SetWorkscenePortrayal() => SetWorkscenePortrayal(MpManager.CharacterType.GetCharacter().ID);
-    public static void RestoreWorkscenePortrayal() => SetWorkscenePortrayal(originalNightScenePortrayalSprite);
+    public static void SetWorkScenePortrayal() => SetWorkScenePortrayal(MpManager.CharacterType.GetCharacter().ID);
+    public static void RestoreWorkScenePortrayal() => SetWorkScenePortrayal(originalNightScenePortrayalSprite);
 
     public static Sprite GetCharacterPortrayal(int characterId)
     {

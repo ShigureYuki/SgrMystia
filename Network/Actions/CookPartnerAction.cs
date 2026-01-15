@@ -21,14 +21,14 @@ public partial class CookPartnerAction : NetAction
             {
                 if (!MystiaManager.Stunned)
                 {
-                    MystiaManager.Stunned = true;
+                    MystiaManager.Status.Stunned = true;
                     CommandScheduler.EnqueueWithNoCondition(() =>
                     {
                         NightScene.EventUtility.EventManager.Instance.Stun(StunDuration, null, out _);
                         FloatingTextHelper.ShowFloatingTextSelf("被丢进了锅里", StunDuration);
                         Notify.Show($"你被 {MpManager.GetIdentifierCHS(SenderId)} 丢进了锅里！");
                     });
-                    CommandScheduler.DelayExecute(StunDuration, () => MystiaManager.Stunned = false);
+                    CommandScheduler.DelayExecute(StunDuration, () => MystiaManager.Status.Stunned = false);
                 }
             }
             else

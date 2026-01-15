@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using BepInEx;
 using LibCpp2IL;
 
 namespace SgrYuki.Utils;
@@ -475,8 +476,13 @@ public static partial class CommandScheduler
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _intervalTasks
         = new();
 
-    private static void onTimeoutDefault(string text)
-        => Log.Error($"{text} timeout!");
+    private static void OnTimeoutDefault(string text)
+    {
+        if (!text.IsNullOrWhiteSpace())
+        {
+            Log.Error($"{text} timeout!");
+        }
+    }
 
     public static float Now => UnityEngine.Time.unscaledTime;
 
@@ -496,7 +502,7 @@ public static partial class CommandScheduler
         if (execute == null)
             throw new ArgumentNullException(nameof(execute));
 
-        onTimeout ??= () => onTimeoutDefault(executeInfo);
+        onTimeout ??= () => OnTimeoutDefault(executeInfo);
 
         float now = Now;
 
@@ -532,7 +538,7 @@ public static partial class CommandScheduler
         if (execute == null)
             throw new ArgumentNullException(nameof(execute));
 
-        onTimeout ??= () => onTimeoutDefault(executeInfo);
+        onTimeout ??= () => OnTimeoutDefault(executeInfo);
 
         float now = Now;
 
@@ -568,7 +574,7 @@ public static partial class CommandScheduler
         if (execute == null)
             throw new ArgumentNullException(nameof(execute));
 
-        onTimeout ??= () => onTimeoutDefault(executeInfo);
+        onTimeout ??= () => OnTimeoutDefault(executeInfo);
 
         float now = Now;
         float triggerTime = now + delaySeconds;
@@ -996,5 +1002,13 @@ public static class NativeDllExtractor
         stream.CopyTo(file);
 
         return targetPath;
+    }
+}
+
+public class TestClass
+{
+    public static GameData.Profile.DLC1_YuumaBossData Test()
+    {
+        return NightScene.SceneManager.Instance.m_LoadedBossData as GameData.Profile.DLC1_YuumaBossData;
     }
 }

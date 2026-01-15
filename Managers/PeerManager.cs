@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
 
@@ -21,26 +22,25 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public bool MystiaSpriteDayInitialized = false;
     public bool MystiaSpriteNightInitialized = false;
 
-    public string MapLabel { get; private set; }
-    public Common.UI.Scene Scene;
-
     public string IPAddress;
     public string MachineId; 
 
     public string Identifier => $"{CharacterNameCHS}-{MachineId}";
+    public long Latency;
+
 
     private Vector2 actualVelocity;
     private Vector2 positionOffset;
-    private Vector2 currectVelocity;
+    private Vector2 currentVelocity;
 
-    public bool IsDayOver = false;
-    public bool IsPrepOver = false;
-    public ExtraScene ExtraScene = ExtraScene.Null;
-    private bool FirstSync = true;
-
-    public MapVote IzakayaVote;
-
-    public long Latency;
+    public PlayerStatus Status = new();
+    public MapVote IzakayaVote => Status.IzakayaVote;
+    public bool IsDayOver => Status.IsDayOver;
+    public bool IsPrepOver => Status.IsPrepOver;
+    public Common.UI.Scene Scene => Status.Scene;
+    public ExtraScene ExtraScene => Status.ExtraScene;
+    public bool Stunned => Status.Stunned;
+    public string MapLabel => Status.MapLabel;
 
     public System.Collections.Generic.List<string> ActiveDLCLabel = [];
     public System.Collections.Generic.HashSet<int> Recipes { get; set; } = [];
@@ -52,35 +52,9 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void Initialize()
     {
-        MapLabel = "";
-        actualVelocity = Vector2.zero;
-        positionOffset = Vector2.zero;
-        currectVelocity = Vector2.zero;
-        IsDayOver = false;
-        IsPrepOver = false;
-        FirstSync = true;
-        IzakayaVote = null;
-        ExtraScene = ExtraScene.Null;
+        ResetSpeed();
+        Status.Clear();
         Log.LogMessage($"initialized");
-    }
-
-    public bool GetIgnoreCollision()
-    {
-        var character = GetCharacterUnit();
-        if (character == null)
-        {
-            return true;
-        }
-        var self = Common.SceneDirector.Instance?.characterCollection["Self"];
-        if (self == null)
-        {
-            return true;
-        }
-        if (character.cl2d == null || self.cl2d == null)
-        {
-            return true;
-        }
-        return Physics2D.GetIgnoreCollision(character.cl2d, self.cl2d);
     }
 
     public void OnFixedUpdate()
@@ -106,8 +80,8 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         // 实际速度由对端 Kyouko 同步而来
         // 修正速度要保证在「一定时间内」完成位置修正
         // 这里使用较为取巧的方法，使用比较好实现的指数衰减模型（线性还要保存历史数据）
-        currectVelocity = positionOffset / 0.5f / 5f;
-        positionOffset -= currectVelocity * Time.fixedDeltaTime * 5f * characterUnit.sprintMultiplier;
+        currentVelocity = positionOffset / 0.5f / 5f;
+        positionOffset -= currentVelocity * Time.fixedDeltaTime * 5f * characterUnit.sprintMultiplier;
 
         // 这样假设位置偏差为 3px, dt = 0.02s
         // currectVelocity = 3 / 0.5 / 5 = 1.2 px/s
@@ -121,7 +95,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         // https://www.bilibili.com/video/av115571395922890?p=3
 
         // 每 Fixed Frame 都要根据 actualVelocity + currectVelocity 设置实际速度
-        var velocity = actualVelocity + currectVelocity;
+        var velocity = actualVelocity + currentVelocity;
         if (velocity.magnitude < 0.01f)
         {
             SetMoving(false);
@@ -139,6 +113,13 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 position.y
             ); // TODO: 也许有更优雅的方式？
         }
+    }
+
+    public void ResetSpeed()
+    {
+        currentVelocity = Vector2.zero;
+        actualVelocity = Vector2.zero;
+        positionOffset = Vector2.zero;
     }
 
     public CharacterControllerUnit GetCharacterUnit()
@@ -188,14 +169,14 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
     }
 
-    public static CharacterControllerUnit GetCharacterUnit(PlayerCharacter.Character cha)
+    public static CharacterControllerUnit GetCharacterUnit(PlayerCharacter.Character cha, bool spawnIfNull = true)
     {
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
                 return DayScene.DaySceneMap.TryGetCharacter(cha.Name)?.Character;        
             case Common.UI.Scene.WorkScene:
-                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.Name))
+                if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.Name) && spawnIfNull)
                 {
                     Log.LogWarning($"Character '{cha.Name}' not found in character collection, try respawn..");
                     CommandScheduler.Enqueue(
@@ -205,47 +186,16 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                     );
                     return null;
                 }
-                return Common.SceneDirector.Instance.characterCollection[cha.Name];
+                if (Common.SceneDirector.Instance.characterCollection.TryGetValue(cha.Name, out var unit)) return unit;
+                return null;
             default:
                 Log.LogWarning($"GetCharacterComponent called in invalid scene");
                 return null;
         }
     }
 
-    public CharacterConditionComponent GetCharacterComponent()
-    {
-        var characterUnit = GetCharacterUnit();
-        if (characterUnit == null)
-        {
-            return null;
-        }
-        var component = characterUnit.GetComponent<CharacterConditionComponent>();
-        if (component == null)
-        {
-            Log.LogWarning($"CharacterConditionComponent of '{CharacterName}' is null");
-            return null;
-        }
-
-        return component;
-    }
-
-    public Rigidbody2D GetRigidbody2D()
-    {
-        var characterUnit = GetCharacterUnit();
-        if (characterUnit == null)
-        {
-            return null;
-        }
-
-        var rb = characterUnit.rb2d;
-        if (rb == null)
-        {
-            Log.LogWarning($"Rigidbody2D of '{CharacterName}' is null");
-            return null;
-        }
-
-        return rb;
-    }
+    public CharacterConditionComponent GetCharacterComponent() => GetCharacterUnit()?.GetComponent<CharacterConditionComponent>();
+    public Rigidbody2D GetRigidbody2D() => GetCharacterUnit()?.rb2d;
 
     public void SetMoving(bool isMoving)
     {
@@ -286,18 +236,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         Log.LogDebug($"Update input direction: ({inputDirection.x}, {inputDirection.y})");
     }
 
-    public void UpdateSprintState(bool isSprinting)
-    {
-        var characterUnit = GetCharacterUnit();
-        if (characterUnit == null)
-        {
-            Log.Debug($"Failed to get CharacterControllerUnit for {CharacterName}");
-            return;
-        }
-        characterUnit.sprintMultiplier = isSprinting ? 1.5f : 1.0f;
-        Log.LogDebug($"Update sprint state: {isSprinting}");
-    }
-
+    public void UpdateSprintState(bool isSprinting) => GetCharacterUnit()?.sprintMultiplier = isSprinting ? 1.5f : 1.0f;
     public void UpdateOffsetPosition(Vector2 syncPosition)
     {
         var characterUnit = GetCharacterUnit();
@@ -312,39 +251,16 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         {
             Log.Debug($"Position offset too large ({positionOffset.magnitude}), teleporting {CharacterName} to sync position");
             RunTimeDayScene.MoveCharacter(CharacterName, MapLabel, syncPosition, 0, out var oldNPCData);
-            GetCharacterUnit().rb2d.position = syncPosition;
+            characterUnit.rb2d.position = syncPosition;
             positionOffset = Vector2.zero;
         }
 
     }
-    public void SetMoveSpeed(float speed)
-    {
-        var characterUnit = GetCharacterUnit();
-        if (characterUnit == null)
-        {
-            Log.LogWarning($"Failed to get CharacterControllerUnit for {CharacterName}");
-            return;
-        }
-        if (characterUnit.MoveSpeedMultiplier == speed)
-        {
-            return;
-        }
-        characterUnit.MoveSpeedMultiplier = speed;
-        Log.LogDebug($"{CharacterName} move speed set to {speed}");
-    }
+    public void SetMoveSpeed(float speed) => GetCharacterUnit()?.MoveSpeedMultiplier = speed;
 
     [OnMainThread]
     public void SyncFromPeer(string mapLabel, bool isSprinting, Vector2 inputDirection, Vector2 position)
     {
-        if (FirstSync)
-        {
-            GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterName, mapLabel, position, 0, out var oldNPCData);
-            TryAddHeightProcessor();
-            IgnoreCollisionWithSelf();
-            FirstSync = false;
-            Log.LogWarning($"First sync received, added HeightProcessor to {CharacterName}");
-        }
-
         /*
             MetaMiku 注
                 UpdateInputDirection 被触发时会触发更新，每个同步包会同步 mapLabel, isSprinting, 速度, 位置
@@ -355,7 +271,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         if (mapLabel != MapLabel)
         {
             Log.LogMessage($"{CharacterName} map changed from {MapLabel} to {mapLabel}, teleporting to new position");
-            MapLabel = mapLabel;
+            Status.MapLabel = mapLabel;
             GameData.RunTime.DaySceneUtility.RunTimeDayScene.MoveCharacter(CharacterName, mapLabel, position, 0, out var oldNPCData);
             TryAddHeightProcessor();
             UpdateInputDirection(inputDirection);
@@ -463,9 +379,35 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     }
 
     [OnMainThread]
-    public void IgnoreCollisionWithSelf(bool ignore = true)
+    public static void EnableCollision(CharacterControllerUnit unit, bool enable = true)
     {
-        IgnoreCollision(GetCharacterUnit(), MystiaManager.GetCharacterUnit(), ignore);
+        unit?.UpdateColliderStatus(enable);
+        unit?.rb2d?.isKinematic = !enable;
+    }
+
+    [OnMainThread]
+    public bool GetIgnoreCollisionWithSelf()
+    {
+        var character = GetCharacterUnit();
+        if (character == null)
+        {
+            return true;
+        }
+        var self = Common.SceneDirector.Instance?.characterCollection["Self"];
+        if (self == null || character.cl2d == null || self.cl2d == null)
+        {
+            return true;
+        }
+        return Physics2D.GetIgnoreCollision(character.cl2d, self.cl2d);
+    }
+
+    [OnMainThread]
+    public void IgnoreCollisionWithSelf(bool ignore = true) => IgnoreCollisionWithSelf(GetCharacterUnit(), ignore);
+
+    [OnMainThread]
+    public static void IgnoreCollisionWithSelf(CharacterControllerUnit unit, bool ignore = true)
+    {
+        IgnoreCollision(unit, MystiaManager.GetCharacterUnit(), ignore);
         Log.Debug($"IgnoreCollisionWithSelf set to {ignore}");
     }
 
@@ -477,6 +419,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             Log.Debug($"IgnoreCollision: a is null: {a == null}, b is null: {b == null}");
             return;
         }
+        if (a == b) return;
         try
         {
             Physics2D.IgnoreCollision(a.cl2d, b.cl2d, ignore);
@@ -486,6 +429,27 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         {
             Log.Warning($"set ignore collision fail, reason {ex.Message}, stacktrace {ex.StackTrace}");
         }
+    }
+
+    [OnMainThread]
+    public static void CharacterListIgnoreCollisionWithEachOther(bool ignore = true)
+    {
+        PlayerCharacter.CharacterList.ForEach((cha1) =>
+        {
+            PlayerCharacter.CharacterList.ForEach((cha2) =>
+            {
+                IgnoreCollision(GetCharacterUnit(cha1, false), GetCharacterUnit(cha2, false), ignore);
+            });
+        });
+    }
+
+    [OnMainThread]
+    public static void CharacterListIgnoreCollisionWithSelf(bool ignore = true)
+    {
+        PlayerCharacter.CharacterList.ForEach((cha1) =>
+        {
+            IgnoreCollisionWithSelf(GetCharacterUnit(cha1, false), ignore);
+        });
     }
 
     [OnMainThread]

@@ -65,7 +65,7 @@ public partial class DaySceneManagerPatch
             return true;
         }
 
-        MystiaManager.IsDayOver = true;
+        MystiaManager.Status.IsDayOver = true;
         Notify.ShowOnMainThread($"你已经准备好营业啦！");
         ReadyAction.Send(ReadyType.DayOver);
         if (MpManager.IsConnectedHost)

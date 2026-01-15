@@ -58,7 +58,7 @@ public partial class MapVoteAction : NetAction
             Notify.ShowOnMainThread($"{Sender.CharacterNameCHS} 为 {Vote.GetDescription()} 投了一票，当前 {votes} 票");
         }
         MpManager.IfDecidedMapThenTransit();
-        Sender.IzakayaVote = Vote;
+        Sender.Status.IzakayaVote = Vote;
         // Dialog.ShowInformDialog(Vote.Label, Vote.Level, null); 
     }
 
