@@ -58,59 +58,57 @@ public partial class GuestGenNormalOrderAction : NetAction
             }
         }
 
-#pragma warning disable CS8321 // 已声明本地函数，但从未使用过
-        void onTimeout()
-        {
-            int desk = WorkSceneManager.GetGuestDeskcode(GuestUUID);
-            Log.Error($"{exeInfo} timeout, desk {desk}");
-            WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Null);
-            void GenNormalOrderLeaveFromDesk()
-            {
-                var guest = WorkSceneManager.GetGuest(GuestUUID);
-                if (WorkSceneManager.IsGuestNotNull(guest) && desk != -1)
-                {
-                    Log.Warning($"{exeInfo} timeout, calling RemoveGuestAndOrder");
-                    WorkSceneManager.RemoveGuestAndOrder(desk);
-                }
-                WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Left);
-            }
-            WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: () => !MpManager.InStory,
-                    executeInfo: $"GenNormalOrder-LeaveFromDesk: guid {GuestUUID}",
-                    execute: GenNormalOrderLeaveFromDesk,
-                    timeoutSeconds: 15
-                );
-            WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: () => WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left) && !MpManager.InStory,
-                    executeInfo: $"GenNormalOrder-Respawned: guid {GuestUUID}",
-                    execute: () => GuestSeatedAction.Respawn(GuestUUID),
-                    timeoutSeconds: 15
-                );
-            WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: () => GuestSeatedAction.ExecuteWhen(GuestUUID, desk),
-                    executeInfo: $"Seated again: guid {GuestUUID}, DeskId {desk}",
-                    execute: () => GuestSeatedAction.Execute(GuestUUID, desk, -1, true),
-                    timeoutSeconds: 15
-                );
+        // void onTimeout()
+        // {
+        //     int desk = WorkSceneManager.GetGuestDeskcode(GuestUUID);
+        //     Log.Error($"{exeInfo} timeout, desk {desk}");
+        //     WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Null);
+        //     void GenNormalOrderLeaveFromDesk()
+        //     {
+        //         var guest = WorkSceneManager.GetGuest(GuestUUID);
+        //         if (WorkSceneManager.IsGuestNotNull(guest) && desk != -1)
+        //         {
+        //             Log.Warning($"{exeInfo} timeout, calling RemoveGuestAndOrder");
+        //             WorkSceneManager.RemoveGuestAndOrder(desk);
+        //         }
+        //         WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Left);
+        //     }
+        //     WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: () => !MpManager.InStory,
+        //             executeInfo: $"GenNormalOrder-LeaveFromDesk: guid {GuestUUID}",
+        //             execute: GenNormalOrderLeaveFromDesk,
+        //             timeoutSeconds: 15
+        //         );
+        //     WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: () => WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left) && !MpManager.InStory,
+        //             executeInfo: $"GenNormalOrder-Respawned: guid {GuestUUID}",
+        //             execute: () => GuestSeatedAction.Respawn(GuestUUID),
+        //             timeoutSeconds: 15
+        //         );
+        //     WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: () => GuestSeatedAction.ExecuteWhen(GuestUUID, desk),
+        //             executeInfo: $"Seated again: guid {GuestUUID}, DeskId {desk}",
+        //             execute: () => GuestSeatedAction.Execute(GuestUUID, desk, -1, true),
+        //             timeoutSeconds: 15
+        //         );
 
-            var exeInfoGenOrder = $"{exeInfo} execute after respawn";
-            WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: executeWhen,
-                    executeInfo: exeInfoGenOrder,
-                    execute: () => executeGenOrder(0),
-                    timeoutSeconds: 15,
-                    onTimeout: () =>
-                    {
-                        Log.Error($"{exeInfoGenOrder} timeout, try remove");
-                        GenNormalOrderLeaveFromDesk();
-                    }
-                );
-        }
-#pragma warning restore CS8321 // 已声明本地函数，但从未使用过
+        //     var exeInfoGenOrder = $"{exeInfo} execute after respawn";
+        //     WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: executeWhen,
+        //             executeInfo: exeInfoGenOrder,
+        //             execute: () => executeGenOrder(0),
+        //             timeoutSeconds: 15,
+        //             onTimeout: () =>
+        //             {
+        //                 Log.Error($"{exeInfoGenOrder} timeout, try remove");
+        //                 GenNormalOrderLeaveFromDesk();
+        //             }
+        //         );
+        // }
 
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,

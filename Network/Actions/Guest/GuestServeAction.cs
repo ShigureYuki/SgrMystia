@@ -36,24 +36,23 @@ public partial class GuestServeAction : NetAction
             return;
         }
 
-        void setPanelOpenContext()
-        {
-            // var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
-            // var recoverPatientAction = new Action<int>(count => guest.AddPatient(count * 15));
-            // var setFoodVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual);
-            // var setBeverageVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual);
-            // var context = new NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext
-            // {
-            //     operatingOrder = order,
-            //     onOrderEvaluate = onOrderEvalAction,
-            //     onRecoverPatient = recoverPatientAction,
-            //     onFoodDelieverStatusUpdated = setFoodVisualAction,
-            //     onBevDelieverStatusUpdated = setBeverageVisualAction,
-            //     currentGuestController = guest
-            // };
-            // WorkSceneServePannelPatch.instanceRef?.OpenContext = new Il2CppSystem.Nullable<NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext>(context);
-        
-        }
+        // void setPanelOpenContext()
+        // {
+        //     var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
+        //     var recoverPatientAction = new Action<int>(count => guest.AddPatient(count * 15));
+        //     var setFoodVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual);
+        //     var setBeverageVisualAction = new Action<UnityEngine.Sprite>(TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual);
+        //     var context = new NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext
+        //     {
+        //         operatingOrder = order,
+        //         onOrderEvaluate = onOrderEvalAction,
+        //         onRecoverPatient = recoverPatientAction,
+        //         onFoodDelieverStatusUpdated = setFoodVisualAction,
+        //         onBevDelieverStatusUpdated = setBeverageVisualAction,
+        //         currentGuestController = guest
+        //     };
+        //     WorkSceneServePannelPatch.instanceRef?.OpenContext = new Il2CppSystem.Nullable<NightScene.UI.GuestManagementUtility.WorkSceneServePannel.PannelOpenContext>(context);
+        // }
 
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,

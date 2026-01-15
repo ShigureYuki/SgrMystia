@@ -52,6 +52,7 @@ public static partial class MpManager
     public static bool IsHost => Role == ROLE.Host || Role == ROLE.Both;
     public static bool IsClient => Role == ROLE.Client;
     public static string RoleTag => IsHost ? "[S]" : "[C]";
+    public static string RoleName => IsHost ? "Host" : "Client";
     public static Common.UI.Scene LocalScene => MystiaManager.Scene;
     public static bool PeerServerOutWorkScene => IsConnectedClient 
         && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 

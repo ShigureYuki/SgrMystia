@@ -46,32 +46,32 @@ public partial class GuestSeatedAction : NetAction
 
         void respawn() => Respawn(GuestUUID);
 
-        void onTimeout()
-        {
-            if (WorkSceneManager.IsGuestNotNull(GuestUUID))
-            {
-                Log.Warning($"{executeInfo} timeout, calling RemoveGuestAndOrder");
-                WorkSceneManager.RemoveGuestAndOrder(DeskId);
-            }
-            else
-            {
-                Log.LogWarning($"Seated timeout for {GuestUUID}, guest is null, will re-generate");
-                WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: () => !MpManager.InStory,
-                    executeInfo: $"Seated-Respawned: guid {GuestUUID}",
-                    execute: respawn
-                );
-                WorkSceneManager.EnqueueGuestCommand(
-                    key: GuestUUID,
-                    executeWhen: executeWhen,
-                    executeInfo: $"Seated again: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}",
-                    execute: onExecute,
-                    timeoutSeconds: 15
-                );
-            }
-            onExecute();
-        }
+        // void onTimeout()
+        // {
+        //     if (WorkSceneManager.IsGuestNotNull(GuestUUID))
+        //     {
+        //         Log.Warning($"{executeInfo} timeout, calling RemoveGuestAndOrder");
+        //         WorkSceneManager.RemoveGuestAndOrder(DeskId);
+        //     }
+        //     else
+        //     {
+        //         Log.LogWarning($"Seated timeout for {GuestUUID}, guest is null, will re-generate");
+        //         WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: () => !MpManager.InStory,
+        //             executeInfo: $"Seated-Respawned: guid {GuestUUID}",
+        //             execute: respawn
+        //         );
+        //         WorkSceneManager.EnqueueGuestCommand(
+        //             key: GuestUUID,
+        //             executeWhen: executeWhen,
+        //             executeInfo: $"Seated again: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}",
+        //             execute: onExecute,
+        //             timeoutSeconds: 15
+        //         );
+        //     }
+        //     onExecute();
+        // }
 
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,

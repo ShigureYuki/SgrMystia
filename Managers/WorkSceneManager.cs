@@ -141,7 +141,6 @@ public static partial class WorkSceneManager
     public static void DelayedSafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) 
         => CommandScheduler.DelayExecute(1, () => SafeAddMaxPatient(guest, patientSecs));
 
-    public static bool RemoveOccupiedDesk(int deskcode) => GuestsManager.instance.occupiedDesks.Remove(deskcode);
 
 
     //private static int getGuestControllerHashCode(GuestGroupController controller) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(controller);
@@ -373,7 +372,8 @@ public static partial class WorkSceneManager
             seatDir.RemoveAt(deskSeat);
         }
     }
-
+    public static bool RemoveOccupiedDesk(int deskcode) => GuestsManager.instance.occupiedDesks.Remove(deskcode);
+    
     public static bool RemoveGuestAndOrder(int deskId)
     {
         var guest = GuestsManager.instance.GetInDeskGuest(deskId);
