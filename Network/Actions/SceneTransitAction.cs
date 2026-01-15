@@ -41,10 +41,6 @@ public partial class SceneTransitAction : NetAction
         else
         {
             Sender.ExtraScene = ExtraScene;
-            if (ExtraScene == ExtraScene.HakugyokurouChallenge_Finished && WorkSceneManager.InHakugyokurouChallenge && MpManager.LocalScene == Common.UI.Scene.WorkScene)
-            {
-                CommandScheduler.EnqueueWithNoCondition(() => NightScene.EventUtility.EventManager.Instance.FundEdit(3000, NightScene.EventUtility.EventManager.MathOperation.Set));
-            }
         }
         return;
         // Disabled this logic because if we cannot judge if peer is in story now.

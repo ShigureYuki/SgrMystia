@@ -32,8 +32,8 @@ public partial class GuestsManagerPatch
         return result;
     }
     [HarmonyPatch(nameof(GuestsManager.PostInitializeGuestGroup))]
-    [HarmonyPostfix]
-    public static void PostInitializeGuestGroup_Postfix(GuestGroupController initializedController)
+    [HarmonyPrefix]
+    public static void PostInitializeGuestGroup_Prefix(GuestGroupController initializedController)
     {
         if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
@@ -607,6 +607,24 @@ public partial class GuestsManagerPatch
             Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}");
             WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);
         }
+    }
+
+    [HarmonyPatch(nameof(GuestsManager.SetNormalManualControlledOrder))]
+    [HarmonyPostfix]
+    public static void SetNormalManualControlledOrder_Postfix(
+        GuestsManager __instance, GuestGroupController manualControlled, int foodId, int bevId, 
+        Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
+    {
+        Log.LogInfo($"SetNormalManualControlledOrder_Postfix postfix called {manualControlled.GetGuestUUID()}, food {foodId}, bev {bevId}");
+    }
+
+    [HarmonyPatch(nameof(GuestsManager.SetSpecialManualControlledOrder))]
+    [HarmonyPostfix]
+    public static void SetSpecialManualControlledOrder_Postfix(
+        GuestsManager __instance, GuestGroupController manualControlled, int foodTag, int bevTag, 
+        Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
+    {
+        Log.LogInfo($"SetSpecialManualControlledOrder_Postfix postfix called {manualControlled.GetGuestUUID()}, food {foodTag}, bev {bevTag}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.TryCloseIzakaya))]

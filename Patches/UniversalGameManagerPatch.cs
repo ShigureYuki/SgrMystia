@@ -95,7 +95,7 @@ public partial class UniversalGameManagerPatch
     [HarmonyPrefix]
     public static void LoadScene_Prefix(Scene scene)
     {
-        // if (MpManager.IsConnected)
+        if (MpManager.IsConnected)
         {
             Panel.CloseActivePanelsBeforeSceneTransit();
             if (MpManager.LocalScene == Scene.DayScene && scene == Scene.WorkScene)
