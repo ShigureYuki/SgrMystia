@@ -9,6 +9,19 @@ using SgrYuki.Utils;
 
 namespace MetaMystia;
 
+[HarmonyPatch]
+[AutoLog]
+public partial class NightScene_SceneManager__c__DisplayClass62_0_Patch
+{
+    [HarmonyPatch(typeof(NightScene.SceneManager.__c__DisplayClass62_0), nameof(NightScene.SceneManager.__c__DisplayClass62_0._InitializeAsGeneralWorkScene_b__0))]
+    [HarmonyPrefix]
+    public static void InitializeAsGeneralWorkScene_Prefix()
+    {
+        // This patch is for Reimu Protection spell card
+        Log.Info("_InitializeAsGeneralWorkScene_b__0 called");
+    }
+}
+
 [HarmonyPatch(typeof(NightScene.GuestManagementUtility.GuestsManager))]
 [AutoLog]
 public partial class GuestsManagerPatch
@@ -226,12 +239,13 @@ public partial class GuestsManagerPatch
             return true;
         }
 
+        bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+        if (IsReimuSpellCardTriggered)
+        {
+            return true;
+        }
         if (MpManager.IsClient && MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
-            if (Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene"))
-            {
-                return true;
-            }
             return false;
         }
 
@@ -249,8 +263,9 @@ public partial class GuestsManagerPatch
             LeaveType = leaveType,
             OverrideSpawnPosition = overrideSpawnPosition.GetValueOrDefault()
         };
-        // stored in PostInitializeGuestGroup_Prefix
+        // should be stored in PostInitializeGuestGroup_Prefix, which will be called by SpawnSpecialGuestGroup_Original
         var uuid = WorkSceneManager.GetGuestUUID(__result);
+        if (uuid == null) return false;
         GuestSpawnAction.Send(uuid, info);
         WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Generated);
         return false;

@@ -12,14 +12,16 @@ public partial class GuestInviteAction : NetAction
     public List<int> InvitedGuestIDs;
     public override void OnReceivedDerived()
     {
-        
-        PluginManager.Instance.RunOnMainThread(() =>
+        if (MpManager.IsConnectedHost)
         {
-            foreach (var item in InvitedGuestIDs.Where(item => DLCManager.SpecialGuestAvailable(item)))
+            PluginManager.Instance.RunOnMainThread(() =>
             {
-                StatusTrackerPatch.RecordInvitedGuest_Original(GameData.RunTime.Common.StatusTracker.Instance, item);
-            }
-        });
+                foreach (var item in InvitedGuestIDs.Where(item => DLCManager.SpecialGuestAvailable(item)))
+                {
+                    StatusTrackerPatch.RecordInvitedGuest_Original(GameData.RunTime.Common.StatusTracker.Instance, item);
+                }
+            });
+        }
     }
 
     public static void Send(List<int> invitedGuestIDs)

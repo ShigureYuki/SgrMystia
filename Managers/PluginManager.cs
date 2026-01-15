@@ -128,7 +128,7 @@ public partial class PluginManager : MonoBehaviour
             }
             if (Input.GetKeyDown(KeyCode.KeypadMultiply))
             {
-                MpManager.Start(MpManager.ROLE.Both);
+                MpManager.Start(MpManager.ROLE.Host);
             }
             if (Input.GetKeyDown(KeyCode.KeypadMinus))
             {

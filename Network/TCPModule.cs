@@ -307,7 +307,7 @@ public sealed partial class TcpServer : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Warning($"[S] unexpected exception {ex.Message}");
+            Log.Warning($"[S] unexpected exception {ex.Message}, {ex.StackTrace}");
         }
         return false;
     }

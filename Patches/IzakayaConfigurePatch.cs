@@ -111,7 +111,7 @@ public partial class IzakayaConfigurePatch
     [HarmonyPrefix]
     public static void StoreFood_Prefix(Sellable sellable)
     {
-        Log.LogWarning(sellable.ToString());
+        Log.Message($"StoreFood_Prefix called: {sellable.ToString()}");
         if (_skipPatchStoreFood) return;
         if (!MpManager.IsConnected) return;
 
