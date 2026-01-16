@@ -39,11 +39,10 @@ public partial class SellableFood
             return food;
         }
 
-        if (cooker != null)
+        if (cooker != null && cooker?.Id != null)
         {
             var b = NightScene.CookingUtility.CookSystemManager.Instance?.registeredSellables.TryAdd(food.RunTimeGUID.Value, cooker);
-            Log.Info($"registeredSellables tryadd result {b}");
-
+            Log.Info($"registeredSellables tryadd {food.RunTimeGUID.Value} => {cooker?.Id}, result {b}");
         } 
         return food;
     }

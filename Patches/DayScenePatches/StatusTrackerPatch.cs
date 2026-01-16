@@ -18,6 +18,7 @@ public static partial class StatusTrackerPatch
         if (MpManager.IsConnected)
         {
             NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 邀请了 {guestId.GetSpecialGuestLang().BriefName}");
+            Notify.ShowOnMainThread($"你 邀请了 {guestId.GetSpecialGuestLang().BriefName}");
         }
     }
     

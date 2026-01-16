@@ -333,16 +333,17 @@ public partial class GuestsManagerPatch
         if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(toLeave);
-            if (uuid == null) return true;
             Log.LogInfo($"LeaveFromDesk_Prefix called, {uuid} leaving");
+
+            if (uuid == null) return true;
+            if (WorkSceneManager.IsGuestNull(toLeave))
+            {
+                Log.LogError($"{uuid} toLeave or its component is null, will stop executing LeaveFromDesk");
+                return false;
+            }
 
             if (MpManager.IsClient)
             {
-                if (WorkSceneManager.IsGuestNull(toLeave))
-                {
-                    Log.LogError($"{uuid} toLeave or its component is null, will stop executing LeaveFromDesk");
-                    return false;
-                }
                 return WorkSceneManager.CheckStatus(uuid, WorkSceneManager.Status.Left);
             }
             else
@@ -646,7 +647,7 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]
     public static void TryCloseIzakaya_Postfix(GuestsManager __instance)
     {
-        Log.LogWarning("TryCloseIzakaya called!");
+        Log.Message("TryCloseIzakaya called!");
         IzakayaCloseAction.Send();
     }
 
