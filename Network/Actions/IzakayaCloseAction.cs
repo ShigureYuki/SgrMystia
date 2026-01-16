@@ -20,7 +20,6 @@ public partial class IzakayaCloseAction : NetAction
                     WorkSceneManager.ModifyWorkTimeLeft(1); 
                 }
             }
-            // static void onServer() { NightGuestManager.ModifyWorkTimeLeft(0); GuestsManagerPatch.TryCloseIzakaya_Original(NightScene.GuestManagementUtility.GuestsManager.Instance); }
             static void onServer() => onClient();
             if (MpManager.IsConnected && !NightScene.GuestManagementUtility.GuestsManager.Instance.isIzakayaClosing)
             {

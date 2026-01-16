@@ -9,7 +9,7 @@ namespace MetaMystia;
 
 [HarmonyPatch(typeof(NightScene.SceneManager))]
 [AutoLog]
-public partial class NightSceneManagerPatch
+public static partial class NightSceneManagerPatch
 {
     public const string NotifyWorktimeIntervalCommandID = "NotifyWorktimeInterval";
 
