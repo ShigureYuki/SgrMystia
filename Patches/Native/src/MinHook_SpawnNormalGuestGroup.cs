@@ -2,8 +2,6 @@ using System;
 using System.Runtime.InteropServices;
 using DEYU.Utils;
 using GameData.Core.Collections.CharacterUtility;
-using GameData.Core.Collections.NightSceneUtility;
-using HarmonyLib;
 using Il2CppInterop.Runtime;
 using NightScene.GuestManagementUtility;
 using SgrYuki.Utils;
@@ -28,18 +26,28 @@ public static partial class MinHook_SpawnNormalGuestGroup
         [MarshalAs(UnmanagedType.I1)] bool shouldFade,
         IntPtr method
     );
-    
+
     public static void InstallHook()
     {
-        _hook = Hook_SpawnNormalGuestGroup;
+        // const long GameAssemblyAddress = 0x7FFD6A700000;
+        // const long FinalAddress = 0x7FFD6ABDEC10;
 
-        hookManager.InstallHookByOffset(
-            GameAssembly,
-            0x4DEC10,
-            _hook
-        );
+        Il2CppSystem.Type[] argTypes =
+            [
+                Il2CppType.From(typeof(Il2CppSystem.Collections.Generic.IEnumerable<GameData.Core.Collections.NightSceneUtility.NormalGuest>)),
+                Il2CppType.From(typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>)),
+                Il2CppType.From(typeof(GuestGroupController.LeaveType)),
+                Il2CppType.From(typeof(int)),
+                Il2CppType.From(typeof(bool))
+            ];
+        var methodPtr = HookManager.GetMethodPtr(typeof(GuestsManager), nameof(GuestsManager.SpawnNormalGuestGroup), argTypes);
+        
+        _hook = Hook_SpawnNormalGuestGroup;
+        hookManager.InstallHookByAddress(methodPtr, _hook);
+        // hookManager.InstallHookByOffset(GameAssembly, 0x4DEC10, _hook);
 
         _original = Marshal.GetDelegateForFunctionPointer<SpawnNormalGuestGroupDelegate>(hookManager.OriginalFunction);
+        Log.Info("Installed hook for  NightScene.GuestManagementUtility.GuestsManager:SpawnNormalGuestGroup/5");
     }
 
     static IntPtr Hook_SpawnNormalGuestGroup(
@@ -52,7 +60,6 @@ public static partial class MinHook_SpawnNormalGuestGroup
         IntPtr method)
     {
         Log.Info("Hook_SpawnNormalGuestGroup called");
-        
         if (!GuestsManagerPatch.SpawnNormalGuestGroup_WithArg_Manual_Call 
             && MpManager.IsConnectedClient 
             && MpManager.LocalScene == Common.UI.Scene.WorkScene 

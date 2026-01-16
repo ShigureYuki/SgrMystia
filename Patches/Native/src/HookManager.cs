@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
 
 namespace MetaMystia;
 
@@ -108,7 +109,7 @@ public class HookManager
         }
 
         Console.WriteLine(
-            $"Hook installed at {moduleName}+0x{functionOffset:X} = 0x{_targetFunction:X}"
+            $"Hook installed at {moduleName}:0x{moduleBase:X}+0x{functionOffset:X} = 0x{_targetFunction:X}"
         );
     }
 
@@ -149,6 +150,50 @@ public class HookManager
         Console.WriteLine(
             $"Hook installed at 0x{_targetFunction.ToInt64():X}"
         );
+    }
+
+
+    public static IntPtr GetMethodPtr<ClassType>(string functionName, int functionArgsCount)
+    {
+        var classPtr = IL2CPP.il2cpp_class_from_il2cpp_type(Il2CppClassPointerStore<ClassType>.NativeClassPtr);
+        var ptr = IL2CPP.il2cpp_class_get_method_from_name(classPtr, functionName, functionArgsCount);
+        return GetRealMethodPtr(ptr);
+    }
+
+    public static IntPtr GetMethodPtr(Type classType, string functionName, int functionArgsCount)
+    {
+        var il2cppType = Il2CppType.From(classType);
+        var classPtr = IL2CPP.il2cpp_class_from_il2cpp_type(il2cppType.TypeHandle.Value);
+        var ptr = IL2CPP.il2cpp_class_get_method_from_name(classPtr, functionName, functionArgsCount);
+        return GetRealMethodPtr(ptr);
+    }
+
+    public static IntPtr GetMethodPtr(Type classType, string functionName, Il2CppSystem.Type[] argTypes)
+    {
+        var il2cppType = Il2CppType.From(classType);
+        var il2cppMethod = il2cppType.GetMethod(functionName, argTypes);
+        var ptr = IL2CPP.il2cpp_method_get_from_reflection(il2cppMethod.Pointer);
+        // var ptr = il2cppMethod.MethodHandle.Value      also ok
+        return GetRealMethodPtr(ptr);
+    }
+
+
+    private static IntPtr GetRealMethodPtr(IntPtr methodInfoPtr)
+    {
+        unsafe
+        {
+            IntPtr methodPointer = *(IntPtr*)(methodInfoPtr + 0x0);
+            return methodPointer;
+        }
+    }
+
+    private static IntPtr GetRealVirtualMethodPtr(IntPtr methodInfoPtr)
+    {
+        unsafe
+        {
+            IntPtr methodPointer = *(IntPtr*)(methodInfoPtr + IntPtr.Size);
+            return methodPointer;
+        }
     }
 
     public void UninstallHook()
