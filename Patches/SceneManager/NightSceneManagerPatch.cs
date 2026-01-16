@@ -39,6 +39,10 @@ public static partial class NightSceneManagerPatch
                 }
                 var position = MystiaManager.Position;
                 MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
+                if (!MpManager.InStory)
+                {
+                    MpManager.PeerList.ForEach((peer) => peer.EnableCollision(true));
+                }
                 PeerManager.CharacterListIgnoreCollisionWithEachOther();
                 PeerManager.CharacterListIgnoreCollisionWithSelf();
 

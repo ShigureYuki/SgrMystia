@@ -29,6 +29,10 @@ public partial class DaySceneManagerPatch
                     {
                         MystiaManager.UpdateCharacterSprite();
                     }
+                    if (!MpManager.InStory)
+                    {
+                        MpManager.PeerList.ForEach((peer) => peer.EnableCollision(true));
+                    }
                 },
                 timeoutSeconds: 120
             );
@@ -98,6 +102,8 @@ public partial class DaySceneManagerPatch
         if (MpManager.IsConnected && !MpManager.InStory)
         {
             SyncAction.Send();
+            NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 前往了 {Utils.GetMapLabelNameCN(targetMapLabel)}");
+            CommandScheduler.EnqueueWithNoCondition(() => MpManager.PeerList.ForEach((peer) => peer.TryAddHeightProcessor()));
         }
     }
 }

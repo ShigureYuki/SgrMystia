@@ -243,9 +243,15 @@ public static partial class MpManager
         }
         Log.Message($"Peer id {peerId}, {peer.Identifier} connected");
         CommandScheduler.Enqueue(
-            executeWhen: () => peer.GetCharacterUnit() != null, 
-            execute: () => peer.EnableCollision());
-        
+            executeWhen: () => peer.GetCharacterUnit() != null,
+            execute: () =>
+            {
+                if (!InStory)
+                {
+                    peer.EnableCollision();
+                }
+            });
+
         // PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
         Peers[peerId] = peer;
         PeerCharacterSet.Add(peer.CharacterType);
@@ -264,9 +270,13 @@ public static partial class MpManager
     {
         Log.Message($"OnDisconnectedFromHost called");
         if (Peers.IsEmpty) return;
-        foreach (var (id, _) in Peers)
+        foreach (var (id, peer) in Peers)
         {
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+            CommandScheduler.Enqueue(
+                executeWhen: () => peer.GetCharacterUnit() != null,
+                execute: () => peer.EnableCollision(false)
+            );
         }
         CommandScheduler.EnqueueWithNoCondition(() =>
         {

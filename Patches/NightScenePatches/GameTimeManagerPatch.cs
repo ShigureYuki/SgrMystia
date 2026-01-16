@@ -8,6 +8,9 @@ namespace MetaMystia;
 [AutoLog]
 public partial class GameTimeManagerPatch
 {
+    public const string StoryStartActionKey = "story_start_disable_collision";
+    public const string StoryStopActionKey = "story_over_enable_collision";
+
     [HarmonyPatch(nameof(Common.TimelineExtestion.GameTimeManager.SetGameTimeMode))]
     [HarmonyPrefix]
     public static void SetGameTimeMode_Prefix(Common.TimelineExtestion.GameTimeManager __instance, ref Common.TimelineExtestion.GameTimeManager.TimeMode mode)
@@ -22,13 +25,16 @@ public partial class GameTimeManagerPatch
     [HarmonyPrefix]
     public static void OnPlayableDirectorPlayed_Prefix(Common.TimelineExtestion.GameTimeManager __instance, UnityEngine.Playables.PlayableDirector playableDirector)
     {
+        
         var onStopped = (UnityEngine.Playables.PlayableDirector _) =>
         {
+            CommandScheduler.RemoveKeyFromKeyQueue(StoryStartActionKey);
             MpManager.PeerList.ForEach((peer) =>
             {
-                CommandScheduler.Enqueue(
-                    () => peer.GetCharacterUnit() != null, 
-                    () => {
+                CommandScheduler.EnqueueKey(
+                    key: StoryStopActionKey,
+                    executeWhen: () => peer.GetCharacterUnit() != null, 
+                    execute: () => {
                         Log.Info($"story over, enabled collision for {peer.GetCharacterUnit().name}");
                         peer.EnableCollision(true);
                     }
@@ -40,12 +46,14 @@ public partial class GameTimeManagerPatch
         _onPlayableDirectorStoppedCallback = onStopped;
         playableDirector.add_stopped(_onPlayableDirectorStoppedCallback);
 
+        CommandScheduler.RemoveKeyFromKeyQueue(StoryStopActionKey);
         MpManager.PeerList.ForEach((peer) =>
         {
             peer.ResetSpeed();
-            CommandScheduler.Enqueue(
-                () => peer.GetCharacterUnit() != null, 
-                () => {
+            CommandScheduler.EnqueueKey(
+                key: StoryStartActionKey,
+                executeWhen: () => peer.GetCharacterUnit() != null, 
+                execute: () => {
                     Log.Info($"story start, disabled collision for {peer.GetCharacterUnit().name}");
                     peer.EnableCollision(false);
                 }
