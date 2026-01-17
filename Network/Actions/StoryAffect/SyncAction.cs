@@ -7,12 +7,12 @@ namespace MetaMystia;
 public partial class SyncAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.SYNC;
-    public float Vx {get; set; }
-    public float Vy {get; set; }
-    public float Px {get; set; }
-    public float Py {get; set; }
-    public bool IsSprinting{get; set;}
-    public string MapLabel {get; set; }
+    public float Vx { get; set; }
+    public float Vy { get; set; }
+    public float Px { get; set; }
+    public float Py { get; set; }
+    public bool IsSprinting { get; set; }
+    public string MapLabel { get; set; }
 
     public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
     public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
@@ -20,6 +20,7 @@ public partial class SyncAction : AffectStoryAction
     [CheckScene(Common.UI.Scene.DayScene)]
     public override void OnReceivedDerived()
     {
+        if (MpManager.IsSwappingMap) return;
         PluginManager.Instance.RunOnMainThread(() =>
             Sender.SyncFromPeer(MapLabel, IsSprinting,
                 new UnityEngine.Vector2(Vx, Vy), new UnityEngine.Vector2(Px, Py)));

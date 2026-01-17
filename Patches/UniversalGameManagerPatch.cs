@@ -103,7 +103,7 @@ public partial class UniversalGameManagerPatch
                 Notify.ShowOnNextAvailableScene("检测到可能在进行挑战，建议断开连接确保游戏体验!");
             }
         }
-        MpManager.OnSceneTransit(Scene.LoadScene);
         Log.LogInfo($"LoadScene called, {MpManager.LocalScene} -> {scene}");
+        MpManager.OnSceneTransit(Scene.LoadScene);
     }
 }

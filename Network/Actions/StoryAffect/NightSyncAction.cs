@@ -7,10 +7,10 @@ namespace MetaMystia;
 public partial class NightSyncAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.NIGHTSYNC;
-    public float Vx {get; set; }
-    public float Vy {get; set; }
-    public float Px {get; set; }
-    public float Py {get; set; }
+    public float Vx { get; set; }
+    public float Vy { get; set; }
+    public float Px { get; set; }
+    public float Py { get; set; }
 
     public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
     public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
@@ -18,6 +18,7 @@ public partial class NightSyncAction : AffectStoryAction
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
+        if (MpManager.IsSwappingMap) return;
         PluginManager.Instance.RunOnMainThread(() =>
             Sender.NightSyncFromPeer(new UnityEngine.Vector2(Vx, Vy), new UnityEngine.Vector2(Px, Py)));
     }

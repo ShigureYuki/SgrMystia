@@ -81,11 +81,18 @@ public partial class DaySceneManagerPatch
         return false;
     }
 
+    public static volatile bool SwappingMap = false;
     [HarmonyPatch(nameof(SceneManager.SwapMap))]
     [HarmonyPrefix]
-    public static bool SwapMap_Prefix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount)
+    public static bool SwapMap_Prefix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount, ref Il2CppSystem.Action onSwapFinish)
     {
         Log.Info($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
+        SwappingMap = true;
+        var added = () => {
+            Log.Info($"SwapMap Finished");
+            SwappingMap = false;
+        };
+        onSwapFinish += added;
         if (!MpManager.ShouldSkipAction && MystiaManager.IsDayOver)
         {
             return false;

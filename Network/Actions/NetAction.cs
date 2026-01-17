@@ -215,7 +215,7 @@ public abstract partial class NetAction
     protected void SendToHostOrBroadcast() {
         if (SkipSendOnStory && MpManager.ShouldSkipAction)
         {
-            Log.Debug($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");
+            Log.Info($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");
             return;
         }
         var packet = NetPacket.FromSingleAction(this);

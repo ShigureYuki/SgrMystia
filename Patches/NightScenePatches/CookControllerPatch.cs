@@ -40,6 +40,11 @@ public partial class CookControllerPatch
         // Log.LogDebug($"SetCook_Postfix called for food:\n {thisResult.ToString()}\n\nrecipe:\n {recipe.ToString()}\n\nthisCouldReturnIngredients: {thisCouldReturnIngredients}"); 
         var gridIndex = __instance.GridIndex;
         var recipeId = recipe.Id;
+        if (!MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(recipeId)))
+        {
+            Log.Warning($"peer recipe {recipeId} not available, will not send");
+            return;
+        }
         SellableFood food = SellableFood.FromSellable(thisResult);
         CookAction.Send(gridIndex, food, recipeId);
     }

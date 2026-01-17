@@ -33,7 +33,6 @@ public class Plugin : BasePlugin
         typeof(DaySceneUtilityPatch),
         typeof(RunTimeAlbumPatch),
         typeof(StatusTrackerPatch),
-        typeof(RunTimeSchedulerPatch),
         typeof(CharacterControllerUnitPatch),
         typeof(CharacterInputPatch),
         typeof(DayScenePlayerInputPatch),
@@ -86,7 +85,7 @@ public class Plugin : BasePlugin
 
         try {
             ClassInjector.RegisterTypeInIl2Cpp<PluginManager>();
-            ClassInjector.RegisterTypeInIl2Cpp<EscModPanel>();
+            // ClassInjector.RegisterTypeInIl2Cpp<EscModPanel>();
             Log.LogInfo("Registered C# Types in Il2Cpp");
         }
         catch (Exception ex) {

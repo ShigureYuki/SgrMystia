@@ -103,7 +103,7 @@ public partial class IzakayaConfigurePatch
     public static void StoreFood_Original(Sellable sellable, int messageSender = -1)
     {
         _skipPatchStoreFood = true;
-        IzakayaConfigure.Instance.StoreFood(sellable, messageSender);
+        IzakayaConfigure.Instance?.StoreFood(sellable, messageSender);
         _skipPatchStoreFood = false;
     }
     
