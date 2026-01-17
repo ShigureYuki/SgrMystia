@@ -86,7 +86,7 @@ public partial class DaySceneManagerPatch
     public static bool SwapMap_Prefix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount)
     {
         Log.Info($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
-        if (MpManager.IsConnected && MystiaManager.IsDayOver && !MpManager.InStory)
+        if (!MpManager.ShouldSkipAction && MystiaManager.IsDayOver)
         {
             return false;
         }
@@ -99,7 +99,7 @@ public partial class DaySceneManagerPatch
     {
         Log.Debug($"SwapMap_Postfix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
         MystiaManager.Status.MapLabel = targetMapLabel;
-        if (MpManager.IsConnected && !MpManager.InStory)
+        if (!MpManager.ShouldSkipAction)
         {
             SyncAction.Send();
             NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 前往了 {Utils.GetMapLabelNameCN(targetMapLabel)}");

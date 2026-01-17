@@ -4,7 +4,7 @@ namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class NightSyncAction : NetAction
+public partial class NightSyncAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.NIGHTSYNC;
     public float Vx {get; set; }
@@ -15,16 +15,14 @@ public partial class NightSyncAction : NetAction
     public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
     public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene || MpManager.InStory)
-        {
-            Log.Debug("skipping on received");
-            return;
-        }
         PluginManager.Instance.RunOnMainThread(() =>
             Sender.NightSyncFromPeer(new UnityEngine.Vector2(Vx, Vy), new UnityEngine.Vector2(Px, Py)));
     }
 
     public static void Send() => SyncAction.Send();
+
+    public new void SendToHostOrBroadcast() => base.SendToHostOrBroadcast();
 }

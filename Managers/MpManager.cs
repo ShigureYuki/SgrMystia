@@ -18,12 +18,16 @@ public static partial class MpManager
         Both
     }
 
+    #region Const Values
     private const int TCP_PORT = 40815;
-
     public const long SERVER_ID = 0;
     public const long NOT_CONNECTED_CLIENT_ID = -1;
+    private const string SyncActionCommandID = "SyncAction";
+    #endregion
 
     public static string PlayerId { get; set { field = value; Log.Info($"Player ID set to: {value}"); } } = Environment.MachineName;
+    public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
+    public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
     public static ConcurrentDictionary<long, PeerManager> Peers = [];    // ClientId => PeerManager
     public static List<PeerManager> PeerList => [.. Peers.Values];
     private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
@@ -32,14 +36,17 @@ public static partial class MpManager
     public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{CharacterType.GetCharacter().Name}-{PlayerId}";
     public static string GetIdentifierCHS(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
 
-    public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
-    public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
-
     private static TcpServer server = null;
     private static TcpClientWrapper client = null;
     private static ROLE Role;
     public static bool IsRunning { get; private set; }
+    public static bool IsHost => Role == ROLE.Host || Role == ROLE.Both;
+    public static bool IsClient => Role == ROLE.Client;
     public static bool IsConnected => (IsHost ? server?.HasAliveClient : client?.IsConnected) ?? false;
+    public static bool IsConnectedClient => IsConnected && IsClient;
+    public static bool IsConnectedHost => IsConnected && IsHost;
+    public static string RoleTag => IsHost ? "[S]" : "[C]";
+    public static string RoleName => IsHost ? "Host" : "Client";
 
     private static ConcurrentDictionary<int, long> pingSendTimes = new();
     public static long TimestampNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -47,28 +54,22 @@ public static partial class MpManager
     public static long GetSynchronizedTimestampNow => TimestampNow - TimeOffset;
     private static int _pingId = 0;
 
-    public static bool IsConnectedClient => IsConnected && IsClient;
-    public static bool IsConnectedHost => IsConnected && IsHost;
-    public static bool IsHost => Role == ROLE.Host || Role == ROLE.Both;
-    public static bool IsClient => Role == ROLE.Client;
-    public static string RoleTag => IsHost ? "[S]" : "[C]";
-    public static string RoleName => IsHost ? "Host" : "Client";
+    #region GamePlay Getters
     public static Common.UI.Scene LocalScene => MystiaManager.Scene;
     public static bool PeerServerOutWorkScene => IsConnectedClient 
         && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
             || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
             || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
-
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;
-
+    public static bool ShouldSkipAction => !IsConnected || InStory;
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
+    #endregion
 
     private static readonly ConcurrentDictionary<MapVote, int> izakayaVotes = [];
     private static readonly ConcurrentHashSet<long> dayOverSet = new();
 
-    private const string SyncActionCommandID = "SyncAction";
 
     public static PlayerCharacter.Type GetPeerAvailableCharacter()
     {
@@ -308,7 +309,7 @@ public static partial class MpManager
     public static void OnAction(NetAction action) => action.OnReceived();
     public static void OnAction(long clientId, NetAction action)
     {
-        action.OnReceived();
+        OnAction(action);
         if (action is PingAction or PongAction or ClientJoinAction or ClientLeftAction)
         {
             return;

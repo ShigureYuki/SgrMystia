@@ -2,8 +2,6 @@ using GameData.Core.Collections.CharacterUtility;
 using BepInEx;
 using System.IO;
 using UnityEngine;
-using System.Linq;
-using Il2CppSystem.Configuration;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 

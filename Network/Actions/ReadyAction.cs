@@ -60,13 +60,13 @@ public partial class ReadyAction : NetAction
 
     public static void Send(ReadyType readyType)
     {
-        var packet = NetPacket.FromSingleAction(new ReadyAction{ReadyType = readyType});
-        SendToHostOrBroadcast(packet);
+        var action = new ReadyAction{ReadyType = readyType};
+        action.SendToHostOrBroadcast();
     }
 
     public static void Broadcast(ReadyType readyType)
     {
-        var packet = NetPacket.FromSingleAction(new ReadyAction{ReadyType = readyType, AllReady = true});
-        SendToHostOrBroadcast(packet);
+        var action = new ReadyAction{ReadyType = readyType, AllReady = true};
+        action.SendToHostOrBroadcast();
     }
 }

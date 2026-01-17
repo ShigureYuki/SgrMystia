@@ -1,7 +1,6 @@
 using Common.UI;
 using HarmonyLib;
 using NightScene;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -14,6 +13,8 @@ public partial class ResultSceneManagerPatch
     public static void SceneManager_Start_Postfix()
     {
         MpManager.OnSceneTransit(Scene.ResultScene);
+        NetAction.RemoveExecuteAfterStoryOver();
+
         var callback = NightScene.GuestManagementUtility.GuestsManager.Instance?.getPostprocessCharacterCallback;
         NightScene.GuestManagementUtility.GuestsManager.Instance?.Initialize(callback);
         WorkSceneManager.Clear();

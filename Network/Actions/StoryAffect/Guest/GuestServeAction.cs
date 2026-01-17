@@ -2,13 +2,12 @@ using GameData.Core.Collections;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
 using NightScene.Tiles;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestServeAction : NetAction
+public partial class GuestServeAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_SERVE;
 
@@ -29,13 +28,10 @@ public partial class GuestServeAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-
         // void setPanelOpenContext()
         // {
         //     var onOrderEvalAction = new Action(() => GuestsManager.instance.EvaluateOrder(guest, false));
@@ -121,10 +117,12 @@ public partial class GuestServeAction : NetAction
                             {
                                 if (foodInTray != null)
                                 {
+                                    servePanel.willServeFood = null;
                                     trayInstance.Receive(foodInTray.Duplicate());
                                 }
                                 if (beverageIdInTray != null)
                                 {
+                                    servePanel.willServeBeverage = null;
                                     trayInstance.Receive(beverageIdInTray.Duplicate());
                                 }
                             }
@@ -141,14 +139,14 @@ public partial class GuestServeAction : NetAction
 
     public static void Send(string GuestUUID, SellableFood food, int beverageId, ServeType type)
     {
-        NetPacket packet = new([new GuestServeAction
+        var action = new GuestServeAction
         {
             GuestUUID = GuestUUID,
             Food = food,
             BeverageId = beverageId,
             FoodType = type
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
 

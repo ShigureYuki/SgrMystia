@@ -2,13 +2,12 @@ using System;
 using GameData.Core.Collections.NightSceneUtility;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestGenSPOrderAction : NetAction
+public partial class GuestGenSPOrderAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_GEN_SPECIAL_ORDER;
     public string GuestUUID { get; set; }
@@ -20,14 +19,10 @@ public partial class GuestGenSPOrderAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatusIn(GuestUUID, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory,
@@ -60,13 +55,13 @@ public partial class GuestGenSPOrderAction : NetAction
     public static void Send(string GuestUUID, int requestFoodTag, int requestBevTag, int deskCode, bool notShowInUI, bool isFree, string message)
     {
         var order = new GuestOrder(requestFoodTag, requestBevTag, deskCode, notShowInUI, isFree);
-        NetPacket packet = new([new GuestGenSPOrderAction
+        var action = new GuestGenSPOrderAction
         {
             GuestUUID = GuestUUID,
             Order = order,
             Message = message
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
 

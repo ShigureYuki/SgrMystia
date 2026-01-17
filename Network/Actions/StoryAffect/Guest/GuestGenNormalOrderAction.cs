@@ -2,13 +2,12 @@ using System;
 using GameData.Core.Collections.NightSceneUtility;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestGenNormalOrderAction : NetAction
+public partial class GuestGenNormalOrderAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_GEN_NORMAL_ORDER;
     public string GuestUUID { get; set; }
@@ -21,14 +20,10 @@ public partial class GuestGenNormalOrderAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-
         string exeInfo = $"Gen normal order: guid {GuestUUID}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag}";
 
         bool executeWhen() => WorkSceneManager.CheckStatusIn(GuestUUID, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory;
@@ -57,6 +52,28 @@ public partial class GuestGenNormalOrderAction : NetAction
                 }
             }
         }
+
+        WorkSceneManager.EnqueueGuestCommand(
+            key: GuestUUID,
+            executeWhen: executeWhen,
+            execute: () => executeGenOrder(0),
+            executeInfo: exeInfo,
+            timeoutSeconds: 30
+        );
+    }
+
+    public static void Send(string GuestUUID, int requestFoodId, int requestBevId, int deskCode, bool notShowInUI, bool isFree, string message)
+    {
+        var order = new GuestOrder(requestFoodId, requestBevId, deskCode, notShowInUI, isFree);
+        var action = new GuestGenNormalOrderAction
+        {
+            GuestUUID = GuestUUID,
+            Order = order,
+            Message = message
+        };
+        action.SendToHostOrBroadcast();
+    }
+}
 
         // void onTimeout()
         // {
@@ -109,27 +126,4 @@ public partial class GuestGenNormalOrderAction : NetAction
         //             }
         //         );
         // }
-
-        WorkSceneManager.EnqueueGuestCommand(
-            key: GuestUUID,
-            executeWhen: executeWhen,
-            execute: () => executeGenOrder(0),
-            executeInfo: exeInfo,
-            timeoutSeconds: 30
-        );
-    }
-
-    public static void Send(string GuestUUID, int requestFoodId, int requestBevId, int deskCode, bool notShowInUI, bool isFree, string message)
-    {
-        var order = new GuestOrder(requestFoodId, requestBevId, deskCode, notShowInUI, isFree);
-        NetPacket packet = new([new GuestGenNormalOrderAction
-        {
-            GuestUUID = GuestUUID,
-            Order = order,
-            Message = message
-        }]);
-        SendToHostOrBroadcast(packet);
-    }
-
-}
 

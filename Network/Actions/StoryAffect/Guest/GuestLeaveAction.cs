@@ -1,12 +1,11 @@
 using MemoryPack;
 using NightScene.GuestManagementUtility;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestLeaveAction : NetAction
+public partial class GuestLeaveAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_LEAVE;
 
@@ -31,13 +30,10 @@ public partial class GuestLeaveAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUUID, WorkSceneManager.Status.Generated) && !MpManager.InStory,
@@ -96,12 +92,12 @@ public partial class GuestLeaveAction : NetAction
 
     public static void Send(string guest, LeaveType leaveType)
     {
-        NetPacket packet = new([new GuestLeaveAction
+        var action = new GuestLeaveAction
         {
             GuestUUID = guest,
             LType = leaveType
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
 

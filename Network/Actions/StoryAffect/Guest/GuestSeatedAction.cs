@@ -1,12 +1,11 @@
 using MemoryPack;
 using NightScene.GuestManagementUtility;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestSeatedAction : NetAction
+public partial class GuestSeatedAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_SEATED;
 
@@ -23,13 +22,10 @@ public partial class GuestSeatedAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-        
         string executeInfo = $"Seated: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}";
 
         bool executeWhen() => ExecuteWhen(GuestUUID, DeskId);
@@ -136,14 +132,14 @@ public partial class GuestSeatedAction : NetAction
     
     public static void Send(string GuestUUID, int deskId, bool firstSpawn, int seatId)
     {
-        NetPacket packet = new([new GuestSeatedAction
+        var action = new GuestSeatedAction
         {
             GuestUUID = GuestUUID,
             DeskId = deskId,
             FirstSpawn = firstSpawn,
             SeatId = seatId
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
 

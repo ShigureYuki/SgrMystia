@@ -71,7 +71,7 @@ public partial class GuestGroupControllerPatch
     [HarmonyPrefix]
     public static bool MoveToDesk_Prefix(GuestGroupController __instance, int deskCode, Il2CppSystem.Action onMovementFinishCallback)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
+        if (!MpManager.ShouldSkipAction && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = WorkSceneManager.GetGuestUUID(__instance);
             if (uuid == null)

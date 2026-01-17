@@ -1,12 +1,11 @@
 using MemoryPack;
-using SgrYuki.Utils;
 using static MetaMystia.WorkSceneManager;
 
 namespace MetaMystia;
 
 
 [MemoryPackable]
-public partial class GuestSpawnAction : NetAction
+public partial class GuestSpawnAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_SPAWN;
 
@@ -19,15 +18,11 @@ public partial class GuestSpawnAction : NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
     }
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
-
-        WorkSceneManager.EnqueueGuestCommand(
+        EnqueueGuestCommand(
             key: UUID,
             executeWhen: () => !MpManager.InStory,
             executeInfo: $"Spawned: guid {UUID}, special {GuestInfo.IsSpecial}",
@@ -42,12 +37,12 @@ public partial class GuestSpawnAction : NetAction
 
     public static void Send(string uuid, GuestInfo guestInfo)
     {
-        NetPacket packet = new([new GuestSpawnAction
+        var action = new GuestSpawnAction
         {
             UUID = uuid,
             GuestInfo = guestInfo
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
 

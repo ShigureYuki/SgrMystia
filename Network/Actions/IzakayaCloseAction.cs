@@ -8,10 +8,11 @@ namespace MetaMystia;
 public partial class IzakayaCloseAction : NetAction
 {
     public override ActionType Type => ActionType.IZAKAYA_CLOSE;
+
+    [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        
-        if (NightScene.GuestManagementUtility.GuestsManager.Instance != null && MpManager.LocalScene == Common.UI.Scene.WorkScene)
+        if (NightScene.GuestManagementUtility.GuestsManager.Instance != null)
         {
             // Do not let client call TryCloseIzakaya, some problem will happen like the client may not be able to close izakaya successfully.
             static void onClient() { 
@@ -35,7 +36,7 @@ public partial class IzakayaCloseAction : NetAction
 
     public static void Send()
     {
-        NetPacket packet = new([new IzakayaCloseAction()]);
-        SendToHostOrBroadcast(packet);
+        var action = new IzakayaCloseAction();
+        action.SendToHostOrBroadcast();
     }
 }

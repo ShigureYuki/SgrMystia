@@ -1,5 +1,4 @@
 using MemoryPack;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -66,11 +65,11 @@ public partial class SceneTransitAction : NetAction
 
     public static void Send(Common.UI.Scene scene, ExtraScene extraScene = ExtraScene.Null)
     {
-        NetPacket packet = new([new SceneTransitAction
+        var action = new SceneTransitAction
         {
             Scene = scene,
             ExtraScene = extraScene
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }

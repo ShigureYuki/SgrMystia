@@ -1,4 +1,3 @@
-using System.Linq;
 using Common.UI;
 using HarmonyLib;
 using NightScene;
@@ -25,7 +24,7 @@ public static partial class NightSceneManagerPatch
         }
         WorkSceneManager.Clear();
         MpManager.Initialize();
-
+        NetAction.RemoveExecuteAfterStoryOver();
         CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
             executeInfo: $"update sprite, spawn night Character and add night time",

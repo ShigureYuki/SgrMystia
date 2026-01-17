@@ -4,7 +4,7 @@ namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class SyncAction : NetAction
+public partial class SyncAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.SYNC;
     public float Vx {get; set; }
@@ -17,14 +17,9 @@ public partial class SyncAction : NetAction
     public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
     public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
 
-
+    [CheckScene(Common.UI.Scene.DayScene)]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.DayScene || MpManager.InStory)
-        {
-            Log.Debug("skipping on received");
-            return;
-        }
         PluginManager.Instance.RunOnMainThread(() =>
             Sender.SyncFromPeer(MapLabel, IsSprinting,
                 new UnityEngine.Vector2(Vx, Vy), new UnityEngine.Vector2(Px, Py)));
@@ -33,11 +28,7 @@ public partial class SyncAction : NetAction
     // Also send nightsync
     public static void Send()
     {
-        if (!MpManager.IsConnected)
-        {
-            return;
-        }
-        if (MpManager.InStory || (MpManager.LocalScene != Common.UI.Scene.DayScene && MpManager.LocalScene != Common.UI.Scene.WorkScene))
+        if (MpManager.LocalScene != Common.UI.Scene.DayScene && MpManager.LocalScene != Common.UI.Scene.WorkScene)
         {
             Log.Debug("skipping send");
             return;
@@ -46,23 +37,23 @@ public partial class SyncAction : NetAction
         var inputDirection = MystiaManager.InputDirection;
         var position = MystiaManager.Position;
 
-        NetPacket packet;
         if (MpManager.LocalScene == Common.UI.Scene.WorkScene)
         {
-            packet = NetPacket.FromSingleAction(new NightSyncAction
+            var action = new NightSyncAction
             {
                 Vx = inputDirection.x,
                 Vy = inputDirection.y,
                 Px = position.x,
                 Py = position.y
-            });
+            };
+            action.SendToHostOrBroadcast();
         }
         else
         {
             var mapLabel = MystiaManager.MapLabel;
             var isSprinting = MystiaManager.IsSprinting;
 
-            packet = NetPacket.FromSingleAction(new SyncAction
+            var action = new SyncAction
             {
                 IsSprinting = isSprinting,
                 Vx = inputDirection.x,
@@ -70,9 +61,8 @@ public partial class SyncAction : NetAction
                 MapLabel = mapLabel,
                 Px = position.x,
                 Py = position.y
-            });
+            };
+            action.SendToHostOrBroadcast();
         }
-
-        SendToHostOrBroadcast(packet);
     }
 }

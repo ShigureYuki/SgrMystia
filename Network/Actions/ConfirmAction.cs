@@ -15,11 +15,11 @@ public partial class MapDecidedAction : NetAction
 
     public static void Broadcast(MapVote vote)
     {
-        NetPacket packet = new([new MapDecidedAction
+        var action = new MapDecidedAction
         {
             Decided = vote
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 
     public static void ShowDialogAndEnterPrepSceneOnMainThread(MapVote Decided)

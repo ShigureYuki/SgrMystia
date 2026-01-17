@@ -32,16 +32,16 @@ public static class QTEBuffExtension
 
 [MemoryPackable]
 [AutoLog]
-public partial class BuffAction : NetAction
+public partial class BuffAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.BUFF;
     public QTEBuff Buff;
     public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
     public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene) return;
         CommandScheduler.EnqueueWithNoCondition(() =>
         {
             QTERewardManagerPatch.BuffLocalTrigger = false;
@@ -54,6 +54,6 @@ public partial class BuffAction : NetAction
 
     public static void Send(QTEBuff buff)
     {
-        SendToHostOrBroadcast(NetPacket.FromSingleAction(new BuffAction{Buff = buff}));
+        new BuffAction{Buff = buff}.SendToHostOrBroadcast();
     }
 }

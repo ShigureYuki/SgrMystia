@@ -4,20 +4,16 @@ namespace MetaMystia;
 
 [MemoryPackable]
 [AutoLog]
-public partial class ExtractFoodAction : NetAction
+public partial class ExtractFoodAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.EXTRACT_FOOD;
     public SellableFood Food { get; set; }
 
     public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
 
+    [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        if (MpManager.InStory || MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            Log.LogInfo("current in story, will skip receive");
-            return;
-        }
         PluginManager.Instance.RunOnMainThread(() =>
         {
             GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance?.RemoveStoredFood(Food.GetFromLocal());
@@ -28,15 +24,10 @@ public partial class ExtractFoodAction : NetAction
 
     public static void Send(SellableFood food)
     {
-        if (MpManager.InStory)
-        {
-            Log.LogInfo("current in story, will skip send");
-            return;
-        }
-        NetPacket packet = new([new ExtractFoodAction
+        var action = new ExtractFoodAction
         {
             Food = food
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }

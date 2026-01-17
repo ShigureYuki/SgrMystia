@@ -55,23 +55,23 @@ public partial class StoreSellableAction : NetAction
         {
             case Sellable.SellableType.Food:
                 SellableFood food = SellableFood.FromSellable(sellable);
-                NetPacket packet = new([new StoreSellableAction
+                var action = new StoreSellableAction
                 {
                     GridIndex = gridIndex,
                     Food = food,
                     FoodType = StoreType.Food
-                }]);
-                SendToHostOrBroadcast(packet);
+                };
+                action.SendToHostOrBroadcast();
                 break;
             case Sellable.SellableType.Beverage:
                 int beverageId = sellable.id;
-                NetPacket beveragePacket = new([new StoreSellableAction
+                action = new StoreSellableAction
                 {
                     GridIndex = gridIndex,
                     BeverageId = beverageId,
                     FoodType = StoreType.Beverage
-                }]);
-                SendToHostOrBroadcast(beveragePacket);
+                };
+                action.SendToHostOrBroadcast();
                 break;
             default:
                 Log.LogError($"StoreSellableAction.Send called with unsupported sellable type: {sellable.type}");

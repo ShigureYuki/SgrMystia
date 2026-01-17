@@ -1,8 +1,5 @@
-using GameData.Core.Collections;
 using MemoryPack;
 using NightScene.EventUtility;
-using NightScene.GuestManagementUtility;
-using NightScene.Tiles;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
@@ -15,7 +12,7 @@ public enum GuestPayType
 
 [MemoryPackable]
 [AutoLog]
-public partial class GuestPayAction : NetAction
+public partial class GuestPayAction : SendAffectStoryAction
 {
     public override ActionType Type => ActionType.GUEST_PAY;
     public GuestPayType PayType;
@@ -27,12 +24,11 @@ public partial class GuestPayAction : NetAction
     public float MoodBuff;
     public float ExtraBuff;
     public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
+
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        if (MpManager.LocalScene != Common.UI.Scene.WorkScene)
-        {
-            return;
-        }
         CommandScheduler.EnqueueWithNoCondition(() => {
             switch (PayType)
             {
@@ -50,17 +46,17 @@ public partial class GuestPayAction : NetAction
 
     public static void SendFund(int amount)
     {
-        NetPacket packet = new([new GuestPayAction
+        var action = new GuestPayAction
         {
             Amount = amount,
             PayType = GuestPayType.Fund
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 
     public static void SendTip(int amount, EventManager.ServeType serveType, float comboBuff, float moodBuff, float extraBuff)
     {
-        NetPacket packet = new([new GuestPayAction
+        var action = new GuestPayAction
         {
             Amount = amount,
             PayType = GuestPayType.Tip,
@@ -68,7 +64,7 @@ public partial class GuestPayAction : NetAction
             ComboBuff = comboBuff,
             MoodBuff = moodBuff,
             ExtraBuff = extraBuff
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }

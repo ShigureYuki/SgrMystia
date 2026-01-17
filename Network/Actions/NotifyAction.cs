@@ -1,5 +1,4 @@
 using MemoryPack;
-using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -26,6 +25,6 @@ public partial class NotifyAction : NetAction
 
     public static void Send(string message)
     {
-        SendToHostOrBroadcast(new NetPacket([CreateNotifyAction(message)]));
+        CreateNotifyAction(message).SendToHostOrBroadcast();
     }
 }

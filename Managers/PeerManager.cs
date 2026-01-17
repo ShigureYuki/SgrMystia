@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
 
@@ -59,7 +58,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void OnFixedUpdate()
     {
-        if (!MpManager.IsConnected || MpManager.InStory)
+        if (MpManager.ShouldSkipAction) 
         {
             return;
         }
@@ -299,7 +298,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     [OnMainThread]
     public void SpawnNightCharacter(Vector2 position, bool enableHeightProcessor = true, bool ignoreCollisionWithSelf = true)
     {
-        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName) || MpManager.InStory)
+        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName) || MpManager.ShouldSkipAction)
         {
             Log.Message($"{CharacterName} already exists or in story, skip spawning");
             return;
@@ -316,7 +315,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     [OnMainThread]
     public static void SpawnNightCharacter(Vector2 position, string CharacterID, int CharacterIDInt)
     {
-        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.InStory)
+        if (Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterID) || MpManager.ShouldSkipAction)
         {
             Log.Message($"{CharacterID} already exists or in story, skip spawning");
             return;

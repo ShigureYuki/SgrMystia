@@ -1,4 +1,7 @@
+using System;
+using System.Reflection;
 using MemoryPack;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -74,10 +77,16 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.GET_COLLECTABLE, typeof(GetCollectableAction))]
 [MemoryPackUnion((ushort)ActionType.COOK_PARTNER, typeof(CookPartnerAction))]
 [AutoLog]
-
 public abstract partial class NetAction
 {
     public abstract ActionType Type { get; }
+
+    [MemoryPackIgnore]
+    protected virtual bool SkipReceiveOnStory { get; } = false;
+
+    [MemoryPackIgnore]
+    protected virtual bool SkipSendOnStory { get; } = false;
+
     public long TimestampMs { get; protected set; }
     public long SenderId { get; protected set; }
 
@@ -88,14 +97,64 @@ public abstract partial class NetAction
 
     [MemoryPackIgnore]
     protected PeerManager Sender => MpManager.Peers[SenderId];
+
+    [MemoryPackIgnore]
+    private const string OnReceivedDerivedAfterStoryOverCommand = "OnReceivedDerivedAfterStoryOver";
     
     public abstract void OnReceivedDerived();
     public void OnReceived()
     {
         LogActionReceived();
-        OnReceivedDerived();
+        if (SkipReceiveOnStory && MpManager.ShouldSkipAction)
+        {
+            Log.Info($"{MpManager.RoleTag} Received Skip {Type}: {ToString()}");
+            return;
+        }
+        var targetScene = GetReceivedScene();
+        if (targetScene != null && MpManager.LocalScene != targetScene.Value)
+        {
+            Log.Info($"{MpManager.RoleTag} Received in invalid scene: {Type}: {ToString()}");
+            return;
+        }
+        if (GetOnReceivedDerivedExecuteAfterStoryOver())
+        {
+            ExecuteAfterStoryOver(OnReceivedDerived);
+        }
+        else
+        {
+            OnReceivedDerived();
+        }
     }
 
+    private Common.UI.Scene? GetReceivedScene()
+    {
+        var method = this.GetType().GetMethod(nameof(OnReceivedDerived));
+        var attr = method.GetCustomAttribute<CheckSceneAttribute>();
+        return attr?.Scene;
+    }
+
+    private bool GetOnReceivedDerivedExecuteAfterStoryOver()
+    {
+        var method = this.GetType().GetMethod(nameof(OnReceivedDerived));
+        var attr = method.GetCustomAttribute<ExecuteAfterStoryAttribute>();
+        return attr != null;
+    }
+
+
+    private void ExecuteAfterStoryOver(Action action)
+    {
+        CommandScheduler.EnqueueKey(
+            key: OnReceivedDerivedAfterStoryOverCommand,
+            executeWhen: () => !MpManager.ShouldSkipAction, 
+            executeInfo: $"OnReceivedDerivedAfterStoryOver {Type}: {ToString()}",
+            execute: action, 
+            timeoutSeconds: 300
+        );
+    }
+    public static void RemoveExecuteAfterStoryOver()
+    {
+        CommandScheduler.RemoveKeyFromKeyQueue(OnReceivedDerivedAfterStoryOverCommand);
+    }
 
     public override string ToString()
     {
@@ -153,7 +212,15 @@ public abstract partial class NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, onlyAction, prefix);
     }
 
-    protected static void SendToHostOrBroadcast(NetPacket packet) => MpManager.SendToHostOrBroadcast(packet);
+    protected void SendToHostOrBroadcast() {
+        if (SkipSendOnStory && MpManager.ShouldSkipAction)
+        {
+            Log.Debug($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");
+            return;
+        }
+        var packet = NetPacket.FromSingleAction(this);
+        MpManager.SendToHostOrBroadcast(packet);
+    }
 
     public void ChangeSender(long newSender) => SenderId = newSender;
 
@@ -162,4 +229,15 @@ public abstract partial class NetAction
         if (!MemoryPackFormatterProvider.IsRegistered<NetAction>()) MemoryPackFormatterProvider.Register(new NetActionFormatter());
         if (!MemoryPackFormatterProvider.IsRegistered<NetAction[]>()) MemoryPackFormatterProvider.Register(new MemoryPack.Formatters.ArrayFormatter<NetAction>());
     }
+
+    [AttributeUsage(AttributeTargets.Method)]
+    protected class CheckSceneAttribute(Common.UI.Scene scene) : Attribute
+    {
+        public Common.UI.Scene Scene { get; } = scene;
+    }
+
+    [AttributeUsage(AttributeTargets.Method)]
+    protected class ExecuteAfterStoryAttribute : Attribute { }
 }
+
+

@@ -1,4 +1,3 @@
-using System.Linq;
 using HarmonyLib;
 using SgrYuki.Utils;
 
@@ -15,7 +14,7 @@ public partial class GameTimeManagerPatch
     [HarmonyPrefix]
     public static void SetGameTimeMode_Prefix(Common.TimelineExtestion.GameTimeManager __instance, ref Common.TimelineExtestion.GameTimeManager.TimeMode mode)
     {
-        if (MpManager.IsConnected && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory)
+        if (MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.ShouldSkipAction)
         {
             mode = Common.TimelineExtestion.GameTimeManager.TimeMode.Resume;
         }

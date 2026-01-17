@@ -64,10 +64,10 @@ public partial class MapVoteAction : NetAction
 
     public static void Send(MapVote vote)
     {
-        NetPacket packet = new([new MapVoteAction
+        var action = new MapVoteAction
         {
             Vote = vote
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }

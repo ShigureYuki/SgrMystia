@@ -32,10 +32,10 @@ public partial class PrepAction : NetAction
 
     public static void Send(Table prepTable)
     {
-        NetPacket packet = new([new PrepAction
+        var action = new PrepAction
         {
             PrepTable = prepTable
-        }]);
-        SendToHostOrBroadcast(packet);
+        };
+        action.SendToHostOrBroadcast();
     }
 }
