@@ -51,6 +51,7 @@ public static partial class DLCManager
         }
     }
 
+    public static bool RecipeAvailable(int id) => CoreRecipes.Contains(id) || Recipes.Contains(id);
     public static bool SpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || SpecialGuests.Contains(id);
 
     public static void Initialize()

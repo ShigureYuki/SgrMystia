@@ -18,6 +18,11 @@ public partial class CookAction : AffectStoryAction
         Log.LogInfo($"Received COOK: CookerIndex={GridIndex}, FoodId={Food.FoodId}, Modifiers=[{string.Join(",", Food.ModifierIds)}]");
         PluginManager.Instance.RunOnMainThread(() =>
         {
+            if (!DLCManager.RecipeAvailable(RecipeId))
+            {
+                Log.Error($"RecipeId {RecipeId} not available!");
+                return;
+            }
             var recipe = RecipeId.RefRecipe();
             if (recipe == null)
             {

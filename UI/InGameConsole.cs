@@ -19,6 +19,7 @@ public partial class InGameConsole
         {
             if (_isOpen != value)
             {
+                Log.Info($"console {(value ? "opened" : "closed")}");
                 _isOpen = value;
                 UpdateGameInputState();
             }
@@ -295,6 +296,9 @@ public partial class InGameConsole
                 case "tp":
                     TeleportCommand(args);
                     break;
+                case "webdebug":
+                    OpenWebDebugger(args);
+                    break;
                 default:
                     LogToConsole("Unknown command: " + command);
                     HelpCommand();
@@ -307,7 +311,7 @@ public partial class InGameConsole
 
     private void HelpCommand()
     {
-        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp");
+        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp, /webdebug");
     }
 
     private void GetCommand(string[] args)
@@ -641,6 +645,24 @@ public partial class InGameConsole
             return;
         }
         LogToConsole($"teleported to {player}");
+    }
+    private void OpenWebDebugger(string[] args)
+    {
+        if (args.Length < 2 || args[0].ToLower() != "start")
+        {
+            LogToConsole("Usage: /webdebug start <key>");
+            return;
+        }
+
+        if (args[1] != "我已知晓风险并同意启动Web调试器")
+        {
+            LogToConsole("Invalid key.");
+            return;
+        }
+
+        Plugin.Debugger ??= new Debugger.WebDebugger();
+        Plugin.Debugger?.Start();
+        LogToConsole("WebDebugger started.");
     }
 }
 

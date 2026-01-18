@@ -121,8 +121,8 @@ public static partial class MpManager
 
         IsRunning = true;
         Role = r;
-
-        switch (r)
+        Log.Info(DumpDebugText());
+        switch (r) 
         {
             case ROLE.Host:
                 server = new(TCP_PORT);
