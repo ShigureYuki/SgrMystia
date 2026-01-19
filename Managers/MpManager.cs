@@ -65,6 +65,7 @@ public static partial class MpManager
     public static bool ShouldSkipAction => !IsConnected || InStory;
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
+    public static string ModVersion => MyPluginInfo.PLUGIN_VERSION;
     public static bool IsSwappingMap => DaySceneManagerPatch.SwappingMap;
     #endregion
 

@@ -17,7 +17,7 @@ namespace MetaMystia;
 public partial class PluginManager : MonoBehaviour
 {
     public static PluginManager Instance { get; private set; }
-    public static readonly string Label = $"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION} loaded";
+    public static readonly string Label = $"{MyPluginInfo.PLUGIN_NAME} v{MpManager.ModVersion} loaded";
     public static InGameConsole Console { get; private set; }
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();

@@ -33,9 +33,9 @@ public partial class HelloAction : NetAction
     public bool SessionEstablished(out PeerManager peer)
     {
         peer = null;
-        if (Info.ModVersion != MyPluginInfo.PLUGIN_VERSION)
+        if (Info.ModVersion != MpManager.ModVersion)
         {
-            Log.LogError($"Mod version mismatch! Local: {MyPluginInfo.PLUGIN_VERSION}, Remote: {Info.ModVersion}");
+            Log.LogError($"Mod version mismatch! Local: {MpManager.ModVersion}, Remote: {Info.ModVersion}");
             Notify.ShowOnMainThread("Mod 版本不匹配，连接已断开！");
             return false;
         }

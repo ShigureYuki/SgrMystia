@@ -25,7 +25,7 @@ public partial class GameInfo
     public GameInfo()
     {
         MachineId = MpManager.PlayerId;
-        ModVersion = MyPluginInfo.PLUGIN_VERSION;
+        ModVersion = MpManager.ModVersion;
         GameVersion = MpManager.GameVersion;
         CurrentGameScene = MpManager.LocalScene;
 
@@ -45,7 +45,7 @@ public partial class GameInfo
         return new GameInfo
         {
             MachineId = p.MachineId,
-            ModVersion = MyPluginInfo.PLUGIN_VERSION,
+            ModVersion = MpManager.ModVersion,
             GameVersion = MpManager.GameVersion,
             CurrentGameScene = p.Scene,
 
