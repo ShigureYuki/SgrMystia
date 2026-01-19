@@ -1,5 +1,6 @@
 using HarmonyLib;
 using NightScene.GuestManagementUtility;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 [HarmonyPatch]
@@ -27,7 +28,8 @@ public partial class GuestGroupControllerPatch
                 Log.Error($"pointer {__instance.Pointer} uuid is null!");
                 return true;
             }
-            if (WorkSceneManager.DequeueGuestOrder(uuid, out var item))
+            var fsm = __instance.GetGuestFSM();
+            if (fsm.DequeueOrder(out var item))
             {
                 (generatedOrder, orderGenerationMessage) = item;
 
@@ -56,7 +58,8 @@ public partial class GuestGroupControllerPatch
         {
             var uuid = __instance.GetGuestUUID();
             if (uuid == null) return;
-            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.OrderGenerated);
+            var fsm = WorkSceneManager.GetGuestFSM(uuid);
+            fsm.TryGenerateOrder();
             switch (generatedOrder.Type)
             {
                 case GuestsManager.OrderBase.OrderType.Normal:
@@ -91,6 +94,13 @@ public partial class GuestGroupControllerPatch
             return false;
         }
         return true;
+    }
+
+    [HarmonyPatch(typeof(GuestGroupController), nameof(GuestGroupController.EvaluateUnderSparrowTune))]
+    [HarmonyPrefix]
+    public static void EvaluateUnderSparrowTune_Prefix(GuestGroupController __instance, int oldEvaluate)
+    {
+        Log.Info($"{Log.GetCallerName()}, {__instance.GetGuestUUID()}, oldEvaluate {oldEvaluate}");
     }
 
     // [HarmonyPatch(typeof(Common.UI.ReceivedObjectDisplayerController), nameof(Common.UI.ReceivedObjectDisplayerController.NotifySpecialGuestNewInfo))]

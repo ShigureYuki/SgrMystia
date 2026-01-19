@@ -9,7 +9,6 @@ using LibCpp2IL;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
 using SgrYuki.Utils;
-using static NightScene.GuestManagementUtility.GuestsManager;   // OrderBase
 namespace MetaMystia;
 
 [AutoLog]
@@ -69,14 +68,8 @@ public static partial class WorkSceneManager
         public GuestGroupController.LeaveType LeaveType { get; set; } = GuestGroupController.LeaveType.Move;
     }
     
-    private static ConcurrentDictionary<string, GuestGroupController> guests = new(); 
-    private static ConcurrentDictionary<string, Status> guestStatus = new(); 
-    private static ConcurrentDictionary<string, int> guestDesks = new(); 
-    private static ConcurrentDictionary<string, int> guestDeskSeats = new(); 
-    private static ConcurrentDictionary<string, GuestInfo> guestInfos = new(); 
     private static ConcurrentDictionary<IntPtr, string> guestIds = new();
-    private static ConcurrentDictionary<string, (bool, bool)> guestOrderFulfilled = new(); 
-    private static ConcurrentDictionary<string, ConcurrentQueue<(OrderBase, string)>> guestOrders = new();
+    private static ConcurrentDictionary<string, GuestFSM> guestFSMs = new();
 
     public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new(); 
 
@@ -151,15 +144,8 @@ public static partial class WorkSceneManager
 
     public static void Clear()
     {
-        guests.Clear();
-        guestStatus.Clear();
-        guestDesks.Clear();
-        guestDeskSeats.Clear();
-        guestInfos.Clear();
         guestIds.Clear();
-        guestOrderFulfilled.Clear();
-
-        guestOrders.Clear();
+        guestFSMs.Clear();
         normalGuestProfilePairIndexQueue.Clear();
         ClearGuestCommandSchedulerQueue();
     }
@@ -167,16 +153,17 @@ public static partial class WorkSceneManager
     public static string StoreGuest(GuestGroupController guest)
     {
         string uuid = Guid.NewGuid().ToString();
-        guests[uuid] = guest;
+        var fsm = GetOrCreateGuestFSM(uuid);
+        fsm.StoreGuest(guest);
         guestIds[guest.Pointer] = uuid;
         Log.Message($"stored guest pointer {guest.Pointer} => {uuid}");
         return uuid;
-
     }
 
     public static void StoreGuest(GuestGroupController guest, string uuid)
     {
-        guests[uuid] = guest;
+        var fsm = GetOrCreateGuestFSM(uuid);
+        fsm.StoreGuest(guest);
         guestIds[guest.Pointer] = uuid;
         Log.Message($"stored guest pointer {guest.Pointer} => {uuid}");
     }
@@ -197,97 +184,30 @@ public static partial class WorkSceneManager
             Log.Error($"pointer {guest.Pointer} not found");
             // ShigureYuki.DiagnosticUtils.LogAllProperties(guest);
             Log.LogStacktrace();
-            return null;
+            return "";
         }
     }
 
-    public static GuestGroupController GetGuest(this string uuid) {
-        if (guests.TryGetValue(uuid, out GuestGroupController result))
-        {
-            return result;
-        }
-        SetGuestStatus(uuid, Status.Null);
-        return null;
-    }
-    private static Status GetGuestStatus(string uuid) => guestStatus.GetOrDefault(uuid, Status.Null);
+    private static Status GetGuestStatus(string uuid) => GetGuestFSM(uuid)?.CurrentState ?? Status.Null;
     public static Status GetGuestStatusForLog(string uuid) => GetGuestStatus(uuid);
 
-    public static void SetGuestStatus(string uuid, Status value) {
-        Log.Message($"{uuid} Desk [{GetGuestDeskcodeForLog(uuid)}] status {GetGuestStatus(uuid)} -> {value}");
-        guestStatus[uuid] = value;
-    }
+    /// <summary>
+    /// 获取或创建客人的FSM状态机
+    /// </summary>
+    public static GuestFSM GetOrCreateGuestFSM(string uuid) => guestFSMs.GetOrAdd(uuid, _ => new GuestFSM(uuid));
 
     /// <summary>
-    /// Returns the real desk - 1
+    /// 获取客人的FSM状态机
     /// </summary>
-    /// <param name="uuid"></param>
-    /// <returns></returns>
-    public static int GetGuestDeskcode(string uuid) => guestDesks.GetOrDefault(uuid, -1);
-    public static int GetGuestDeskcodeForLog(string uuid) => guestDesks.GetOrDefault(uuid, -1) + 1;
+    public static GuestFSM GetGuestFSM(string uuid) => guestFSMs.GetOrDefault(uuid, null);
+    public static GuestFSM GetGuestFSM(this GuestGroupController guest) => guestFSMs.GetOrDefault(guest.GetGuestUUID(), null);
+    
+    public static int GetGuestDeskcode(string uuid) => GetGuestFSM(uuid)?.DeskCode ?? -1;
+    public static void SetGuestDeskcode(string uuid, int desk) => GetGuestFSM(uuid)?.SetDeskCode(desk);
 
-    public static void SetGuestDeskcode(string uuid, int desk) => guestDesks[uuid] = desk;
+    public static int GetGuestDeskcodeSeat(string uuid) => GetGuestFSM(uuid)?.DeskSeatCode ?? -1;
+    public static void SetGuestDeskcodeSeat(string uuid, int seat) => GetGuestFSM(uuid)?.SetDeskSeatCode(seat);
 
-    public static int GetGuestDeskcodeSeat(string uuid) => guestDeskSeats.GetOrDefault(uuid, -1);
-
-    public static void SetGuestDeskcodeSeat(string uuid, int seat) => guestDeskSeats[uuid] = seat;
-
-    public static void EnqueueGuestOrder(string uuid, OrderBase order, string orderMessage)
-    {
-        guestOrders.GetOrAdd(uuid, new ConcurrentQueue<(OrderBase, string)>()).Enqueue((order, orderMessage));
-    }
-
-    public static bool DequeueGuestOrder(string uuid, out (OrderBase, string) orderTuple)
-    {
-        return guestOrders.GetOrDefault(uuid, new ConcurrentQueue<(OrderBase, string)>()).TryDequeue(out orderTuple);
-    }
-
-
-    public static void SetGuestOrderServedFood(string uuid)
-    {
-        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
-        {
-            var (_, beverage) = item;
-            guestOrderFulfilled[uuid] = (true, beverage);
-        }
-        else
-        {
-            guestOrderFulfilled[uuid] = (true, false);
-        }
-    }
-
-    public static void SetGuestOrderServedBeverage(string uuid)
-    {
-        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
-        {
-            var (food, _) = item;
-            guestOrderFulfilled[uuid] = (food, true);
-        }
-        else
-        {
-            guestOrderFulfilled[uuid] = (false, true);
-        }
-    }
-
-    public static void SetGuestOrderFullfilled(string uuid) => guestOrderFulfilled[uuid] = (true, true);
-
-    public static void ResetGuestOrderServed(string uuid) => _ = guestOrderFulfilled.TryRemove(uuid, out _);
-
-    public static bool GetGuestOrderServedFood(string uuid) => guestOrderFulfilled.GetOrDefault(uuid, (false, false)).Item1;
-
-    public static bool GetGuestOrderServedBeverage(string uuid) => guestOrderFulfilled.GetOrDefault(uuid, (false, false)).Item2;
-
-    public static bool GetGuestOrderFullfilled(string uuid)
-    {
-        if (guestOrderFulfilled.TryGetValue(uuid, out var item))
-        {
-            var (food, beverage) = item;
-            return food && beverage;
-        }
-        return false;
-    }
-
-    public static void StoreGuestInfo(GuestInfo guest, string uuid) => guestInfos[uuid] = guest;
-    public static GuestInfo GetGuestInfo(string uuid) => guestInfos.GetOrDefault(uuid, null);
 
     public static GuestGroupController SpawnGuestGroup(GuestInfo guestInfo, string UUID)
     {
@@ -318,9 +238,14 @@ public static partial class WorkSceneManager
         {
             Log.Error($"{UUID} is null after executing SpawnNormalGuestGroup_WithArg_Original!");
         }
-        StoreGuestInfo(guestInfo, UUID);
+        
         StoreGuest(controller, UUID);
-        SetGuestStatus(UUID, Status.Generated);
+
+        // 通过FSM转移状态
+        var fsm = GetOrCreateGuestFSM(UUID);
+        fsm.ChangeState(Status.Generated);
+        fsm.StoreGuestInfo(guestInfo);
+
         return controller;
     }
 
@@ -330,9 +255,13 @@ public static partial class WorkSceneManager
                 GuestsManager.instance, guestInfo.Id, SpecialGuestsController.GuestSpawnType.Normal, 
                 new Il2CppSystem.Nullable<UnityEngine.Vector3>(), leaveType: guestInfo.LeaveType);
 
-        StoreGuestInfo(guestInfo, UUID);
         StoreGuest(controller, UUID);
-        SetGuestStatus(UUID, Status.Generated);
+
+        // 通过FSM转移状态
+        var fsm = GetOrCreateGuestFSM(UUID);
+        fsm.ChangeState(Status.Generated);
+        fsm.StoreGuestInfo(guestInfo);
+        
         return controller;
     }
 
@@ -369,7 +298,7 @@ public static partial class WorkSceneManager
             
             var colliderCollections = __instance.tileManager.GetCollider(seatDir[deskSeat], new Il2CppSystem.Collections.Generic.IReadOnlyList<UnityEngine.Vector3Int>(__instance.tileManager.PasserBorder.Pointer));
 
-            Log.Info($"setting path for {uuid}, desk {deskCode}, seat {deskSeat}");
+            Log.Debug($"setting path for {uuid}, desk {deskCode}, seat {deskSeat}");
             
             item?.SetPath(
                 seatDir[deskSeat], 
@@ -418,7 +347,7 @@ public static partial class WorkSceneManager
         }
     }
 
-    public static bool IsGuestNotNull(string uuid) => IsGuestNotNull(GetGuest(uuid));
+    public static bool IsGuestNull(GuestGroupController guest) => !IsGuestNotNull(guest);
     public static bool IsGuestNotNull(GuestGroupController guest)
     {
         if (guest == null) return false;
@@ -426,8 +355,9 @@ public static partial class WorkSceneManager
         if (guest.guestInstances.Any((component) => component == null)) return false;
         return true;
     }
+    
     public static bool IsGuestNull(string uuid) => !IsGuestNotNull(uuid);
-    public static bool IsGuestNull(GuestGroupController guest) => !IsGuestNotNull(guest);
+    public static bool IsGuestNotNull(string uuid) => GetGuestFSM(uuid)?.IsGuestValid() ?? false;
 
     public static bool CheckStatus(string uuid, Status targetStatus) => GetGuestStatus(uuid) == targetStatus;
     public static bool CheckStatusIn(string uuid, Status[] targetStatus) => targetStatus.Contains(GetGuestStatus(uuid));

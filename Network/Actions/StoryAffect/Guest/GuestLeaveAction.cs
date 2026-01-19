@@ -40,12 +40,16 @@ public partial class GuestLeaveAction : SendAffectStoryAction
             executeInfo: $"Leave: guid {GuestUUID}, type {LType}",
             execute: () =>
             {
-                var guest = WorkSceneManager.GetGuest(GuestUUID);
+                var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+                var guest = fsm.GuestController;
                 if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left))
                 {
                     return;
                 }
-                WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Left);
+                
+                // 通过FSM转移到Left状态
+                fsm.TryLeave();
+                
                 if (GuestsManager.instance == null)
                 {
                     Log.LogError($"GuestsManager.instance is null! Action : {ToString()}");

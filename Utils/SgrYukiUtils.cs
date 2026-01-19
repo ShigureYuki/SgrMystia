@@ -104,6 +104,26 @@ public static class Il2CppContainerExtensions
         return result;
     }
 
+    public static System.Collections.Generic.List<KeyT> GetKeys<KeyT, ValueT>(this Il2CppSystem.Collections.Generic.Dictionary<KeyT, ValueT> dict)
+    {
+        var result = new System.Collections.Generic.List<KeyT>();
+        foreach (var kv in dict)
+        {
+            result.Add(kv.Key);
+        }
+        return result;
+    }
+
+    public static System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<KeyT, ValueT>> ToList<KeyT, ValueT>(this Il2CppSystem.Collections.Generic.Dictionary<KeyT, ValueT> dict)
+    {
+        var result = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<KeyT, ValueT>>();
+        foreach (var kv in dict)
+        {
+            result.Add(new System.Collections.Generic.KeyValuePair<KeyT, ValueT>(kv.Key, kv.Value));
+        }
+        return result;
+    }
+
     public static Il2CppSystem.Collections.Generic.Dictionary<TKey, TValue> ToIl2CppDictionary<TKey, TValue>(
         this System.Collections.Generic.Dictionary<TKey, TValue> dict)
     {
@@ -148,7 +168,7 @@ public static class Il2CppContainerExtensions
         if (length == 0)
             return "<Il2CppReferenceArray: empty>";
 
-        var sb = new System.Text.StringBuilder(256);
+        var sb = new System.Text.StringBuilder(1024);
 
         sb.Append($"Il2CppReferenceArray<{typeof(T).Name}>[{length}] {{ ");
 
@@ -179,6 +199,35 @@ public static class Il2CppContainerExtensions
         return sb.ToString();
     }
     
+    public static string DumpElements<T>(
+        this System.Collections.Generic.IEnumerable<T> source,
+        string separator = ", ")
+    {
+        if (source == null) return "";
+
+        if (source is System.Collections.Generic.IReadOnlyList<T> list)
+        {
+            if (list.Count == 0) return "";
+        }
+
+        var sb = new System.Text.StringBuilder(1024);
+        sb.Append('{');
+        foreach (var item in source)
+        {
+            try
+            {
+                sb.Append(item.ToString());
+                sb.Append(separator);
+            }
+            catch (Exception ex)
+            {
+                sb.Append($"<ToString threw {ex.GetType().Name}>");
+            }
+        }
+        sb.Append(" }");
+        return sb.ToString();
+    }
+
     public static Il2CppSystem.Action ToIl2cppAction(this System.Action action)
     {
         return Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(action);
@@ -281,6 +330,8 @@ public sealed class LogWrapper
     public void LogFatal(string msg, bool withTag = true) => Fatal(msg, withTag);
 
     public void LogStacktrace() => Functional.LogStacktrace(_inner);
+    public string GetCallerName([System.Runtime.CompilerServices.CallerMemberName] string caller = null) => caller;
+    public string GetOuterCallerName() => Functional.GetCallerName(3);
 }
 
 // Support "foreach" any container that implements [] operator and Count member method
@@ -420,6 +471,8 @@ public static class Functional
 
         Log.LogInfo(sb.ToString());
     }
+
+    public static string GetCallerName(int layer = 1) => new System.Diagnostics.StackTrace().GetFrame(layer)?.GetMethod()?.Name;
 
     public static void ModifyReadonlyField<T, FieldT>(T instance, string fieldName, FieldT newValue)
     {

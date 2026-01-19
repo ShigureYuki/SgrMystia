@@ -36,38 +36,10 @@ public partial class GuestSeatedAction : SendAffectStoryAction
         {
             if (WorkSceneManager.IsGuestNull(GuestUUID))
             {
-                respawn();
+                Respawn(GuestUUID);
             }
         }
 
-        void respawn() => Respawn(GuestUUID);
-
-        // void onTimeout()
-        // {
-        //     if (WorkSceneManager.IsGuestNotNull(GuestUUID))
-        //     {
-        //         Log.Warning($"{executeInfo} timeout, calling RemoveGuestAndOrder");
-        //         WorkSceneManager.RemoveGuestAndOrder(DeskId);
-        //     }
-        //     else
-        //     {
-        //         Log.LogWarning($"Seated timeout for {GuestUUID}, guest is null, will re-generate");
-        //         WorkSceneManager.EnqueueGuestCommand(
-        //             key: GuestUUID,
-        //             executeWhen: () => !MpManager.InStory,
-        //             executeInfo: $"Seated-Respawned: guid {GuestUUID}",
-        //             execute: respawn
-        //         );
-        //         WorkSceneManager.EnqueueGuestCommand(
-        //             key: GuestUUID,
-        //             executeWhen: executeWhen,
-        //             executeInfo: $"Seated again: guid {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}",
-        //             execute: onExecute,
-        //             timeoutSeconds: 15
-        //         );
-        //     }
-        //     onExecute();
-        // }
 
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
@@ -81,20 +53,22 @@ public partial class GuestSeatedAction : SendAffectStoryAction
 
     public static void Respawn(string GuestUUID)
     {
-        var info = WorkSceneManager.GetGuestInfo(GuestUUID);
-        WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.PendingGenerate);
-        WorkSceneManager.SpawnGuestGroup(info, GuestUUID);
-        Log.LogWarning($"Respawned: guid {GuestUUID}");
+        var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+        fsm.SetNull();
+        fsm.TryGenerateGuest();
+        WorkSceneManager.SpawnGuestGroup(fsm.GuestInfo, GuestUUID);
+        Log.Warning($"Respawned: guid {GuestUUID}");
     }
 
     public static void Execute(string GuestUUID, int DeskId, int SeatId, bool FirstSpawn)
     {
         var guestTargetDesk = GuestsManager.instance.GetInDeskGuest(DeskId);
-        var guest = WorkSceneManager.GetGuest(GuestUUID);
+        var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+        var guest = fsm.GuestController;
 
         if (guestTargetDesk != null && guestTargetDesk != guest)
         {
-            Log.LogWarning($"guest {GuestUUID}, guestTargetDesk not null, will force set previous guest {WorkSceneManager.GetGuestUUID(guestTargetDesk)} out, DeskId {DeskId}, SeatId {SeatId}");
+            Log.LogWarning($"guest {GuestUUID}, guestTargetDesk not null, will force set previous guest {guestTargetDesk.GetGuestUUID()} out, DeskId {DeskId}, SeatId {SeatId}");
             WorkSceneManager.RemoveGuestAndOrder(DeskId);
         }
 
@@ -103,7 +77,7 @@ public partial class GuestSeatedAction : SendAffectStoryAction
         var seated = GuestsManagerPatch.TrySendToSeat_Original(GuestsManager.instance, guest, FirstSpawn, DeskId, true);
         if (seated)
         {
-            WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.Seated);
+            fsm.TrySeated();
             WorkSceneManager.SetGuestDeskcode(GuestUUID, guest.DeskCode);
         }
         else

@@ -29,10 +29,11 @@ public partial class GuestGenSPOrderAction : SendAffectStoryAction
             executeInfo: $"Gen SP order: guid {GuestUUID}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag} ",
             execute: () =>
             {
-                var guest = WorkSceneManager.GetGuest(GuestUUID);
+                var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+                var guest = fsm.GuestController;
                 var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
                 var SPOrder = Order.ToSpecialOrder(array[0].Pointer);
-                WorkSceneManager.EnqueueGuestOrder(GuestUUID, SPOrder, Message);
+                fsm.EnqueueOrder(SPOrder, Message);
 
                 try
                 {
@@ -40,8 +41,8 @@ public partial class GuestGenSPOrderAction : SendAffectStoryAction
 
                     WorkSceneManager.DelayedSafeAddMaxPatient(guest);
 
-                    WorkSceneManager.ResetGuestOrderServed(GuestUUID);
-                    WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.OrderGenerated);
+                    fsm.ResetOrderServed();
+                    fsm.TryGenerateOrder();
                 }
                 catch (Exception ex)
                 {

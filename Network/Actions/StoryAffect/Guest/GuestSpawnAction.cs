@@ -28,7 +28,11 @@ public partial class GuestSpawnAction : SendAffectStoryAction
             executeInfo: $"Spawned: guid {UUID}, special {GuestInfo.IsSpecial}",
             execute: () =>
             {
-                SetGuestStatus(UUID, Status.PendingGenerate);
+                // 获取或创建FSM，初始化为Null状态
+                var fsm = GetOrCreateGuestFSM(UUID);
+                // 转移到PendingGenerate状态
+                fsm.TryGenerateGuest();
+                // 生成客人
                 SpawnGuestGroup(GuestInfo, UUID);
             },
             timeoutSeconds: 60

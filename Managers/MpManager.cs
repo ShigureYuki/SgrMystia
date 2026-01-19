@@ -117,8 +117,6 @@ public static partial class MpManager
             return true;
         }
 
-        Log.Info(DumpDebugText());
-
         IsRunning = true;
         Role = r;
         Log.Info(DumpDebugText());

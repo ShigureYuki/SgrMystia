@@ -1,6 +1,7 @@
 
 using HarmonyLib;
 using NightScene.EventUtility;
+using SgrYuki.Utils;
 
 namespace MetaMystia;
 
@@ -101,6 +102,35 @@ public static partial class NightSceneEventManagerPatch
     {
         throw new System.NotImplementedException();
     }
+
+    [HarmonyPatch(nameof(EventManager.RegisterTimedBuff))]
+    [HarmonyPostfix]
+    public static void RegisterTimedBuff_Postfix(EventManager __instance, int duration, EventManager.BuffType buffType)
+    {
+        Log.Info($"{Log.GetCallerName()}, duration {duration}, buffType {buffType}");
+    }
+
+    [HarmonyPatch(nameof(EventManager.RegisterTimedBuffInternal))]
+    [HarmonyPostfix]
+    public static void RegisterTimedBuffInternal_Postfix(EventManager __instance, EventManager.BuffType buffType, int totalSeconds)
+    {
+        Log.Info($"{Log.GetCallerName()}, totalSeconds {totalSeconds}, buffType {buffType}");
+    }
+
+    // [HarmonyPatch(nameof(EventManager.ShouldEvaluateUnderSparrowTune), MethodType.Getter)]
+    // [HarmonyPostfix]
+    // public static void ShouldEvaluateUnderSparrowTune_Getter_Postfix(EventManager __instance, ref bool __result)
+    // {
+    //     Log.Warning($"{Log.GetCallerName()}, __result {__result}");
+    //     Log.Warning($"RegisteredTimeBuff {__instance.registeredTimedBuff.GetKeys().DumpElements()}");
+    //     Log.Warning($"ShouldEvaluateUnderSparrowTuneCheck {__instance.ShouldEvaluateUnderSparrowTuneCheck.DumpElements()}");
+    // }
+
+
+    // public static System.Collections.Generic.List<EventManager.BuffType> GetRegisteredTimeBuff()
+    // {
+    //     return NightScene.EventUtility.EventManager.Instance?.registeredTimedBuff.GetKeys();
+    // }
 
     // public static EventManager._OnTiming_d__523 instanceRef;
     // [HarmonyPatch(typeof(NightScene.EventUtility.EventManager._OnTiming_d__523), nameof(EventManager._OnTiming_d__523.MoveNext))]

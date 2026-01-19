@@ -47,7 +47,7 @@ public static partial class MinHook_SpawnNormalGuestGroup
         // hookManager.InstallHookByOffset(GameAssembly, 0x4DEC10, _hook);
 
         _original = Marshal.GetDelegateForFunctionPointer<SpawnNormalGuestGroupDelegate>(hookManager.OriginalFunction);
-        Log.Info("Installed hook for NightScene.GuestManagementUtility.GuestsManager:SpawnNormalGuestGroup/5");
+        Log.Info($"{Log.GetCallerName()} for NightScene.GuestManagementUtility.GuestsManager:SpawnNormalGuestGroup/5");
     }
 
     static IntPtr Hook_SpawnNormalGuestGroup(
@@ -59,7 +59,7 @@ public static partial class MinHook_SpawnNormalGuestGroup
         bool shouldFade,
         IntPtr method)
     {
-        Log.Info("Hook_SpawnNormalGuestGroup called");
+        Log.Info($"{Log.GetCallerName()} called");
         if (!GuestsManagerPatch.SpawnNormalGuestGroup_WithArg_Manual_Call 
             && MpManager.IsConnectedClient 
             && MpManager.LocalScene == Common.UI.Scene.WorkScene 
@@ -110,7 +110,10 @@ public static partial class MinHook_SpawnNormalGuestGroup
                 info.VisualId2 = visualId2;
             }
             GuestSpawnAction.Send(uuid, info);
-            WorkSceneManager.SetGuestStatus(uuid, WorkSceneManager.Status.Generated);
+            
+            // 通过FSM转移状态
+            var fsm = WorkSceneManager.GetOrCreateGuestFSM(uuid);
+            fsm.ChangeState(WorkSceneManager.Status.Generated);
         }
         return res;
     }

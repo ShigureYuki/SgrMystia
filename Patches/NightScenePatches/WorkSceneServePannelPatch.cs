@@ -69,7 +69,9 @@ public partial class WorkSceneServePannelPatch
 
             var uuid = WorkSceneManager.GetGuestUUID(guest);
             if (uuid == null) return true;
-            if(WorkSceneManager.GetGuestOrderFullfilled(uuid))
+
+            var fsm = WorkSceneManager.GetGuestFSM(uuid);
+            if (fsm.IsOrderFulfilled())
             {
                 Log.LogInfo($"{uuid} GuestOrder Fullfilled !");
                 return true;
@@ -92,25 +94,25 @@ public partial class WorkSceneServePannelPatch
 
             void LogWarningIfNoServe()
             {
-                Log.Warning($"{uuid} fail to serve, status: food {WorkSceneManager.GetGuestOrderServedFood(uuid)}, bev {WorkSceneManager.GetGuestOrderServedBeverage(uuid)}; food {food?.FoodId}, bev {beverageId}");
+                Log.Warning($"{uuid} fail to serve, status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, bev {beverageId}");
             }
 
-            if (WorkSceneManager.GetGuestOrderServedFood(uuid))
+            if (fsm.IsOrderFoodServed())
             {
                 if (beverageId != null)
                 {
                     // food already served, only allow serving beverage
                     GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
-                    WorkSceneManager.SetGuestOrderServedBeverage(uuid);
+                    fsm.SetOrderServedBeverage();
                 } else LogWarningIfNoServe();
             }
-            else if (WorkSceneManager.GetGuestOrderServedBeverage(uuid))
+            else if (fsm.IsOrderBeverageServed())
             {
                 if (food != null)
                 {
                     // beverage already served, only allow serving food
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
-                    WorkSceneManager.SetGuestOrderServedFood(uuid);
+                    fsm.SetOrderServedFood();
                 } else LogWarningIfNoServe();
             }
             else
@@ -119,23 +121,23 @@ public partial class WorkSceneServePannelPatch
                 {
                     // none served, now serving both
                     GuestServeAction.Send(uuid, food, beverageId.Value, GuestServeAction.ServeType.Both);
-                    WorkSceneManager.SetGuestOrderFullfilled(uuid);
+                    fsm.SetOrderFulfilled();
                 }
                 else if (beverageId != null)
                 {
                     // none served, now serving beverage
                     GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
-                    WorkSceneManager.SetGuestOrderServedBeverage(uuid);
+                    fsm.SetOrderServedBeverage();
                 }
                 else
                 {
                     // none served, now serving food
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
-                    WorkSceneManager.SetGuestOrderServedFood(uuid);
+                    fsm.SetOrderServedFood();
                 }
             } 
         
-            Log.LogInfo($"{uuid} served status: food {WorkSceneManager.GetGuestOrderServedFood(uuid)}, beverage {WorkSceneManager.GetGuestOrderServedBeverage(uuid)}; food {food?.FoodId}, beverage {beverageId}");
+            Log.LogInfo($"{uuid} served status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, beverage {beverageId}");
         }
         return true;
 

@@ -30,17 +30,18 @@ public partial class GuestGenNormalOrderAction : SendAffectStoryAction
 
         void executeGenOrder(int maxExecuteCount)
         {
-            var guest = WorkSceneManager.GetGuest(GuestUUID);
+            var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+            var guest = fsm.GuestController;
             var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
             var normalOrder = Order.ToNormalOrder(array[0]);
-            WorkSceneManager.EnqueueGuestOrder(GuestUUID, normalOrder, Message);
+            fsm.EnqueueOrder(normalOrder, Message);
 
             try
             {
                 GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
                 WorkSceneManager.DelayedSafeAddMaxPatient(guest);
-                WorkSceneManager.ResetGuestOrderServed(GuestUUID);
-                WorkSceneManager.SetGuestStatus(GuestUUID, WorkSceneManager.Status.OrderGenerated);
+                fsm.ResetOrderServed();
+                fsm.TryGenerateOrder();
             }
             catch (Exception ex)
             {

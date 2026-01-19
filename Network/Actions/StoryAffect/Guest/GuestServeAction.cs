@@ -56,7 +56,8 @@ public partial class GuestServeAction : SendAffectStoryAction
             executeInfo: $"Serve: guid {GuestUUID}, type {FoodType}, foodid {Food?.FoodId}, beverage {BeverageId}",
             execute: () =>
             {
-                var guest = WorkSceneManager.GetGuest(GuestUUID);
+                var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+                var guest = fsm.GuestController;
                 var order = guest.PeekOrders();
 
                 // setPanelOpenContext();
@@ -66,14 +67,14 @@ public partial class GuestServeAction : SendAffectStoryAction
                         var food = Food.ToSellable();
                         order.ServFood = food;
                         TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual(food.Text.Visual);
-                        WorkSceneManager.SetGuestOrderServedFood(GuestUUID);
+                        fsm.SetOrderServedFood();
                         // WorkSceneServePannelPatch.instanceRef?.UpdateFoodVisualOnDesk();
                         break;
                     case ServeType.Beverage:
                         var beverage = BeverageId.AsNewBeverage();
                         order.ServBeverage = beverage;
                         TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual(beverage.Text.Visual);
-                        WorkSceneManager.SetGuestOrderServedBeverage(GuestUUID);
+                        fsm.SetOrderServedBeverage();
                         // WorkSceneServePannelPatch.instanceRef?.UpdateBevVisualOnDesk();
                         break;
                     default:
@@ -83,7 +84,7 @@ public partial class GuestServeAction : SendAffectStoryAction
                         order.ServBeverage = beverage;
                         TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual(food.Text.Visual);
                         TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual(beverage.Text.Visual);
-                        WorkSceneManager.SetGuestOrderFullfilled(GuestUUID);
+                        fsm.SetOrderFulfilled();
                         // WorkSceneServePannelPatch.instanceRef?.UpdateFoodVisualOnDesk();
                         // WorkSceneServePannelPatch.instanceRef?.UpdateBevVisualOnDesk();
                         break;
