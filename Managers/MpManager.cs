@@ -25,16 +25,21 @@ public static partial class MpManager
     private const string SyncActionCommandID = "SyncAction";
     #endregion
 
+    #region Multiplayer Related Values
     public static string PlayerId { get; set { field = value; Log.Info($"Player ID set to: {value}"); } } = Environment.MachineName;
     public static long ClientId => IsHost ? SERVER_ID : client?.ClientId ?? NOT_CONNECTED_CLIENT_ID;
     public static PlayerCharacter.Type CharacterType = PlayerCharacter.Type.Mystia;
     public static ConcurrentDictionary<long, PeerManager> Peers = [];    // ClientId => PeerManager
     public static List<PeerManager> PeerList => [.. Peers.Values];
+    public static int ConnectedPlayersCount => Peers.Count;
+    public static int AllPlayersCount => Peers.Count + 1;
     private static ConcurrentHashSet<PlayerCharacter.Type> PeerCharacterSet = new();
 
     public static string GetIdentifierCHS() => GetIdentifierCHS(ClientId);
     public static string GetIdentifier(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].Identifier : $"{CharacterType.GetCharacter().Name}-{PlayerId}";
     public static string GetIdentifierCHS(long clientId) => Peers.ContainsKey(clientId) ? Peers[clientId].CharacterNameCHS : CharacterType.GetCharacter().NameCHS;
+
+    #endregion
 
     private static TcpServer server = null;
     private static TcpClientWrapper client = null;
@@ -54,12 +59,8 @@ public static partial class MpManager
     public static long GetSynchronizedTimestampNow => TimestampNow - TimeOffset;
     private static int _pingId = 0;
 
-    #region GamePlay Getters
+    #region SinglePlay GamePlay Getters
     public static Common.UI.Scene LocalScene => MystiaManager.Scene;
-    public static bool PeerServerOutWorkScene => IsConnectedClient 
-        && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
-            || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
-            || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;
     public static bool ShouldSkipAction => !IsConnected || InStory;
@@ -67,6 +68,38 @@ public static partial class MpManager
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
     public static string ModVersion => MyPluginInfo.PLUGIN_VERSION;
     public static bool IsSwappingMap => DaySceneManagerPatch.SwappingMap;
+    #endregion
+
+    #region Multiplayer GamePlay Getters 
+    public static bool PeerServerOutWorkScene => IsConnectedClient 
+        && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
+            || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
+            || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
+    public static float MultiplayerTipModifier => AllPlayersCount switch
+    {
+        1 => 1.0f,  // 4 min = 4 + time pause
+        2 => 0.8f,  // 8 min = 6.4
+        3 => 0.75f, // 10 min = 7.5
+        4 => 0.68f,  // 12 min = 8.16
+        _ => 1.0f
+    };
+    public static float MultiplayerFundModifier => AllPlayersCount switch
+    {
+        1 => 1.0f,  // 4 min = 4 + time pause
+        2 => 0.9f,  // 8 min = 7.2
+        3 => 0.85f, // 10 min = 8.5
+        4 => 0.8f,  // 12 min = 9.6
+        _ => 1.0f
+    };
+    public static int WorkTimeModifier => AllPlayersCount switch
+    {
+        1 => 4 * 60,
+        2 => 9 * 60,
+        3 => (int)(11.5 * 60),
+        4 => 14 * 60,
+        _ => AllPlayersCount * 60
+    };
+
     #endregion
 
     private static readonly ConcurrentDictionary<MapVote, int> izakayaVotes = [];

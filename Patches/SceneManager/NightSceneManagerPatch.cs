@@ -49,24 +49,10 @@ public static partial class NightSceneManagerPatch
                     executeWhen: () => WorkSceneManager.WorkTimeLeft > 0,
                     execute: () =>
                     {
-                        NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
                         Notify.Show($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
                     }, 
                     timeoutSeconds: 120
                 );
-
-                // CommandScheduler.EnqueueInterval(NotifyWorktimeIntervalCommandID, 30, () =>
-                // {
-                //     if (MpManager.IsConnected && 3 <= WorkSceneManager.WorkTimeLeft && WorkSceneManager.WorkTimeLeft <= 303)
-                //     {
-                //         NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 还有 {WorkSceneManager.WorkTimeLeft} 秒就要打烊了");
-                //         Notify.Show($"你还有 {WorkSceneManager.WorkTimeLeft} 秒就要打烊了");
-                //     }
-                //     else if (WorkSceneManager.WorkTimeLeft <= 1 || !MpManager.IsConnected)
-                //     {
-                //         CommandScheduler.CancelInterval(NotifyWorktimeIntervalCommandID);
-                //     }
-                // });
             },
             timeoutSeconds: 120
         );

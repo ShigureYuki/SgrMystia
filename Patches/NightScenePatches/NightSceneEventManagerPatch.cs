@@ -47,6 +47,12 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyPrefix]
     public static bool FundEdit_Prefix(EventManager __instance, float value)
     {
+        if (MpManager.IsConnectedHost)
+        {
+            var newValue = value * MpManager.MultiplayerFundModifier;
+            Log.Info($"{Log.GetCallerName()}, value {value} => {newValue}");
+            value = newValue;
+        }
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             Log.Info($"FundEdit_Prefix prevented, value {value}");
@@ -75,8 +81,14 @@ public static partial class NightSceneEventManagerPatch
 
     [HarmonyPatch(nameof(EventManager.TipEdit))]
     [HarmonyPrefix]
-    public static bool TipEdit_Prefix(EventManager __instance, int value, EventManager.ServeType serveType)
+    public static bool TipEdit_Prefix(EventManager __instance, ref int value, EventManager.ServeType serveType)
     {
+        if (MpManager.IsConnectedHost)
+        {
+            int newValue = (int)(value * MpManager.MultiplayerTipModifier);
+            Log.Info($"{Log.GetCallerName()}, value {value} => {newValue}");
+            value = newValue;
+        }
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             Log.Debug($"TipEdit_Prefix prevented, value {value}, type {serveType}");
