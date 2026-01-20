@@ -7,7 +7,8 @@ namespace MetaMystia;
 public enum GuestPayType
 {
     Fund,
-    Tip
+    Tip,
+    Combo
 }
 
 [MemoryPackable]
@@ -20,6 +21,9 @@ public partial class GuestPayAction : SendAffectStoryAction
 
     [MemoryPackAllowSerialize]
     public EventManager.ServeType ServeType;
+
+    [MemoryPackAllowSerialize]
+    public EventManager.MathOperation MathOperation;
     public float ComboBuff;
     public float MoodBuff;
     public float ExtraBuff;
@@ -33,10 +37,13 @@ public partial class GuestPayAction : SendAffectStoryAction
             switch (PayType)
             {
                 case GuestPayType.Fund:
-                    NightSceneEventManagerPatch.FundEdit_Original(EventManager.Instance, Amount, EventManager.MathOperation.Add);
+                    NightSceneEventManagerPatch.FundEdit_Original(EventManager.Instance, Amount, MathOperation);
                     break;
                 case GuestPayType.Tip:
                     NightSceneEventManagerPatch.TipEdit_Original(EventManager.Instance, Amount, ServeType, ComboBuff, MoodBuff, ExtraBuff);
+                    break;
+                case GuestPayType.Combo:
+                    NightSceneEventManagerPatch.ComboEdit_Original(EventManager.Instance, Amount, MathOperation);
                     break;
                 default:
                     break;
@@ -44,12 +51,13 @@ public partial class GuestPayAction : SendAffectStoryAction
         });
     }
 
-    public static void SendFund(int amount)
+    public static void SendFund(int amount, EventManager.MathOperation mathOperation)
     {
         var action = new GuestPayAction
         {
             Amount = amount,
-            PayType = GuestPayType.Fund
+            PayType = GuestPayType.Fund,
+            MathOperation = mathOperation
         };
         action.SendToHostOrBroadcast();
     }
@@ -64,6 +72,17 @@ public partial class GuestPayAction : SendAffectStoryAction
             ComboBuff = comboBuff,
             MoodBuff = moodBuff,
             ExtraBuff = extraBuff
+        };
+        action.SendToHostOrBroadcast();
+    }
+
+    public static void SendCombo(int amount, EventManager.MathOperation mathOperation)
+    {
+        var action = new GuestPayAction
+        {
+            Amount = amount,
+            PayType = GuestPayType.Combo,
+            MathOperation = mathOperation
         };
         action.SendToHostOrBroadcast();
     }

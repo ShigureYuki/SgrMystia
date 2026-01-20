@@ -62,7 +62,7 @@ public static partial class NightSceneEventManagerPatch
         if (MpManager.IsConnectedHost)
         {
             Log.Info($"FundEdit_Postfix called, value {value}, mathOperation {mathOperation}");
-            GuestPayAction.SendFund((int)value);
+            GuestPayAction.SendFund((int)value, mathOperation);
         }
     }
 
@@ -103,6 +103,36 @@ public static partial class NightSceneEventManagerPatch
         throw new System.NotImplementedException();
     }
 
+    [HarmonyPatch(nameof(EventManager.ComboEdit))]
+    [HarmonyPrefix]
+    public static bool ComboEdit_Prefix(EventManager __instance, float value, EventManager.MathOperation mathOperation)
+    {
+        if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
+        {
+            Log.Debug($"{Log.GetCallerName()} prevented, value {value}, mathOperation {mathOperation}");
+            return false;
+        }
+        return true;
+    }
+
+    [HarmonyPatch(nameof(EventManager.ComboEdit))]
+    [HarmonyPostfix]
+    public static void ComboEdit_Postfix(EventManager __instance, float value, EventManager.MathOperation mathOperation)
+    {
+        if (MpManager.IsConnectedHost)
+        {
+            Log.Debug($"{Log.GetCallerName()} called, value {value}, mathOperation {mathOperation}");
+            GuestPayAction.SendCombo((int)value, mathOperation);
+        }
+    }
+
+    [HarmonyPatch(nameof(EventManager.ComboEdit))]
+    [HarmonyReversePatch]
+    public static void ComboEdit_Original(EventManager __instance, float value, EventManager.MathOperation mathOperation)
+    {
+        throw new System.NotImplementedException();
+    }
+
     [HarmonyPatch(nameof(EventManager.RegisterTimedBuff))]
     [HarmonyPostfix]
     public static void RegisterTimedBuff_Postfix(EventManager __instance, int duration, EventManager.BuffType buffType)
@@ -127,10 +157,10 @@ public static partial class NightSceneEventManagerPatch
     // }
 
 
-    // public static System.Collections.Generic.List<EventManager.BuffType> GetRegisteredTimeBuff()
-    // {
-    //     return NightScene.EventUtility.EventManager.Instance?.registeredTimedBuff.GetKeys();
-    // }
+    public static System.Collections.Generic.List<EventManager.BuffType> GetRegisteredTimeBuff()
+    {
+        return EventManager.Instance?.registeredTimedBuff.GetKeys();
+    }
 
     // public static EventManager._OnTiming_d__523 instanceRef;
     // [HarmonyPatch(typeof(NightScene.EventUtility.EventManager._OnTiming_d__523), nameof(EventManager._OnTiming_d__523.MoveNext))]
