@@ -45,7 +45,7 @@ public static partial class NightSceneEventManagerPatch
 
     [HarmonyPatch(nameof(EventManager.FundEdit))]
     [HarmonyPrefix]
-    public static bool FundEdit_Prefix(EventManager __instance, float value)
+    public static bool FundEdit_Prefix(EventManager __instance, ref float value)
     {
         if (MpManager.IsConnectedHost)
         {

@@ -67,6 +67,8 @@ public static partial class MpManager
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
     public static string ModVersion => MyPluginInfo.PLUGIN_VERSION;
+    public static Language Language => Common.UI.EscapeUtility.EscConfigPannel.CurrentSettings.CurrentLanguage.GetLanguage();
+
     public static bool IsSwappingMap => DaySceneManagerPatch.SwappingMap;
     #endregion
 
@@ -237,6 +239,7 @@ public static partial class MpManager
             {
                 SwitchRole();
             }
+            PluginManager.Console.LogToConsole(TextId.MpConnecting.Get(peerIp, port));            
             client?.Close();
             Log.LogInfo($"[C] Connecting to {peerIp}:{port}...");
             client = new(peerIp, port);
