@@ -17,6 +17,7 @@ public partial class DaySceneManagerPatch
         MpManager.OnSceneTransit(Scene.DayScene);
         MpManager.Initialize();
         ResourceExManager.OnDaySceneAwake();
+        PrepSceneManager.ClearPrepTable();
         
         if (MpManager.IsConnected)
         {
@@ -78,6 +79,10 @@ public partial class DaySceneManagerPatch
         if (MpManager.IsConnectedHost)
         {
             MpManager.DayOver(MpManager.SERVER_ID);
+        }
+        else
+        {
+            Notify.ShowOnMainThread($"你已经准备好营业啦！");
         }
         return false;
     }

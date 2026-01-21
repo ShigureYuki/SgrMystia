@@ -18,11 +18,9 @@ public partial class IzakayaConfigPannelPatch
         instanceRef = __instance;
         if (MpManager.IsConnected)
         {
-            PluginManager.Instance.RunOnMainThread(() =>
-            {
-                PrepSceneManager.ClearGroups();
-                PrepSceneManager.UpdateUI();
-            });
+            PrepSceneManager.ClearGroups();
+            PrepSceneManager.UpdateAll();
+
             if (WorkSceneManager.InHakugyokurouChallenge)
             {
                 WorkSceneManager.Clear();                    // 白玉楼挑战特判
