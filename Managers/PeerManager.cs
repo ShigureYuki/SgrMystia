@@ -194,6 +194,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     }
 
     public CharacterConditionComponent GetCharacterComponent() => GetCharacterUnit()?.GetComponent<CharacterConditionComponent>();
+    public static CharacterConditionComponent GetCharacterComponent(string name) => DayScene.DaySceneMap.TryGetCharacter(name)?.Character?.GetComponent<CharacterConditionComponent>();
     public Rigidbody2D GetRigidbody2D() => GetCharacterUnit()?.rb2d;
 
     public void SetMoving(bool isMoving)

@@ -33,6 +33,7 @@ public partial class DaySceneManagerPatch
                     {
                         MpManager.PeerList.ForEach((peer) => peer.EnableCollision(true));
                     }
+                    MpManager.PeerList.ForEach((peer) => peer.GetCharacterComponent()?.UpdateIcon(false));
                 },
                 timeoutSeconds: 120
             );

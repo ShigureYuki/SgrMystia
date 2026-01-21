@@ -285,8 +285,9 @@ public static partial class MpManager
             {
                 if (!InStory)
                 {
-                    peer.EnableCollision();
+                    peer.EnableCollision(true);
                 }
+                peer.GetCharacterComponent()?.UpdateIcon(false);
             });
 
         // PeerList.ForEach((existed) => PeerManager.IgnoreCollision(existed.GetCharacterUnit(), peer.GetCharacterUnit(), true));
@@ -312,7 +313,10 @@ public static partial class MpManager
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
             CommandScheduler.Enqueue(
                 executeWhen: () => peer.GetCharacterUnit() != null,
-                execute: () => peer.EnableCollision(false)
+                execute: () => {
+                    peer.EnableCollision(false);
+                    peer.GetCharacterComponent()?.UpdateIcon(true);
+                }
             );
         }
         CommandScheduler.EnqueueWithNoCondition(() =>
