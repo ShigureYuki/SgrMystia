@@ -8,51 +8,45 @@ using SgrYuki.Utils;
 
 namespace MetaMystia;
 
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate IntPtr SpawnNormalGuestGroupDelegate(
+    IntPtr @this,
+    IntPtr normalGuests,
+    IntPtr overrideSpawnPosition,
+    int leaveType,
+    int targetDeskCode,
+    [MarshalAs(UnmanagedType.I1)] bool shouldFade,
+    IntPtr method
+);
+
 [AutoLog]
-public static partial class MinHook_SpawnNormalGuestGroup
+public partial class MinHook_SpawnNormalGuestGroup : MinHookBase<SpawnNormalGuestGroupDelegate>
 {
-    public const string GameAssembly = "GameAssembly.dll";
-    static HookManager hookManager = new();
-    static SpawnNormalGuestGroupDelegate _hook;
-    static SpawnNormalGuestGroupDelegate _original;
+    private static MinHook_SpawnNormalGuestGroup _instance;
+    public MinHook_SpawnNormalGuestGroup() => _instance = this;
 
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    public delegate IntPtr SpawnNormalGuestGroupDelegate(
-        IntPtr @this,
-        IntPtr normalGuests,
-        IntPtr overrideSpawnPosition,
-        int leaveType,
-        int targetDeskCode,
-        [MarshalAs(UnmanagedType.I1)] bool shouldFade,
-        IntPtr method
-    );
-
-    public static void InstallHook()
+    protected override IntPtr HookTargetPtr
     {
-        // const long GameAssemblyAddress = 0x7FFD6A700000;
-        // const long FinalAddress = 0x7FFD6ABDEC10;
-
-        Il2CppSystem.Type[] argTypes =
-            [
-                Il2CppType.From(typeof(Il2CppSystem.Collections.Generic.IEnumerable<GameData.Core.Collections.NightSceneUtility.NormalGuest>)),
-                Il2CppType.From(typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>)),
-                Il2CppType.From(typeof(GuestGroupController.LeaveType)),
-                Il2CppType.From(typeof(int)),
-                Il2CppType.From(typeof(bool))
-            ];
-        var methodPtr = HookManager.GetMethodPtr(typeof(GuestsManager), nameof(GuestsManager.SpawnNormalGuestGroup), argTypes);
-        
-        _hook = Hook_SpawnNormalGuestGroup;
-        hookManager.InstallHookByAddress(methodPtr, _hook);
-        // hookManager.InstallHookByOffset(GameAssembly, 0x4DEC10, _hook);
-
-        _original = Marshal.GetDelegateForFunctionPointer<SpawnNormalGuestGroupDelegate>(hookManager.OriginalFunction);
-        Log.Info($"{Log.GetCallerName()} for NightScene.GuestManagementUtility.GuestsManager:SpawnNormalGuestGroup/5");
+        get
+        {
+            Il2CppSystem.Type[] argTypes =
+                [
+                    Il2CppType.From(typeof(Il2CppSystem.Collections.Generic.IEnumerable<GameData.Core.Collections.NightSceneUtility.NormalGuest>)),
+                    Il2CppType.From(typeof(Il2CppSystem.Nullable<UnityEngine.Vector3>)),
+                    Il2CppType.From(typeof(GuestGroupController.LeaveType)),
+                    Il2CppType.From(typeof(int)),
+                    Il2CppType.From(typeof(bool))
+                ];
+            return HookManager.GetMethodPtr(typeof(GuestsManager), nameof(GuestsManager.SpawnNormalGuestGroup), argTypes);
+        }
     }
 
-    static IntPtr Hook_SpawnNormalGuestGroup(
-        IntPtr @this,               // GuestsManager
-        IntPtr normalGuests,        // Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>
+    protected override IntPtr HookImplPtr => Marshal.GetFunctionPointerForDelegate((SpawnNormalGuestGroupDelegate)HookImpl);
+
+    private static IntPtr HookImpl(
+        IntPtr @this,                   // GuestsManager
+        IntPtr normalGuests,            // Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest>
         IntPtr overrideSpawnPosition,   // Il2CppSystem.Nullable<UnityEngine.Vector3>
         int leaveType,
         int targetDeskCode,
@@ -68,7 +62,7 @@ public static partial class MinHook_SpawnNormalGuestGroup
             return IntPtr.Zero;
         }
 
-        IntPtr res = _original(
+        IntPtr res = _instance.Original(
             @this,
             normalGuests,
             overrideSpawnPosition,

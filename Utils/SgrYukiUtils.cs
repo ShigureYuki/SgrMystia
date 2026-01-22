@@ -1,11 +1,23 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using Il2CppSystem.IO;
 
 namespace SgrYuki.Utils;
 
 public static class Il2CppContainerExtensions
 {
+    public static unsafe string Il2CppStringToManaged(IntPtr ptr)
+    {
+        if (ptr == IntPtr.Zero)
+            return null;
+
+        int length = *(int*)(ptr + IntPtr.Size * 2);
+        char* chars = (char*)(ptr + IntPtr.Size * 2 + sizeof(int));
+
+        return new string(chars, 0, length);
+    }
+
     extension<T>(System.Collections.Generic.IEnumerable<T> source)
     {
         public T GetRandomOne()
@@ -66,6 +78,7 @@ public static class Il2CppContainerExtensions
             sb.Append(" }");
             return sb.ToString();
         }
+
     }
 
     extension<T>(Il2CppSystem.Collections.Generic.List<T> list)
@@ -76,13 +89,19 @@ public static class Il2CppContainerExtensions
         }
     }
 
-    extension<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> enumerable) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
+
+    public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> ToIl2CppReferenceArray<T>
+        (this Il2CppSystem.Collections.Generic.IEnumerable<T> enumerable)
+        where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
     {
-        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> ToIl2CppReferenceArray(
-)
-        {
-            return enumerable.TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T>>();
-        }
+        return enumerable.ToArray().ToIl2CppReferenceArray();
+    }
+
+    public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> ToIl2CppReferenceArray<T>
+        (this System.Collections.Generic.IEnumerable<T> source)
+        where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
+    {
+        return new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T>(source.ToArray());
     }
 
     extension<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> enumerable)
@@ -332,6 +351,7 @@ public static class Il2CppIEnumerableExtensions
         }
     }
 }
+
 
 public sealed class LogWrapper
 {

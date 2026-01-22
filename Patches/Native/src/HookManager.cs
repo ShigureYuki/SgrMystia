@@ -6,18 +6,36 @@ namespace MetaMystia;
 
 public class HookManager
 {
+    public const string GameAssembly = "GameAssembly.dll";
+
     private static bool initialized;
 
     // 原始函数的指针
-    public IntPtr OriginalFunction = IntPtr.Zero;
+    private IntPtr OriginalFunction = IntPtr.Zero;
 
     // 当前钩子的目标函数地址
     private IntPtr _targetFunction = IntPtr.Zero;
 
+    private static MinHook.MH_STATUS Initialize()
+    {
+        if (!initialized)
+        {
+            var status = MinHook.MH_Initialize();
+            if (status != MinHook.MH_STATUS.MH_OK)
+            {
+                Console.WriteLine($"MH_Initialize failed: {status}");
+                return status;
+            }
+            initialized = true;
+            return status;
+        }
+        return MinHook.MH_STATUS.MH_OK;
+    }
+
     public void InstallHook(string moduleName, string functionName, Delegate detourFunc)
     {
         // 1. 初始化 MinHook
-        var status = MinHook.MH_Initialize();
+        var status = Initialize();
         if (status != MinHook.MH_STATUS.MH_OK)
         {
             Console.WriteLine($"MH_Initialize failed: {status}");
@@ -58,17 +76,11 @@ public class HookManager
         long functionOffset,
         Delegate detourFunc)
     {
-        MinHook.MH_STATUS status;
-        // 1. 初始化 MinHook
-        if (!initialized)
+        var status = Initialize();
+        if (status != MinHook.MH_STATUS.MH_OK)
         {
-            status = MinHook.MH_Initialize();
-            if (status != MinHook.MH_STATUS.MH_OK)
-            {
-                Console.WriteLine($"MH_Initialize failed: {status}");
-                return;
-            }
-            initialized = true;
+            Console.WriteLine($"MH_Initialize failed: {status}");
+            return;
         }
 
         // 2. 获取模块基址（GameAssembly.dll）
@@ -113,43 +125,47 @@ public class HookManager
         );
     }
 
-    public void InstallHookByAddress(
+    public bool InstallHookByAddress(
         IntPtr targetFunction,
-        Delegate detourFunc)
+        IntPtr detourFunc,
+        out IntPtr originalFunction)
     {
-        var status = MinHook.MH_Initialize();
+        originalFunction = IntPtr.Zero;
+        var status = Initialize();
         if (status != MinHook.MH_STATUS.MH_OK)
         {
             Console.WriteLine($"MH_Initialize failed: {status}");
-            return;
+            return false;
         }
 
         _targetFunction = targetFunction;
 
-        var detourPtr = Marshal.GetFunctionPointerForDelegate(detourFunc);
+        // var detourPtr = Marshal.GetFunctionPointerForDelegate(detourFunc);
 
         status = MinHook.MH_CreateHook(
             _targetFunction,
-            detourPtr,
+            detourFunc,
             out OriginalFunction
         );
 
         if (status != MinHook.MH_STATUS.MH_OK)
         {
             Console.WriteLine($"MH_CreateHook failed: {status}");
-            return;
+            return false;
         }
 
         status = MinHook.MH_EnableHook(_targetFunction);
         if (status != MinHook.MH_STATUS.MH_OK)
         {
             Console.WriteLine($"MH_EnableHook failed: {status}");
-            return;
+            return false;
         }
 
         Console.WriteLine(
             $"Hook installed at 0x{_targetFunction.ToInt64():X}"
         );
+        originalFunction = OriginalFunction;
+        return true;
     }
 
 

@@ -33,6 +33,7 @@ public class Plugin : BasePlugin
         typeof(CharacterInputPatch),
         typeof(DayScenePlayerInputPatch),
         typeof(GuideMapControllerPatch),
+        // typeof(RunTimeSchedulerPatch),
 
         // PrepScene Patches
         typeof(IzakayaConfigPannelPatch),
@@ -104,7 +105,8 @@ public class Plugin : BasePlugin
             }
 
             NativeDllExtractor.Extract("MetaMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
-            MinHook_SpawnNormalGuestGroup.InstallHook();
+            new MinHook_SpawnNormalGuestGroup().Install();
+            // new MinHook_RunTimeScheduler_ScheduleNews().Install();
             // MinHook_EscMainPannel_GetData.InstallHook();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
