@@ -196,6 +196,8 @@ public partial class GuestFSM
         fSMState.OnEnter();
     }
 
+    public string Identifier => $"{GuestController.OnGetGuestName()}-{GuestUUID}-[{DeskCode + 1}]";
+
     public void Update()
     {
         fSMState.OnUpdate();
@@ -240,7 +242,7 @@ public partial class GuestFSM
     {
         protected GuestFSM _fsm = fsm;
 
-        private void LogInvalidTry() => Log.Error($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] state {_fsm.CurrentState} invalid call {Log.GetOuterCallerName()}");
+        private void LogInvalidTry() => Log.Error($"{_fsm.Identifier} state {_fsm.CurrentState} invalid call {Log.GetOuterCallerName()}");
 
         public virtual void OnEnter() { }
         public virtual void OnUpdate() { }
@@ -294,7 +296,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered Null state");
+            Log.Debug($"{_fsm.Identifier} entered Null state");
         }
 
         public override void TryGenerateGuest()
@@ -312,12 +314,12 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered PendingGenerate state");
+            Log.Debug($"{_fsm.Identifier} entered PendingGenerate state");
         }
 
         public override void TrySeated()
         {
-            Log.LogWarning($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] attempted to seat while in PendingGenerate, ignored");
+            Log.LogWarning($"{_fsm.Identifier} attempted to seat while in PendingGenerate, ignored");
         }
 
         public override void TryGenerateGuest()
@@ -335,7 +337,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered Generated state");
+            Log.Debug($"{_fsm.Identifier} entered Generated state");
         }
 
         public override void TrySeated()
@@ -358,7 +360,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered Seated state");
+            Log.Debug($"{_fsm.Identifier} entered Seated state");
         }
 
         public override void TryPendingOrder()
@@ -381,7 +383,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered PendingOrder state");
+            Log.Debug($"{_fsm.Identifier} entered PendingOrder state");
         }
 
         public override void TryGenerateOrder()
@@ -404,12 +406,17 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered OrderGenerated state");
+            Log.Debug($"{_fsm.Identifier} entered OrderGenerated state");
         }
 
         public override void TryServeOrder()
         {
             _fsm.ChangeState(WorkSceneManager.Status.OrderEvaluated);
+        }
+
+        public override void TryPendingOrder()
+        {
+            Log.InfoCaller($"{_fsm.Identifier} already generated order");
         }
 
         public override void TryLeave()
@@ -427,7 +434,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.Debug($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered OrderEvaluated state");
+            Log.Debug($"{_fsm.Identifier} entered OrderEvaluated state");
         }
 
         public override void TryPendingOrder()
@@ -456,7 +463,7 @@ public partial class GuestFSM
 
         public override void OnEnter()
         {
-            Log.LogInfo($"{_fsm.GuestUUID} Desk [{_fsm.DeskCode + 1}] entered Left state, guest has left");
+            Log.LogInfo($"{_fsm.Identifier} entered Left state, guest has left");
         }
     }
 }

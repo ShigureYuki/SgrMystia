@@ -551,6 +551,7 @@ public partial class GuestsManagerPatch
             var uuid = toPayAndLeave.GetGuestUUID();
             if (uuid == null) return true;
             // NightScene_GuestManagementUtility_GuestsManager__GenerateOrderSession
+            // Stacktrace: GenerateOrderSession -> GuestPay(here) -> LeaveFromDesk
             if (Functional.CheckStacktraceContains("GenerateOrderSession"))
             {
                 WorkSceneManager.GetGuestFSM(uuid)?.TryLeave();
@@ -564,7 +565,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static bool Eval_Prefix(GuestsManager __instance, int firstMood, int moon, float delay, int amount, bool shouldAddCombo, GuestGroupController toEvaluate)
     {
-        Log.Info($"Eval_Prefix for {(MpManager.IsConnected ? toEvaluate.GetGuestUUID() : "not_connected")}, firstMood {firstMood}, moon {moon}, delay {delay}, amount {amount}, shouldAddCombo {shouldAddCombo}");
+        Log.InfoCaller($"for {toEvaluate.GetGuestFSM()?.Identifier}, firstMood {firstMood}, moon {moon}, delay {delay}, amount {amount}, shouldAddCombo {shouldAddCombo}");
         return true;
     }
 
@@ -572,7 +573,7 @@ public partial class GuestsManagerPatch
     [HarmonyPostfix]
     public static void EvaluateOrder_Postfix(GuestsManager __instance, GuestGroupController toEvaluate, bool isTriggerByPartner)
     {
-        Log.Info($"EvaluateOrder_Postfix called");
+        Log.InfoCaller($"for {toEvaluate.GetGuestFSM()?.Identifier}");
         if (!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
         {
             var fsm = toEvaluate.GetGuestFSM();
@@ -585,7 +586,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static void RemoveFromOrder_Prefix(GuestsManager __instance, GuestsManager.OrderBase order)
     {
-        Log.Info($"RemoveFromOrder_Prefix called, order food {order.foodRequest}, bev {order.beverageRequest}");
+        Log.InfoCaller($"order food {order.foodRequest}, bev {order.beverageRequest}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.GenerateOrderSession))]
@@ -619,7 +620,7 @@ public partial class GuestsManagerPatch
     {
         if (MpManager.IsConnectedHost && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            Log.LogInfo($"GenerateOrderSession postfix for {WorkSceneManager.GetGuestUUID(guestGroup)}");
+            Log.LogInfo($"GenerateOrderSession postfix for {guestGroup.GetGuestFSM()?.Identifier}");
             WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);
         }
     }
@@ -630,7 +631,7 @@ public partial class GuestsManagerPatch
         GuestsManager __instance, GuestGroupController manualControlled, int foodId, int bevId, 
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
-        Log.LogInfo($"SetNormalManualControlledOrder_Postfix postfix called {manualControlled.GetGuestUUID()}, food {foodId}, bev {bevId}");
+        Log.LogInfo($"SetNormalManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodId}, bev {bevId}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.SetSpecialManualControlledOrder))]
@@ -639,7 +640,7 @@ public partial class GuestsManagerPatch
         GuestsManager __instance, GuestGroupController manualControlled, int foodTag, int bevTag, 
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
-        Log.LogInfo($"SetSpecialManualControlledOrder_Postfix postfix called {manualControlled.GetGuestUUID()}, food {foodTag}, bev {bevTag}");
+        Log.LogInfo($"SetSpecialManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodTag}, bev {bevTag}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.TryCloseIzakaya))]

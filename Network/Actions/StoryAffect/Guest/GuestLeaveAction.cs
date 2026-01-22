@@ -64,6 +64,10 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                 switch (LType)
                 {
                     case LeaveType.PayAndLeave:
+                        if (guest.IsFirst)
+                        {
+                            WorkSceneManager.ShowNoMoneyDialog(guest);
+                        }
                         GuestsManagerPatch.PayAndLeave_Original(GuestsManager.instance, guest, true);
                         break;
                     case LeaveType.ExBadLeave:

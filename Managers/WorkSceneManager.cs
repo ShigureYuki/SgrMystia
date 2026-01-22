@@ -168,6 +168,12 @@ public static partial class WorkSceneManager
         Log.Message($"stored guest pointer {guest.Pointer} => {uuid}");
     }
 
+    public static string GetConnectedGuestUUID(this GuestGroupController guest)
+    {
+        if (MpManager.IsConnected) return GetGuestUUID(guest);
+        return "not_connected";
+    }
+
     public static string GetGuestUUID(this GuestGroupController guest)
     {
         if (guest == null)
@@ -407,6 +413,17 @@ public static partial class WorkSceneManager
         servePanel.ClosePanel();
         WorkSceneServePannelPatch.ManuallyClosePanel = false;
         Log.Info($"serve panel closed");
+    }
+
+    public static void ShowNoMoneyDialog(GuestGroupController guest)
+    {
+        if (guest == null) return;
+        var evalRes = (GuestGroupController.EvaluationResult)(1 + (guest.ControllType == GuestsManager.GuestType.Special ? 1 : 0));
+        GuestsManager.instance.PlayEvaluateSFX(evalRes);
+        GuestsManager.instance.TryCloseCurrentDialogBox(guest);
+        var evalStr = guest.GetEvaluationDialog(guest.GetNoMoneyDialogIndex(), out var speaker);
+        var dialog = GuestsManager.instance.ShowEvaluationDialog(guest, evalStr, evalRes, speaker);
+        GuestsManager.instance.StartCoroutine_Auto(dialog);
     }
 
     public class GuestInvalidatedException : Exception
