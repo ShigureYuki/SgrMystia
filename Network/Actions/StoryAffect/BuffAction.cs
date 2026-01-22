@@ -25,7 +25,7 @@ public static class QTEBuffExtension
 
             QTEBuff.Fever => 3,
             QTEBuff.Fever_Infinite => -1,
-            _ => throw new System.NotImplementedException(),
+            _ => 3,
         };
     }
 }
@@ -45,8 +45,16 @@ public partial class BuffAction : AffectStoryAction
         CommandScheduler.EnqueueWithNoCondition(() =>
         {
             QTERewardManagerPatch.BuffLocalTrigger = false;
-            NightScene.CookingUtility.QTERewardManager.Instance?.OnQTESucceeded(Buff.ID, true);
-            Log.Message($"triggered buff {Buff}");
+            var instance = NightScene.CookingUtility.QTERewardManager.Instance;
+            if (instance != null)
+            {
+                QTERewardManagerPatch.OnQTESucceeded_Original(NightScene.CookingUtility.QTERewardManager.Instance, Buff.ID, true);
+                Log.Message($"triggered buff {Buff}");
+            }
+            else
+            {
+                Log.Error($"failed to trigger buff {Buff}");
+            }
             QTERewardManagerPatch.BuffLocalTrigger = true;
         });
 

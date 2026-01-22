@@ -1,4 +1,5 @@
 
+using System;
 using HarmonyLib;
 using NightScene.EventUtility;
 using SgrYuki.Utils;
@@ -49,7 +50,7 @@ public static partial class NightSceneEventManagerPatch
     {
         if (MpManager.IsConnectedHost)
         {
-            var newValue = value * MpManager.MultiplayerFundModifier;
+            var newValue = (float)Math.Round(value * MpManager.MultiplayerFundModifier);
             Log.Info($"{Log.GetCallerName()}, value {value} => {newValue}");
             value = newValue;
         }

@@ -80,17 +80,17 @@ public static partial class MpManager
     public static float MultiplayerTipModifier => AllPlayersCount switch
     {
         1 => 1.0f,  // 4 min = 4 + time pause
-        2 => 0.8f,  // 8 min = 6.4
-        3 => 0.75f, // 10 min = 7.5
-        4 => 0.68f,  // 12 min = 8.16
+        2 => 0.8f,  // 9 min = 7.2
+        3 => 0.75f, // 11.5 min = 8.625
+        4 => 0.68f,  // 14 min = 9.52
         _ => 1.0f
     };
     public static float MultiplayerFundModifier => AllPlayersCount switch
     {
         1 => 1.0f,  // 4 min = 4 + time pause
-        2 => 0.9f,  // 8 min = 7.2
-        3 => 0.85f, // 10 min = 8.5
-        4 => 0.8f,  // 12 min = 9.6
+        2 => 0.9f,  // 9 min = 8.1
+        3 => 0.85f, // 11.5 min = 9.775
+        4 => 0.8f,  // 14 min = 11.2
         _ => 1.0f
     };
     public static int WorkTimeModifier => AllPlayersCount switch
@@ -99,7 +99,7 @@ public static partial class MpManager
         2 => 9 * 60,
         3 => (int)(11.5 * 60),
         4 => 14 * 60,
-        _ => AllPlayersCount * 60
+        _ => AllPlayersCount * 120
     };
 
     #endregion

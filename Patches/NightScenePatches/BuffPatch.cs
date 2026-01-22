@@ -23,6 +23,13 @@ public partial class QTERewardManagerPatch
     {
         Log.Debug($"OnQTESucceeded postfix, index {index}, mustSuccess {mustSuccess}");
     }
+
+    [HarmonyPatch(nameof(QTERewardManager.OnQTESucceeded))]
+    [HarmonyReversePatch]
+    public static void OnQTESucceeded_Original(QTERewardManager __instance, int index, bool mustSuccess)
+    {
+        throw new System.NotImplementedException();
+    }
 }
 
 
