@@ -1,3 +1,4 @@
+using DEYU.Utils;
 using HarmonyLib;
 using NightScene.GuestManagementUtility;
 using SgrYuki.Utils;
@@ -82,14 +83,14 @@ public partial class GuestGroupControllerPatch
     {
         if (!MpManager.ShouldSkipAction && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.PeerServerOutWorkScene)
         {
-            var uuid = WorkSceneManager.GetGuestUUID(__instance);
+            var uuid = __instance.GetGuestUUID();
             if (uuid == null)
             {
                 Log.Error($"not found uuid, will use original logic");
                 return true;
             }
             var seat = WorkSceneManager.GetGuestDeskcodeSeat(uuid);
-            Log.Info($"sending {uuid} to desk {deskCode}, seat {seat}");
+            Log.Info($"sending {uuid.GetGuestFSM()?.Identifier} to desk {deskCode}, seat {seat}");
             WorkSceneManager.MoveToDesk(__instance, deskCode, onMovementFinishCallback, seat);
             return false;
         }
@@ -100,7 +101,24 @@ public partial class GuestGroupControllerPatch
     [HarmonyPrefix]
     public static void EvaluateUnderSparrowTune_Prefix(GuestGroupController __instance, int oldEvaluate)
     {
-        Log.Info($"{Log.GetCallerName()}, {__instance.GetGuestUUID()}, oldEvaluate {oldEvaluate}");
+        Log.InfoCaller($"{__instance.GetGuestFSM()?.Identifier}, oldEvaluate {oldEvaluate}");
+    }
+
+    [HarmonyPatch(typeof(GuestGroupController), nameof(GuestGroupController.MoveToSpawn))]
+    [HarmonyPrefix]
+    public static void MoveToSpawn_Prefix(GuestGroupController __instance)
+    {
+        if (!MpManager.ShouldSkipAction && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.PeerServerOutWorkScene)
+        {
+            var fsm = __instance.GetGuestFSM(LogError: false);
+            if (fsm == null) return;
+            if (WorkSceneManager.CheckStatus(fsm.GuestUUID, WorkSceneManager.Status.Generated))
+            {
+                Log.WarningCaller($"{fsm.Identifier} trying to leave just after generated? Set to leave");
+                fsm?.TryLeave();
+                GuestLeaveAction.Send(fsm.GuestUUID, GuestLeaveAction.LeaveType.LeaveFromQueue);
+            }
+        }
     }
 
     // [HarmonyPatch(typeof(Common.UI.ReceivedObjectDisplayerController), nameof(Common.UI.ReceivedObjectDisplayerController.NotifySpecialGuestNewInfo))]

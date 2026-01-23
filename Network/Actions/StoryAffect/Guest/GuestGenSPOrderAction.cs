@@ -23,34 +23,45 @@ public partial class GuestGenSPOrderAction : SendAffectStoryAction
     [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
+        void executeGenOrder()
+        {
+            var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
+            var guest = fsm.GuestController;
+            var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
+            var SPOrder = Order.ToSpecialOrder(array[0].Pointer);
+            fsm.EnqueueOrder(SPOrder, Message);
+
+            try
+            {
+                GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
+
+                WorkSceneManager.DelayedSafeAddMaxPatient(guest);
+
+                fsm.ResetOrderServed();
+                fsm.TryGenerateOrder();
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"error in generating order for {fsm.Identifier}, reason {ex.Message}, {ex.StackTrace}");
+            }
+        }
+        ;
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatusIn(GuestUUID, [WorkSceneManager.Status.PendingOrder, WorkSceneManager.Status.OrderEvaluated]) && !MpManager.InStory,
             executeInfo: $"Gen SP order: guid {GuestUUID}, order food {Order.RequestFoodIdOrTag}, bev {Order.RequestFoodIdOrTag} ",
-            execute: () =>
+            execute: executeGenOrder,
+            timeoutSeconds: 30,
+            onTimeout: () =>
             {
-                var fsm = WorkSceneManager.GetGuestFSM(GuestUUID);
-                var guest = fsm.GuestController;
-                var array = guest.GetAllGuests().TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<GuestBase>>();
-                var SPOrder = Order.ToSpecialOrder(array[0].Pointer);
-                fsm.EnqueueOrder(SPOrder, Message);
-
-                try
+                if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Seated) && !MpManager.InStory)
                 {
-                    GuestsManagerPatch.GenerateOrderSession_Original(GuestsManager.instance, guest, true);
-
-                    WorkSceneManager.DelayedSafeAddMaxPatient(guest);
-
-                    fsm.ResetOrderServed();
-                    fsm.TryGenerateOrder();
+                    executeGenOrder();
                 }
-                catch (Exception ex)
-                {
-                    Log.Error($"error in generating order for {GuestUUID}, reason {ex.Message}, {ex.StackTrace}");
-                }
-            },
-            timeoutSeconds: 30
+            }
          );
+
+        
     }
 
     public static void Send(string GuestUUID, int requestFoodTag, int requestBevTag, int deskCode, bool notShowInUI, bool isFree, string message)

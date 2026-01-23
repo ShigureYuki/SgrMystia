@@ -53,7 +53,7 @@ public partial class MinHook_SpawnNormalGuestGroup : MinHookBase<SpawnNormalGues
         bool shouldFade,
         IntPtr method)
     {
-        Log.Info($"{Log.GetCallerName()} called");
+        Log.DebugCaller($"called");
         if (!GuestsManagerPatch.SpawnNormalGuestGroup_WithArg_Manual_Call 
             && MpManager.IsConnectedClient 
             && MpManager.LocalScene == Common.UI.Scene.WorkScene 

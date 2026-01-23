@@ -111,7 +111,7 @@ public static partial class WorkSceneManager
         if (uuid == null) return;
         if (CheckStatus(uuid, Status.OrderGenerated))
         {
-            Log.LogInfo($"added patient {patientSecs}s to {uuid}");
+            Log.LogInfo($"added patient {patientSecs}s to {uuid.GetGuestFSM()?.Identifier}");
             AddPatient(guest, patientSecs);
         }
     }
@@ -122,7 +122,7 @@ public static partial class WorkSceneManager
         if (uuid == null) return;
         if (CheckStatus(uuid, Status.OrderGenerated))
         {
-            Log.LogInfo($"added max patient {patientSecs}s to {uuid}");
+            Log.LogInfo($"added max patient {patientSecs}s to {uuid.GetGuestFSM()?.Identifier}");
             AddMaxPatient(guest, patientSecs);
             SetToMaxPatient(guest);
         }
@@ -153,10 +153,7 @@ public static partial class WorkSceneManager
     public static string StoreGuest(GuestGroupController guest)
     {
         string uuid = Guid.NewGuid().ToString();
-        var fsm = GetOrCreateGuestFSM(uuid);
-        fsm.StoreGuest(guest);
-        guestIds[guest.Pointer] = uuid;
-        Log.Message($"stored guest pointer {guest.Pointer} => {uuid}");
+        StoreGuest(guest, uuid);
         return uuid;
     }
 
@@ -174,11 +171,11 @@ public static partial class WorkSceneManager
         return "not_connected";
     }
 
-    public static string GetGuestUUID(this GuestGroupController guest)
+    public static string GetGuestUUID(this GuestGroupController guest, bool LogError = true)
     {
         if (guest == null)
         {
-            Log.Error($"guest is null!");
+            if (LogError) Log.Error($"guest is null!");
             return "";
         }
         if (guestIds.TryGetValue(guest.Pointer, out var value))
@@ -187,11 +184,13 @@ public static partial class WorkSceneManager
         }
         else
         {
-            Log.Error($"pointer {guest.Pointer} not found");
-            // ShigureYuki.DiagnosticUtils.LogAllProperties(guest);
-            Log.LogStacktrace();
-            return "";
+            if (LogError)
+            {
+                Log.Error($"pointer {guest.Pointer} not found");
+                Log.LogStacktrace();
+            }
         }
+        return "";
     }
 
     private static Status GetGuestStatus(string uuid) => GetGuestFSM(uuid)?.CurrentState ?? Status.Null;
@@ -205,8 +204,8 @@ public static partial class WorkSceneManager
     /// <summary>
     /// 获取客人的FSM状态机
     /// </summary>
-    public static GuestFSM GetGuestFSM(string uuid) => guestFSMs.GetOrDefault(uuid, null);
-    public static GuestFSM GetGuestFSM(this GuestGroupController guest) => guestFSMs.GetOrDefault(guest.GetGuestUUID(), null);
+    public static GuestFSM GetGuestFSM(this string uuid) => guestFSMs.GetOrDefault(uuid, null);
+    public static GuestFSM GetGuestFSM(this GuestGroupController guest, bool LogError = true) => guestFSMs.GetOrDefault(guest.GetGuestUUID(LogError), null);
     
     public static int GetGuestDeskcode(string uuid) => GetGuestFSM(uuid)?.DeskCode ?? -1;
     public static void SetGuestDeskcode(string uuid, int desk) => GetGuestFSM(uuid)?.SetDeskCode(desk);
@@ -317,11 +316,16 @@ public static partial class WorkSceneManager
             seatDir.RemoveAt(deskSeat);
         }
     }
-    public static bool RemoveOccupiedDesk(int deskcode) => GuestsManager.instance.occupiedDesks.Remove(deskcode);
+
+    public static GuestGroupController GetInDeskGuest(int deskCode) => GuestsManager.Instance.GetInDeskGuest(deskCode);
+    public static bool RemoveOccupiedDesk(int deskcode) {
+        Log.InfoCaller($"desk {deskcode}, guest {GetInDeskGuest(deskcode)?.GetGuestFSM()?.Identifier}");
+        return GuestsManager.Instance.occupiedDesks.Remove(deskcode);
+    }
     
     public static bool RemoveGuestAndOrder(int deskId)
     {
-        var guest = GuestsManager.instance.GetInDeskGuest(deskId);
+        var guest = GetInDeskGuest(deskId);
         if (IsGuestNull(guest))
         {
             Log.LogWarning($"deskId {deskId} guest is null");
@@ -329,12 +333,23 @@ public static partial class WorkSceneManager
         }
         else
         {
-            Log.LogWarning($"removing {GetGuestUUID(guest)} out: DeskId {deskId}");
+            Log.WarningCaller($"{guest.GetGuestFSM()?.Identifier}: DeskId {deskId}");
             RemoveOrder(guest);
             GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
-            GuestsManager.instance.SetGuestOutDesk(guest);
+            GuestsManager.Instance.SetGuestOutDesk(guest);
             return RemoveOccupiedDesk(deskId);
         }
+    }
+
+    public static bool RemoveInvalidGuest(this GuestFSM fSM, int overrideDeskCode = -1)
+    {
+        var targetDeskCode = overrideDeskCode == -1 ? fSM.DeskCode : overrideDeskCode;
+        Log.WarningCaller($"{fSM.Identifier}: DeskId {targetDeskCode}");
+        if (fSM.GuestController != null)
+        {
+            GuestsManager.Instance.SetGuestOutDesk(fSM.GuestController);
+        }
+        return RemoveOccupiedDesk(targetDeskCode);
     }
 
     public static void RemoveOrder(GuestGroupController guest)
@@ -346,7 +361,7 @@ public static partial class WorkSceneManager
                 var prevOrder = guest.PeekOrders();
                 if (prevOrder != null && !prevOrder.IsFullfilled)
                 {
-                    Log.Message($"removed guest {GetGuestUUID(guest)} order");
+                    Log.MessageCaller($"guest {guest.GetGuestFSM()?.Identifier}");
                     GuestsManager.instance.RemoveFromOrder(prevOrder);
                 }
             }

@@ -51,12 +51,12 @@ public static partial class NightSceneEventManagerPatch
         if (MpManager.IsConnectedHost)
         {
             var newValue = (float)Math.Round(value * MpManager.MultiplayerFundModifier);
-            Log.Info($"{Log.GetCallerName()}, value {value} => {newValue}");
+            Log.DebugCaller($"value {value} => {newValue}");
             value = newValue;
         }
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            Log.Info($"FundEdit_Prefix prevented, value {value}");
+            Log.DebugCaller($"prevented, value {value}");
             return false;
         }
         return true;
@@ -68,7 +68,7 @@ public static partial class NightSceneEventManagerPatch
     {
         if (MpManager.IsConnectedHost)
         {
-            Log.Info($"FundEdit_Postfix called, value {value}, mathOperation {mathOperation}");
+            Log.DebugCaller($"value {value}, mathOperation {mathOperation}");
             GuestPayAction.SendFund((int)value, mathOperation);
         }
     }
@@ -87,12 +87,13 @@ public static partial class NightSceneEventManagerPatch
         if (MpManager.IsConnectedHost)
         {
             int newValue = (int)(value * MpManager.MultiplayerTipModifier);
-            Log.Info($"{Log.GetCallerName()}, value {value} => {newValue}");
+            Log.DebugCaller($"value {value} => {newValue}");
             value = newValue;
+            if (newValue == 0) return false;
         }
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            Log.Debug($"TipEdit_Prefix prevented, value {value}, type {serveType}");
+            Log.DebugCaller($"prevented, value {value}, type {serveType}");
             return false;
         }
         return true;
@@ -104,7 +105,8 @@ public static partial class NightSceneEventManagerPatch
     {
         if (MpManager.IsConnectedHost)
         {
-            Log.Debug($"TipEdit_Postfix called, value {value}, serveType {serveType}, comboBuff {comboBuff}, moodBuff {moodBuff}, extraBuff {extraBuff}");
+            if (value == 0) return;
+            Log.DebugCaller($"value {value}, serveType {serveType}, comboBuff {comboBuff}, moodBuff {moodBuff}, extraBuff {extraBuff}");
             GuestPayAction.SendTip(value, serveType, comboBuff, moodBuff, extraBuff);
         }
     }
@@ -122,7 +124,7 @@ public static partial class NightSceneEventManagerPatch
     {
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            Log.Debug($"{Log.GetCallerName()} prevented, value {value}, mathOperation {mathOperation}");
+            Log.DebugCaller($"prevented, value {value}, mathOperation {mathOperation}");
             return false;
         }
         return true;
@@ -134,7 +136,7 @@ public static partial class NightSceneEventManagerPatch
     {
         if (MpManager.IsConnectedHost)
         {
-            Log.Debug($"{Log.GetCallerName()} called, value {value}, mathOperation {mathOperation}");
+            Log.DebugCaller($"value {value}, mathOperation {mathOperation}");
             GuestPayAction.SendCombo((int)value, mathOperation);
         }
     }

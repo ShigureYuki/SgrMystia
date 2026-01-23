@@ -68,7 +68,7 @@ public partial class GuestSeatedAction : SendAffectStoryAction
 
         if (guestTargetDesk != null && guestTargetDesk != guest)
         {
-            Log.LogWarning($"guest {GuestUUID}, guestTargetDesk not null, will force set previous guest {guestTargetDesk.GetGuestUUID()} out, DeskId {DeskId}, SeatId {SeatId}");
+            Log.Warning($"{fsm.Identifier}, guestTargetDesk not null, will force set previous {guestTargetDesk.GetGuestFSM()?.Identifier} out, DeskId {DeskId}, SeatId {SeatId}");
             WorkSceneManager.RemoveGuestAndOrder(DeskId);
         }
 
@@ -82,7 +82,7 @@ public partial class GuestSeatedAction : SendAffectStoryAction
         }
         else
         {
-            Log.LogError($"try send to seat fail, guest {GuestUUID}, DeskId {DeskId}, SeatId {SeatId}");
+            Log.Error($"try send to seat fail, guest {fsm.Identifier}, DeskId {DeskId}, SeatId {SeatId}");
         }
     }
 
@@ -98,7 +98,7 @@ public partial class GuestSeatedAction : SendAffectStoryAction
             {
                 return true;
             }
-            var guestTargetDesk = WorkSceneManager.GetGuestUUID(GuestsManager.instance.GetInDeskGuest(DeskId));
+            var guestTargetDesk = WorkSceneManager.GetInDeskGuest(DeskId).GetGuestUUID();
             return WorkSceneManager.GetGuestDeskcode(guestTargetDesk) != DeskId;
         }
         return false;

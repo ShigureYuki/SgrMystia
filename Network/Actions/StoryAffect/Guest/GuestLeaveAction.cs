@@ -13,11 +13,12 @@ public partial class GuestLeaveAction : SendAffectStoryAction
     {
         PayAndLeave,            // Host only
         ExBadLeave,             // Host only
-        RepelAndLeavePay,      // Both ok
-        RepelAndLeaveNoPay,    // Both ok
+        RepelAndLeavePay,       // Both ok
+        RepelAndLeaveNoPay,     // Both ok
         PatientDepletedLeave,   // Host only
-        PlayerRepel,           // Both ok
-        Other                   // LeaveFromDesk as the last function if all above failed, Host only
+        PlayerRepel,            // Both ok
+        LeaveFromDesk,          // the last function if all above failed, Host only
+        LeaveFromQueue          // Both ok
         // FIXME: Any other leave method? 
     }
 
@@ -52,12 +53,18 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                 
                 if (GuestsManager.instance == null)
                 {
-                    Log.LogError($"GuestsManager.instance is null! Action : {ToString()}");
+                    Log.Error($"GuestsManager.instance is null! Action : {ToString()}");
                     return;
                 }
                 if (guest == null)
                 {
-                    Log.LogError($"guest is null! Action : {ToString()}");
+                    Log.Error($"guest is null! Action : {ToString()}");
+                    return;
+                }
+                if (!fsm.IsGuestValid())
+                {
+                    Log.Error($"{fsm.Identifier} is invalid! Action : {ToString()}");
+                    fsm.RemoveInvalidGuest();
                     return;
                 }
                 var deskcode = guest.DeskCode;
@@ -82,17 +89,27 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                     case LeaveType.PatientDepletedLeave:
                         GuestsManagerPatch.PatientDepletedLeave_Original(GuestsManager.instance, guest);
                         break;
-                    case LeaveType.Other:
+                    case LeaveType.LeaveFromDesk:
                         GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
                         break;
                     case LeaveType.PlayerRepel:
                         GuestsManagerPatch.PlayerRepell_Original(GuestsManager.instance, guest.DeskCode);
                         break;
+                    case LeaveType.LeaveFromQueue:
+                        if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Generated))
+                        {
+                            guest.MoveToSpawn();
+                        }
+                        break;
                 }
                 // Just in case the LeaveFromDesk method fail
-                WorkSceneManager.RemoveOccupiedDesk(deskcode);
-                WorkSceneManager.RemoveOrder(guest);
-                GuestsManager.instance?.registeredCharacterArrivedEvents?.Remove(deskcode);
+                if (WorkSceneManager.GetInDeskGuest(deskcode)?.GetGuestUUID() == GuestUUID)
+                {
+                    Log.Error($"{fsm.Identifier} still in desk, try remove..");
+                    WorkSceneManager.RemoveOccupiedDesk(deskcode);
+                    WorkSceneManager.RemoveOrder(guest);
+                    GuestsManager.instance?.registeredCharacterArrivedEvents?.Remove(deskcode);
+                }
             },
             timeoutSeconds: 15
          );

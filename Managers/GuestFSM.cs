@@ -190,13 +190,13 @@ public partial class GuestFSM
         if (_currentState == newState) return;
         
         fSMState.OnExit();
-        Log.Message($"{_guestUUID} Desk [{_deskCode + 1}] FSM state changed {_currentState} -> {newState}");
+        Log.Message($"{Identifier} FSM state changed {_currentState} -> {newState}");
         _currentState = newState;
 
         fSMState.OnEnter();
     }
 
-    public string Identifier => $"{GuestController.OnGetGuestName()}-{GuestUUID}-[{DeskCode + 1}]";
+    public string Identifier => $"{GuestController?.OnGetGuestName()}-{GuestUUID}-[{DeskCode + 1}]";
 
     public void Update()
     {
@@ -319,7 +319,7 @@ public partial class GuestFSM
 
         public override void TrySeated()
         {
-            Log.LogWarning($"{_fsm.Identifier} attempted to seat while in PendingGenerate, ignored");
+            Log.ErrorCaller($"{_fsm.Identifier} attempted to seat while in PendingGenerate, ignored");
         }
 
         public override void TryGenerateGuest()

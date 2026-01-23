@@ -35,17 +35,18 @@ public partial class WorkSceneServePannelPatch
         {
             return false;
         }
-        Log.LogInfo($"OnPanelClose_Prefix called");
 
         if(!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
         {
             var order = __instance.operatingOrder;
             var guest = __instance.currentGuestController; 
 
+            Log.InfoCaller($"target {guest.GetGuestFSM()?.Identifier}");
+
             // if this order is evaluated(by peer serving), try return the food/beverage to tray
             if (order == null || guest == null)
             {
-                Log.LogInfo($"order null {order == null}, guest null {guest == null}");
+                Log.InfoCaller($"order null {order == null}, guest null {guest == null}");
 
                 GameData.Core.Collections.Sellable foodInTray = __instance.willServeFood;
                 GameData.Core.Collections.Sellable beverageIdInTray = __instance.willServeBeverage;
@@ -55,10 +56,12 @@ public partial class WorkSceneServePannelPatch
                 {
                     if (foodInTray != null)
                     {
+                        Log.InfoCaller($"returned food in tray");
                         trayInstance.Receive(foodInTray.Duplicate());
                     }
                     if (beverageIdInTray != null)
                     {
+                        Log.InfoCaller($"returned bev in tray");
                         trayInstance.Receive(beverageIdInTray.Duplicate());
                     }
                 }
@@ -73,7 +76,7 @@ public partial class WorkSceneServePannelPatch
             var fsm = WorkSceneManager.GetGuestFSM(uuid);
             if (fsm.IsOrderFulfilled())
             {
-                Log.LogInfo($"{uuid} GuestOrder Fullfilled !");
+                Log.InfoCaller($"{fsm.Identifier} GuestOrder Fulfilled !");
                 return true;
             }
 
@@ -83,18 +86,17 @@ public partial class WorkSceneServePannelPatch
             // int? beverageId = order.ServBeverage?.id ?? order.ServedBeverageInAir?.id ?? __instance.willServeBeverage?.id;
 
             SellableFood food = __instance.willServeFood != null ? SellableFood.FromSellable(__instance.willServeFood) : null;
-
             int? beverageId = __instance.willServeBeverage?.id;
 
             if (food == null && beverageId == null)
             {
-                Log.LogInfo($"{uuid} food and beverage are null !");
+                Log.DebugCaller($"{fsm.Identifier} food and beverage are null, will not serve");
                 return true;
             }
 
             void LogWarningIfNoServe()
             {
-                Log.Warning($"{uuid} fail to serve, status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, bev {beverageId}");
+                Log.WarningCaller($"{fsm.Identifier} fail to serve, status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, bev {beverageId}");
             }
 
             if (fsm.IsOrderFoodServed())
@@ -137,7 +139,7 @@ public partial class WorkSceneServePannelPatch
                 }
             } 
         
-            Log.LogInfo($"{uuid} served status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, beverage {beverageId}");
+            Log.InfoCaller($"{fsm.Identifier} served status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, beverage {beverageId}");
         }
         return true;
 
