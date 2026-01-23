@@ -15,7 +15,7 @@ public partial class IzakayaSelectorPanelPatch
     [HarmonyPatch(nameof(Common.UI.IzakayaSelectorPanel_New.OnGuideMapInitialize))]
     [HarmonyPrefix]
     public static void OnGuideMapInitialize_Prefix(Common.UI.IzakayaSelectorPanel_New __instance)
-    {   
+    {
         instanceRef = __instance;
         Log.LogInfo($"OnGuideMapInitialize called");
     }
@@ -49,7 +49,7 @@ public partial class IzakayaSelectorPanelPatch
         //                          -> 是 -> 发送 CONFIRM 包
         //                                -> 展示「确认」对话
         //                                -> 对话回调中调用 _OnGuideMapInitialize_b__21_0 以结束
-        
+
         Log.LogInfo($"_OnGuideMapInitialize_b__21_0 called");
 
         if (!MpManager.IsConnected)
@@ -78,11 +78,12 @@ public partial class IzakayaSelectorPanelPatch
         //     Level3 = 3,
         //     Null = 0
         // }
-        
+
         var izakayaMapLabel = __instance.m_CurrentSelectedSpot.PrimaryName;
         var izakayaLevel = (int)__instance.m_CurrentSelectedIzakayaLevel;
         var vote = new MapVote(izakayaMapLabel, izakayaLevel);
-        if (vote.Equals(MystiaManager.IzakayaVote) || vote.GetDescription().Equals(MystiaManager.IzakayaVote?.GetDescription())) {
+        if (vote.Equals(MystiaManager.IzakayaVote) || vote.GetDescription().Equals(MystiaManager.IzakayaVote?.GetDescription()))
+        {
             Notify.ShowOnMainThread($"你已经为 {vote.GetDescription()} 投过了一票了！");
             return false;
         }
@@ -128,7 +129,7 @@ public partial class IzakayaSelectorPanelPatch
 
         // Log.LogWarning($"Selected Izakaya matches Kyouko's selection -> send CONFIRM and show confirmation dialog");
         // MapDecidedAction.Send(izakayaMapLabel, izakayaLevel);
-        
+
         // System.Action closePanelCallback = () => {
         //     cachedSpots.TryGetValue(izakayaMapLabel, out var spot);
         //     instanceRef.m_CurrentSelectedSpot = spot;

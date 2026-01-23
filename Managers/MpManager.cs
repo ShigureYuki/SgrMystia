@@ -73,9 +73,9 @@ public static partial class MpManager
     #endregion
 
     #region Multiplayer GamePlay Getters 
-    public static bool PeerServerOutWorkScene => IsConnectedClient 
-        && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig 
-            || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished 
+    public static bool PeerServerOutWorkScene => IsConnectedClient
+        && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig
+            || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished
             || Peers[SERVER_ID].Scene != Common.UI.Scene.WorkScene);
     public static float MultiplayerTipModifier => AllPlayersCount switch
     {
@@ -156,7 +156,7 @@ public static partial class MpManager
         IsRunning = true;
         Role = r;
         Log.Info(DumpDebugText());
-        switch (r) 
+        switch (r)
         {
             case ROLE.Host:
                 server = new(TCP_PORT);
@@ -239,7 +239,7 @@ public static partial class MpManager
             {
                 SwitchRole();
             }
-            PluginManager.Console.LogToConsole(TextId.MpConnecting.Get(peerIp, port));            
+            PluginManager.Console.LogToConsole(TextId.MpConnecting.Get(peerIp, port));
             client?.Close();
             Log.LogInfo($"[C] Connecting to {peerIp}:{port}...");
             client = new(peerIp, port);
@@ -297,7 +297,7 @@ public static partial class MpManager
         SceneTransitAction.Send(LocalScene);
         CommandScheduler.EnqueueInterval(SyncActionCommandID, 0.5f, SyncAction.Send);
         Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
-    
+
         // Notify everyone already connected
         BroadcastExcept(peerId, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peer), peerId)));
     }
@@ -313,7 +313,8 @@ public static partial class MpManager
             Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
             CommandScheduler.Enqueue(
                 executeWhen: () => peer.GetCharacterUnit() != null,
-                execute: () => {
+                execute: () =>
+                {
                     peer.EnableCollision(false);
                     peer.GetCharacterComponent()?.UpdateIcon(true);
                 }

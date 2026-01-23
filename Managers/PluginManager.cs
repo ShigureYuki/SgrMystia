@@ -25,6 +25,7 @@ public partial class PluginManager : MonoBehaviour
     private readonly List<(Action action, Func<bool> condition)> _conditionalActions = new List<(Action, Func<bool>)>();
     public const bool DEBUG = true;
     public const bool OTHER_DEBUG = false;
+    public const bool DetachConsoleAfterLoad = true;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {
@@ -152,7 +153,7 @@ public partial class PluginManager : MonoBehaviour
                     // string preNode = "Main_1_BeastForest_008-Event";
                     // DataBaseScheduler.allNodes[preNode].postEvents.AddItem(preNode);
 
-                    // 注册 trigger 
+                    // 注册 trigger
                     var trigger = new SchedulerNode.Trigger();
                     trigger.triggerType = SchedulerNode.Trigger.TriggerType.KizunaCheckPoint;
                     trigger.triggerId = "_Daiyousei";

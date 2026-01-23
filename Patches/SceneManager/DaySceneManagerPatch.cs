@@ -18,7 +18,7 @@ public partial class DaySceneManagerPatch
         MpManager.Initialize();
         ResourceExManager.OnDaySceneAwake();
         PrepSceneManager.ClearPrepTable();
-        
+
         if (MpManager.IsConnected)
         {
             CommandScheduler.Enqueue(
@@ -66,7 +66,7 @@ public partial class DaySceneManagerPatch
             Log.LogDebug($"_skipPatchOnDayOver is true, skipping prefix");
             return true;
         }
-        
+
         if (!MpManager.IsConnected)
         {
             Log.LogDebug($"Not in multiplayer session, skipping prefix");
@@ -94,7 +94,8 @@ public partial class DaySceneManagerPatch
     {
         Log.Info($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
         SwappingMap = true;
-        var added = () => {
+        var added = () =>
+        {
             Log.Info($"SwapMap Finished");
             SwappingMap = false;
         };

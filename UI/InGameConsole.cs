@@ -299,6 +299,10 @@ public partial class InGameConsole
                 case "webdebug":
                     OpenWebDebugger(args);
                     break;
+                case "enable_bepin_console":
+                    BepInEx.ConsoleManager.CreateConsole();
+                    LogToConsole("BepinEX console enabled");
+                    break;
                 default:
                     LogToConsole("Unknown command: " + command);
                     HelpCommand();
@@ -311,7 +315,7 @@ public partial class InGameConsole
 
     private void HelpCommand()
     {
-        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp, /webdebug");
+        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp, /webdebug, /enable_bepin_console");
     }
 
     private void GetCommand(string[] args)
@@ -622,7 +626,7 @@ public partial class InGameConsole
                 LogToConsole($"Player client id={player} not exist");
                 return;
             }
-        } 
+        }
         else
         {
             var playerCharacter = PlayerCharacter.FromName(player);
@@ -647,6 +651,7 @@ public partial class InGameConsole
         }
         LogToConsole($"teleported to {player}");
     }
+
     private void OpenWebDebugger(string[] args)
     {
         if (args.Length < 2 || args[0].ToLower() != "start")

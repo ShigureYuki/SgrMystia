@@ -7,7 +7,7 @@ namespace MetaMystia;
 [AutoLog]
 public static partial class PrepSceneManager
 {
-    public static PrepAction.Table localPrepTable = new ();
+    public static PrepAction.Table localPrepTable = new();
 
     public static readonly int MaxRecipes = 8;
     public static readonly int MaxBeverages = 8;
@@ -57,7 +57,7 @@ public static partial class PrepSceneManager
             int id = kvp.Key;
             long addTs = kvp.Value;
             long delTs = deletions.ContainsKey(id) ? deletions[id] : 0;
-            
+
             if (addTs > delTs)
             {
                 validItems.Add(kvp);
@@ -236,7 +236,7 @@ public static partial class PrepSceneManager
                 Log.LogWarning($"{itemTypeName} with ID {kvp.Key} not found in GameData.Core.Collections.DataBaseCore.{itemTypeName}s");
             }
         }
-        
+
         Log.LogInfo($"Updated {listName} with {dailyList.Count} items.");
     }
 
