@@ -1,5 +1,6 @@
 using DayScene.Interactables.Collections.ConditionComponents;
 using MemoryPack;
+using SgrYuki.Utils;
 namespace MetaMystia;
 
 [MemoryPackable]
@@ -12,8 +13,13 @@ public partial class GetCollectableAction : NetAction
     [CheckScene(Common.UI.Scene.DayScene)]
     public override void OnReceivedDerived()
     {
-        PluginManager.Instance.RunOnMainThread(() =>
+        CommandScheduler.EnqueueWithNoCondition(() =>
         {
+            if (!DLCManager.CollectableAvailable(Collectable))
+            {
+                Log.Message($"{Collectable} is not available, skip");
+                return;
+            }
             var item = GameData.RunTime.DaySceneUtility.RunTimeDayScene.GetTrackedCollectable(Collectable);
             if (item == null)
             {
