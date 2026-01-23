@@ -6,7 +6,7 @@ using SgrYuki.Utils;
 
 namespace MetaMystia;
 
-[HarmonyPatch(typeof(NightScene.EventUtility.EventManager))]
+[HarmonyPatch(typeof(EventManager))]
 [AutoLog]
 public static partial class NightSceneEventManagerPatch
 {
@@ -40,9 +40,69 @@ public static partial class NightSceneEventManagerPatch
         if (MpManager.IsConnected)
         {
             gameTotalSeconds = __instance.GetWholeNightTime.Invoke();
-            Log.Info($"StartGuestSpawningAndTiming_Prefix called, gameTotalSeconds set to {gameTotalSeconds}s");
+            Log.InfoCaller($"gameTotalSeconds set to {gameTotalSeconds}s");
         }
     }
+
+    // [HarmonyPatch(nameof(EventManager.StartChallengeGuestInstantiateLoop))]
+    // [HarmonyPrefix]
+    // public static void StartChallengeGuestInstantiateLoop_Prefix(EventManager __instance, bool includesSpecialGuest)
+    // {
+    //     Log.MessageCaller($"includesSpecialGuest {includesSpecialGuest}");
+    // }
+
+    // public static EventManager._OnTiming_d__523 instanceRef;
+    // [HarmonyPatch(typeof(EventManager._OnTiming_d__523), nameof(EventManager._OnTiming_d__523.MoveNext))]
+    // [HarmonyPostfix]
+    // public static void _OnTiming_d__523_MoveNext_Postfix(EventManager._OnTiming_d__523 __instance)
+    // {
+    //     Log.InfoCaller($"called, time {__instance.gameTotalSeconds}");
+    //     instanceRef = __instance;
+    // }
+
+    // [HarmonyPatch(typeof(EventManager._OnNormalGuestInstantiate_d__525), nameof(EventManager._OnNormalGuestInstantiate_d__525.MoveNext))]
+    // [HarmonyPostfix]
+    // public static void _OnNormalGuestInstantiate_d__525_MoveNext_Postfix(EventManager._OnNormalGuestInstantiate_d__525 __instance)
+    // {
+    //     Log.InfoCaller($"called, lastSpawnTimeStamp {__instance._lastSpawnTimeStamp_5__3}, nextSpawnDuration {__instance._nextSpawnDuration_5__2}");
+    // }
+
+    
+    // [HarmonyPatch(typeof(EventManager._OnSpecialGuestInstantiate_d__527), nameof(EventManager._OnSpecialGuestInstantiate_d__527.MoveNext))]
+    // [HarmonyPostfix]
+    // public static void _OnSpecialGuestInstantiate_d__527_MoveNext_Postfix(EventManager._OnSpecialGuestInstantiate_d__527 __instance)
+    // {
+    //     Log.InfoCaller($"called, lastSpawnTimeStamp {__instance._lastSpawnTimeStamp_5__2}");
+    // }
+
+    // WARNING: Patch this will lead to panel issue
+    // [HarmonyPatch(typeof(GameData.Profile.GeneralTrialChallengeBossData._ExecuteRoundAsync_d__14), nameof(GameData.Profile.GeneralTrialChallengeBossData._ExecuteRoundAsync_d__14.MoveNext))]
+    // [HarmonyPostfix]
+    // public static void ExecuteRoundAsync_d__14_MoveNext_Postfix(GameData.Profile.GeneralTrialChallengeBossData._ExecuteRoundAsync_d__14 __instance)
+    // {
+    //     Log.InfoCaller($"called, singleRoundDuration {__instance.__4__this.singleRoundDuration}");
+    // }
+
+    [HarmonyPatch(typeof(GameData.Profile.GeneralTrialChallengeBossData), nameof(GameData.Profile.GeneralTrialChallengeBossData.ExecuteRoundAsync))]
+    [HarmonyPrefix]
+    public static void ExecuteRoundAsync_Prefix(GameData.Profile.GeneralTrialChallengeBossData __instance, int roundNum)
+    {
+        Log.InfoCaller($"called, roundNum {roundNum}, time {__instance.singleRoundDuration}");
+        // __instance.singleRoundDuration = 360;
+    }
+
+    // Youmu challenge time control
+    [HarmonyPatch(typeof(GameData.Profile.GeneralTrialChallengeBossData), nameof(GameData.Profile.GeneralTrialChallengeBossData.MainChallengeLoopAsync))]
+    [HarmonyPrefix]
+    public static void MainChallengeLoopAsync_Prefix(GameData.Profile.GeneralTrialChallengeBossData __instance, GameData.Profile.BossData.BossDataContext bossDataContext)
+    {
+        if (MpManager.IsConnected)
+        {
+            __instance.singleRoundDuration *= 2;
+        }
+        Log.InfoCaller($"time set to {__instance.singleRoundDuration}s");
+    }
+
 
     [HarmonyPatch(nameof(EventManager.FundEdit))]
     [HarmonyPrefix]
@@ -77,7 +137,7 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyReversePatch]
     public static void FundEdit_Original(EventManager __instance, float value, EventManager.MathOperation mathOperation)
     {
-        throw new System.NotImplementedException();
+        throw new NotImplementedException();
     }
 
     [HarmonyPatch(nameof(EventManager.TipEdit))]
@@ -115,7 +175,7 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyReversePatch]
     public static void TipEdit_Original(EventManager __instance, int value, EventManager.ServeType serveType, float comboBuff, float moodBuff, float extraBuff)
     {
-        throw new System.NotImplementedException();
+        throw new NotImplementedException();
     }
 
     [HarmonyPatch(nameof(EventManager.ComboEdit))]
@@ -145,7 +205,7 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyReversePatch]
     public static void ComboEdit_Original(EventManager __instance, float value, EventManager.MathOperation mathOperation)
     {
-        throw new System.NotImplementedException();
+        throw new NotImplementedException();
     }
 
     [HarmonyPatch(nameof(EventManager.RegisterTimedBuff))]
@@ -176,13 +236,4 @@ public static partial class NightSceneEventManagerPatch
     {
         return EventManager.Instance?.registeredTimedBuff.GetKeys();
     }
-
-    // public static EventManager._OnTiming_d__523 instanceRef;
-    // [HarmonyPatch(typeof(NightScene.EventUtility.EventManager._OnTiming_d__523), nameof(EventManager._OnTiming_d__523.MoveNext))]
-    // [HarmonyPostfix]
-    // public static void MoveNext_Postfix(EventManager._OnTiming_d__523 __instance)
-    // {
-    //     Log.Info($"MoveNext_Postfix called");
-    //     instanceRef = __instance;
-    // }
 }
