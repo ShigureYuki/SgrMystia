@@ -149,7 +149,13 @@ public partial class WorkSceneServePannelPatch
     [HarmonyPrefix]
     public static bool InvokeOrderUpdate_Prefix(WorkSceneServePannel __instance)
     {
-        return __instance != null && __instance.operatingOrder != null;
+        if (__instance == null || __instance.operatingOrder == null) return false;
+        if (MpManager.IsConnected)
+        {
+            var o = __instance.operatingOrder;
+            Log.InfoCaller($"{__instance.currentGuestController?.GetGuestFSM()?.Identifier} Fullfilled {o.IsFullfilled}, f {o.ServFood?.Text?.Name}, b {o.ServBeverage?.Text?.Name}, f air {o.ServedFoodInAir?.Text?.Name}, b air {o.ServedBeverageInAir?.Text?.Name}");
+        }
+        return true;
     }
 
     [HarmonyPatch(nameof(WorkSceneServePannel.Send))]
@@ -159,7 +165,7 @@ public partial class WorkSceneServePannelPatch
         // This function will not actually send food/bev to guest, because player can revoke them.
         if (toSend != null)
         {
-            Log.Info($"toSend {toSend.type}, id={toSend.Id}, {toSend.ToString()}");
+            Log.InfoCaller($"{toSend.type}, id={toSend.Id}, {toSend.ToString()}");
         }
         if (toSend == null || __instance == null)
         {

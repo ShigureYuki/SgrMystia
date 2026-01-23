@@ -92,13 +92,13 @@ public partial class GuestServeAction : SendAffectStoryAction
 
                 if (order.IsFullfilled)
                 {
-                    Log.Message($"begin evaluate order for {GuestUUID}");
+                    Log.Message($"begin evaluate order for {fsm?.Identifier}");
                     GuestsManager.instance.EvaluateOrder(guest, false);
                 }
                 else
                 {
                     WorkSceneManager.DelayedSafeAddPatient(guest);
-                    Log.Message($"not Fullfilled yet for {GuestUUID}, will not evaluate");
+                    Log.Message($"not Fullfilled yet for {fsm?.Identifier}, will not evaluate");
                 }
 
                 // Try close serve panel
