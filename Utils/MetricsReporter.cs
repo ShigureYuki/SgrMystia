@@ -271,15 +271,17 @@ public static partial class MetricsReporter
                     var latestVer = await GetPluginLatestTagAsync();
 
                     Log.Message($"当前 Mod 版本为 {currentVer}，最新版为 {latestVer}");
-
+                    if (currentVer.Equals(latestVer))
+                    {
+                        Notify.ShowOnNextAvailableScene($"您的 Mod 版本为 {currentVer}，您正在使用最新版");
+                    }
+                    else
+                    {
+                        Notify.ShowOnNextAvailableScene($"您的 Mod 版本为 {currentVer}，最新版为 {latestVer}，建议更新到最新版！");
+                    }
                     if (!PluginManager.DEBUG)
                     {
                         _ = ReportEvent("Client", "Run", currentVer);
-
-                        if (currentVer.Equals(latestVer)) return;
-
-                        Notify.ShowOnNextAvailableScene($"您的 Mod 版本为 {currentVer}，最新版为 {latestVer}，建议更新到最新版！");
-
                     }
                 }
                 catch (Exception ex)

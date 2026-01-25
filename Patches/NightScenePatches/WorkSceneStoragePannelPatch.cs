@@ -28,7 +28,7 @@ public partial class WorkSceneStoragePannelPatch
         instanceRef = null;
     }
 
-    
+
     [HarmonyPatch(nameof(WorkSceneStoragePannel.Extract))]
     [HarmonyPrefix]
     public static bool OnExtract_Prefix(Sellable toExtract)
@@ -38,8 +38,8 @@ public partial class WorkSceneStoragePannelPatch
         {
             if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerBeverageAvailable(toExtract.id)))
             {
-                Log.LogWarning($"Peer does not have beverage {toExtract.id}, cannot extract.");
-                Notify.ShowOnMainThread("有玩家未装载有此酒水的 DLC！");
+                var name = toExtract.Text?.Name;
+                Notify.ShowExternOnMainThread(TextId.DLCPeerBeverageNotAvailable.Get(name));
                 return false;
             }
         }
@@ -47,8 +47,8 @@ public partial class WorkSceneStoragePannelPatch
         {
             if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerFoodAvailable(toExtract.id)))
             {
-                Log.LogWarning($"Peer does not have recipe {toExtract.id}, cannot extract.");
-                Notify.ShowOnMainThread("有玩家未装载有此食物的 DLC！");
+                var name = toExtract.Text?.Name;
+                Notify.ShowExternOnMainThread(TextId.DLCPeerFoodNotAvailable.Get(name));
                 return false;
             }
             SellableFood food = SellableFood.FromSellable(toExtract);

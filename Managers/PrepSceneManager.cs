@@ -199,7 +199,7 @@ public static partial class PrepSceneManager
     {
         if (dailyList == null)
         {
-            Log.LogError($"{listName} list is null!");
+            Log.Warning($"{listName} list is null!");
             return;
         }
 
@@ -268,7 +268,7 @@ public static partial class PrepSceneManager
         var cookerConfigure = GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.CookerConfigure;
         if (cookerConfigure == null)
         {
-            Log.LogError($"CookerConfigure array is null!");
+            Log.Warning($"CookerConfigure array is null!");
             return;
         }
 
@@ -321,7 +321,7 @@ public static partial class PrepSceneManager
     {
         GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.DailyRecipes.Clear();
         GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.DailyBeverages.Clear();
-        // GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.CookerConfigure.Clear(); 
+        // GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.CookerConfigure.Clear();
         // System.ExecutionEngineException: Attempting to call method 'UnityEngine.InputSystem.Utilities.ArrayHelpers::Clear<System.Int32>' for which no ahead of time (AOT) code was generated.
     }
 

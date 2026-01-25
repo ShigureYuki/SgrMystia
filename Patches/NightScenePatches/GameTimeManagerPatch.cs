@@ -18,13 +18,16 @@ public partial class GameTimeManagerPatch
         {
             mode = Common.TimelineExtestion.GameTimeManager.TimeMode.Resume;
         }
+        Log.DebugCaller($"time mode changed to {mode}");
     }
+
+    public static void FreezeTime() => Common.TimelineExtestion.GameTimeManager.Instance?.SetGameTimeMode(Common.TimelineExtestion.GameTimeManager.TimeMode.Freeze);
+    public static void ResumeTime() => Common.TimelineExtestion.GameTimeManager.Instance?.SetGameTimeMode(Common.TimelineExtestion.GameTimeManager.TimeMode.Resume);
 
     [HarmonyPatch(nameof(Common.TimelineExtestion.GameTimeManager.OnPlayableDirectorPlayed))]
     [HarmonyPrefix]
     public static void OnPlayableDirectorPlayed_Prefix(Common.TimelineExtestion.GameTimeManager __instance, UnityEngine.Playables.PlayableDirector playableDirector)
     {
-        
         var onStopped = (UnityEngine.Playables.PlayableDirector _) =>
         {
             CommandScheduler.RemoveKeyFromKeyQueue(StoryStartActionKey);
@@ -32,8 +35,9 @@ public partial class GameTimeManagerPatch
             {
                 CommandScheduler.EnqueueKey(
                     key: StoryStopActionKey,
-                    executeWhen: () => peer.GetCharacterUnit() != null, 
-                    execute: () => {
+                    executeWhen: () => peer.GetCharacterUnit() != null,
+                    execute: () =>
+                    {
                         Log.Info($"story over, enabled collision for {peer.GetCharacterUnit().name}");
                         peer.EnableCollision(true);
                     }
@@ -51,8 +55,9 @@ public partial class GameTimeManagerPatch
             peer.ResetSpeed();
             CommandScheduler.EnqueueKey(
                 key: StoryStartActionKey,
-                executeWhen: () => peer.GetCharacterUnit() != null, 
-                execute: () => {
+                executeWhen: () => peer.GetCharacterUnit() != null,
+                execute: () =>
+                {
                     Log.Info($"story start, disabled collision for {peer.GetCharacterUnit().name}");
                     peer.EnableCollision(false);
                 }
@@ -60,5 +65,5 @@ public partial class GameTimeManagerPatch
         });
     }
 
-    private static Il2CppSystem.Action<UnityEngine.Playables.PlayableDirector> _onPlayableDirectorStoppedCallback; 
+    private static Il2CppSystem.Action<UnityEngine.Playables.PlayableDirector> _onPlayableDirectorStoppedCallback;
 }

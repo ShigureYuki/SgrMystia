@@ -123,7 +123,7 @@ public partial class GuestsManagerPatch
                     if (arr.All((guest) => MpManager.PeerList.All((peer) => peer.PeerNormalGuestAvailable(guest.id))))
                     {
                         _ = SpawnNormalGuestGroup_Original_MinHook(
-                                    GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true); 
+                                    GuestsManager.instance, guestGroups, new Il2CppSystem.Nullable<UnityEngine.Vector3>(), GuestGroupController.LeaveType.Move, -1, true);
                         return false;
                     }
                 }
@@ -154,17 +154,17 @@ public partial class GuestsManagerPatch
     //     typeof(int),
     //     typeof(bool),
     // ])]
-    // [HarmonyReversePatch]    
+    // [HarmonyReversePatch]
     // public static NormalGuestsController SpawnNormalGuestGroup_WithArg_Original(GuestsManager __instance, Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, GuestGroupController.LeaveType leaveType, int targetDeskCode, bool shouldFade)
     // {
     //     throw new System.NotImplementedException();
     // }
 
     // public unsafe NormalGuestsController SpawnNormalGuestGroup(
-    // IEnumerable<NormalGuest> normalGuests, 
-    // Il2CppSystem.Nullable<Vector3> overrideSpawnPosition = null, 
-    // GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move, 
-    // int targetDeskCode = -1, 
+    // IEnumerable<NormalGuest> normalGuests,
+    // Il2CppSystem.Nullable<Vector3> overrideSpawnPosition = null,
+    // GuestGroupController.LeaveType leaveType = GuestGroupController.LeaveType.Move,
+    // int targetDeskCode = -1,
     // bool shouldFade = true)
 
     // [HarmonyPatch(nameof(GuestsManager.SpawnNormalGuestGroup), [
@@ -174,16 +174,16 @@ public partial class GuestsManagerPatch
     //     typeof(int),
     //     typeof(bool),
     // ])]
-    // [HarmonyPrefix]    
+    // [HarmonyPrefix]
     // public static bool SpawnNormalGuestGroup_WithArg_Prefix(
-    //     GuestsManager __instance, 
-    //     Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests, 
-    //     ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition, 
-    //     GuestGroupController.LeaveType leaveType, 
-    //     int targetDeskCode, 
-    //     bool shouldFade, 
+    //     GuestsManager __instance,
+    //     Il2CppSystem.Collections.Generic.IEnumerable<NormalGuest> normalGuests,
+    //     ref Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition,
+    //     GuestGroupController.LeaveType leaveType,
+    //     int targetDeskCode,
+    //     bool shouldFade,
     //     ref NormalGuestsController __result)
-    // {   
+    // {
     //     Log.LogInfo($"SpawnNormalGuestGroup_WithArg_Prefix called, overrideSpawnPosition {(overrideSpawnPosition.hasValue? overrideSpawnPosition.Value.ToString() : "null")}");
     //     overrideSpawnPosition ??= new Il2CppSystem.Nullable<UnityEngine.Vector3>();
     //     if (MpManager.IsConnected)
@@ -191,7 +191,7 @@ public partial class GuestsManagerPatch
     //         if (MpManager.IsClient && !MpManager.InStory)
     //         {
     //             return false;
-    //         } 
+    //         }
     //         else if (MpManager.IsHost)
     //         {
     //             __result = SpawnNormalGuestGroup_WithArg_Original(__instance, normalGuests, overrideSpawnPosition, leaveType, targetDeskCode, shouldFade);
@@ -267,11 +267,11 @@ public partial class GuestsManagerPatch
         var uuid = WorkSceneManager.GetGuestUUID(__result);
         if (uuid == null) return false;
         GuestSpawnAction.Send(uuid, info);
-        
+
         // 通过FSM转移状态
         var fsm = WorkSceneManager.GetOrCreateGuestFSM(uuid);
         fsm.ChangeState(WorkSceneManager.Status.Generated);
-        
+
         return false;
     }
 
@@ -309,7 +309,7 @@ public partial class GuestsManagerPatch
                 // Delay send seated action because SpawnNormalGuestGroup may execute TrySendToSeat first then return
                 CommandScheduler.Enqueue(
                     executeWhen: () => WorkSceneManager.CheckStatus(guuid, WorkSceneManager.Status.Generated),
-                    executeInfo: $"waiting {guuid} generated",
+                    executeInfo: $"TrySendToSeat: waiting {guuid} generated",
                     execute: () =>
                     {
                         // 通过FSM转移到Seated状态
@@ -319,7 +319,7 @@ public partial class GuestsManagerPatch
                     },
                     timeoutSeconds: 10);
                 Log.LogDebug($"TrySendToSeat_Prefix called, desk code {targetDeskCode}, seat {seatRand}");
-            
+
             }
         }
         return true;
@@ -619,10 +619,11 @@ public partial class GuestsManagerPatch
             if (uuid == null) return true;
             WorkSceneManager.GetGuestFSM(uuid)?.TryPendingOrder();
 
-            if (MpManager.IsClient && !MpManager.PeerServerOutWorkScene) {
-                Log.LogInfo($"GenerateOrderSession prevented for {uuid}");
+            if (MpManager.IsClient && !MpManager.PeerServerOutWorkScene)
+            {
+                Log.LogInfo($"GenerateOrderSession prevented for {uuid.GetGuestFSM()?.Identifier}");
                 return false;
-            } 
+            }
         }
         return true;
     }
@@ -641,7 +642,7 @@ public partial class GuestsManagerPatch
     [HarmonyPatch(nameof(GuestsManager.SetNormalManualControlledOrder))]
     [HarmonyPostfix]
     public static void SetNormalManualControlledOrder_Postfix(
-        GuestsManager __instance, GuestGroupController manualControlled, int foodId, int bevId, 
+        GuestsManager __instance, GuestGroupController manualControlled, int foodId, int bevId,
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
         Log.LogInfo($"SetNormalManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodId}, bev {bevId}");
@@ -650,7 +651,7 @@ public partial class GuestsManagerPatch
     [HarmonyPatch(nameof(GuestsManager.SetSpecialManualControlledOrder))]
     [HarmonyPostfix]
     public static void SetSpecialManualControlledOrder_Postfix(
-        GuestsManager __instance, GuestGroupController manualControlled, int foodTag, int bevTag, 
+        GuestsManager __instance, GuestGroupController manualControlled, int foodTag, int bevTag,
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
         Log.LogInfo($"SetSpecialManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodTag}, bev {bevTag}");

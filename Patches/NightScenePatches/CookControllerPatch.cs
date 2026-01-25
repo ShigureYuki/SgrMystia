@@ -18,13 +18,13 @@ public partial class CookControllerPatch
         // Log.Debug($"SetCook_Prefix called");
         if (MpManager.IsConnected && (!MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(recipe.Id))) || !MpManager.PeerList.All((peer) => peer.PeerFoodAvailable(thisResult.id)))
         {
-            Log.LogWarning($"Peer does not have recipe {recipe.Id}, skipping SetCook.");
-            Notify.ShowOnMainThread($"有玩家未装载有此食谱的 DLC！");
+            var recipeName = recipe.Text?.Name;
+            Notify.ShowExternOnMainThread(TextId.DLCPeerRecipeNotAvailable.Get(recipeName));
             return false;
         }
         return true;
     }
-    
+
 
     [HarmonyPatch(nameof(CookController.SetCook))]
     [HarmonyReversePatch]
@@ -37,7 +37,7 @@ public partial class CookControllerPatch
     [HarmonyPostfix]
     public static void SetCook_Postfix(CookController __instance, Sellable thisResult, Recipe recipe, bool thisCouldReturnIngredients)
     {
-        // Log.LogDebug($"SetCook_Postfix called for food:\n {thisResult.ToString()}\n\nrecipe:\n {recipe.ToString()}\n\nthisCouldReturnIngredients: {thisCouldReturnIngredients}"); 
+        // Log.LogDebug($"SetCook_Postfix called for food:\n {thisResult.ToString()}\n\nrecipe:\n {recipe.ToString()}\n\nthisCouldReturnIngredients: {thisCouldReturnIngredients}");
         var gridIndex = __instance.GridIndex;
         var recipeId = recipe.Id;
         if (!MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(recipeId)))

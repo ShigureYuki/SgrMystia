@@ -65,7 +65,7 @@ public partial class IzakayaConfigPannelPatch
         }
         MystiaManager.Status.IsPrepOver = true;
         ReadyAction.Send(ReadyType.PrepOver);
-        Notify.ShowOnMainThread($"你已经准备好营业了");
+        Notify.ShowExternOnMainThread(TextId.MystiaReadyForWork.Get());
         if (MpManager.IsConnectedHost)
         {
             MpManager.PrepOver(MpManager.SERVER_ID);

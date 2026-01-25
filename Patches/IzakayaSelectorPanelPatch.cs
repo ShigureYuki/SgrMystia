@@ -24,32 +24,6 @@ public partial class IzakayaSelectorPanelPatch
     [HarmonyPrefix]
     public static bool _OnGuideMapInitialize_b__21_0_Prefix(ref Common.UI.IzakayaSelectorPanel_New __instance)
     {
-        // MetaMiku 注:
-        //     这里原本实际上是选择 Izakaya 的逻辑
-        //     同样采用对称的设计，下面以 A 首先做出选择，B 之后进行确认来描述流程
-        //     一共是四种事件，两件来自玩家，两件来自网络
-        //     
-        //     Peer A -> 「前往营业」 
-        //            -> 检查对端是否已经选择地图 
-        //                 -> 否 -> 发送 SELECT 包并跳过 _OnGuideMapInitialize_b__21_0，展示对话
-        //                 -> 是 -> 对称，略
-        //     
-        //     Peer A -> 接收 CONFIRM 包 
-        //            -> 检查已有选择，不匹配则应强制修改
-        //            -> 展示「确认」对话
-        //            -> 对话回调中调用 _OnGuideMapInitialize_b__21_0 以结束
-        //     
-        //     Peer B -> 接收 SELECT 包，缓存并展示「提示」对话
-        //     
-        //     Peer B -> 「前往营业」
-        //            -> 检查对端是否已经选择地图 
-        //                -> 否 -> 对称，略
-        //                -> 是 -> 检查 地图/level 是否匹配
-        //                          -> 否 -> 展示「拒绝」对话
-        //                          -> 是 -> 发送 CONFIRM 包
-        //                                -> 展示「确认」对话
-        //                                -> 对话回调中调用 _OnGuideMapInitialize_b__21_0 以结束
-
         Log.LogInfo($"_OnGuideMapInitialize_b__21_0 called");
 
         if (!MpManager.IsConnected)
@@ -57,18 +31,6 @@ public partial class IzakayaSelectorPanelPatch
             Log.LogWarning($"Not in multiplayer session, skipping patch");
             return true;
         }
-        // if (_skipPatchIzakayaSelectionConfirmation)
-        // {
-        //     Log.LogWarning($"skipPatchIzakayaSelectionConfirmation is true, skipping patch");
-        //     return true;
-        // }
-        // if (MpManager.PeerScene == Common.UI.Scene.IzakayaPrepScene || MpManager.PeerScene == Common.UI.Scene.WorkScene)
-        // {
-        //     Log.Error($"peer already in prep scene, will disconnect");
-        //     Notify.ShowOnMainThread($"对方已经处于营业或营业准备场景，无法同步营业场馆信息。请在白天重新联机。");
-        //     MpManager.DisconnectPeer();
-        //     return true;
-        // }
 
         // 参考 Common.UI.IzakayaLevel
         // public enum IzakayaLevel
@@ -102,44 +64,9 @@ public partial class IzakayaSelectorPanelPatch
 
         if (MpManager.IsConnectedHost)
         {
-            CommandScheduler.EnqueueWithNoCondition(() =>
-            {
-                MpManager.IfDecidedMapThenTransit();
-            });
+            CommandScheduler.EnqueueWithNoCondition(MpManager.IfDecidedMapThenTransit);
             return false;
         }
-
-        // Log.LogWarning($"Selected Spot: {izakayaMapLabel}, Level: {izakayaLevel}");
-
-        // if (PeerManager.VotedIzakayaMapLabel == "" || PeerManager.VotedIzakayaLevel == 0)
-        // {
-        //     Log.LogWarning($"Kyouko has not selected an Izakaya yet -> send SELECT and skip");
-        //     MapVoteAction.Send(izakayaMapLabel, izakayaLevel);
-        //     Dialog.ShowSelectedDialog(izakayaMapLabel, null);
-        //     return false;
-        // }
-
-        // if (izakayaMapLabel != PeerManager.VotedIzakayaMapLabel || izakayaLevel != PeerManager.VotedIzakayaLevel)
-        // {
-        //     Log.LogWarning($"Selected Izakaya does not match Kyouko's selection -> show rejection dialog");
-        //     Dialog.ShowRejectDialog(izakayaMapLabel, PeerManager.VotedIzakayaMapLabel, null);
-        //     return false;
-        // }
-
-
-        // Log.LogWarning($"Selected Izakaya matches Kyouko's selection -> send CONFIRM and show confirmation dialog");
-        // MapDecidedAction.Send(izakayaMapLabel, izakayaLevel);
-
-        // System.Action closePanelCallback = () => {
-        //     cachedSpots.TryGetValue(izakayaMapLabel, out var spot);
-        //     instanceRef.m_CurrentSelectedSpot = spot;
-        //     instanceRef.m_CurrentSelectedIzakayaLevel = (Common.UI.IzakayaLevel)izakayaLevel;
-        //     _skipPatchIzakayaSelectionConfirmation = true;
-        //     SgrYuki.Utils.Panel.CloseActivePanelsBeforeSceneTransit();
-        //     instanceRef._OnGuideMapInitialize_b__21_0();
-        //     _skipPatchIzakayaSelectionConfirmation = false;
-        // };
-        // Dialog.ShowConfirmDialog(izakayaMapLabel, closePanelCallback);
         return false;
     }
 

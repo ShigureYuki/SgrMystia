@@ -25,7 +25,7 @@ public static partial class MystiaManager
     public static ExtraScene ExtraScene => Status.ExtraScene;
     public static bool Stunned => Status.Stunned;
 
-    public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact {get; private set;} = null;
+    public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact { get; private set; } = null;
     private static Sprite originalNightScenePortrayalSprite = null;
 
     public static void Initialize()
@@ -70,7 +70,7 @@ public static partial class MystiaManager
                     return null;
                 }
                 var characterUnit = inputGenerator.Character;
-                return characterUnit;        
+                return characterUnit;
             case Common.UI.Scene.WorkScene:
                 if (!CharacterSpawnedAndInitialized)
                 {
@@ -102,7 +102,8 @@ public static partial class MystiaManager
             Notify.Show($"请在白天传送！");
             return false;
         }
-        Action onSwapFinish = () => {
+        Action onSwapFinish = () =>
+        {
             CommandScheduler.DelayExecute(
                 delaySeconds: 0.1f,
                 execute: () =>

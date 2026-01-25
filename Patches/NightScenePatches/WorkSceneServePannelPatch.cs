@@ -3,6 +3,7 @@ using NightScene.UI.GuestManagementUtility;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
+
 [HarmonyPatch(typeof(NightScene.UI.GuestManagementUtility.WorkSceneServePannel))]
 [AutoLog]
 public partial class WorkSceneServePannelPatch
@@ -36,10 +37,10 @@ public partial class WorkSceneServePannelPatch
             return false;
         }
 
-        if(!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
+        if (!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
         {
             var order = __instance.operatingOrder;
-            var guest = __instance.currentGuestController; 
+            var guest = __instance.currentGuestController;
 
             Log.InfoCaller($"target {guest.GetGuestFSM()?.Identifier}");
 
@@ -106,7 +107,8 @@ public partial class WorkSceneServePannelPatch
                     // food already served, only allow serving beverage
                     GuestServeAction.Send(uuid, null, beverageId.Value, GuestServeAction.ServeType.Beverage);
                     fsm.SetOrderServedBeverage();
-                } else LogWarningIfNoServe();
+                }
+                else LogWarningIfNoServe();
             }
             else if (fsm.IsOrderBeverageServed())
             {
@@ -115,7 +117,8 @@ public partial class WorkSceneServePannelPatch
                     // beverage already served, only allow serving food
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     fsm.SetOrderServedFood();
-                } else LogWarningIfNoServe();
+                }
+                else LogWarningIfNoServe();
             }
             else
             {
@@ -137,8 +140,8 @@ public partial class WorkSceneServePannelPatch
                     GuestServeAction.Send(uuid, food, -1, GuestServeAction.ServeType.Food);
                     fsm.SetOrderServedFood();
                 }
-            } 
-        
+            }
+
             Log.InfoCaller($"{fsm.Identifier} served status: food {fsm.IsOrderFoodServed()}, bev {fsm.IsOrderBeverageServed()}; food {food?.FoodId}, beverage {beverageId}");
         }
         return true;
@@ -165,7 +168,7 @@ public partial class WorkSceneServePannelPatch
         // This function will not actually send food/bev to guest, because player can revoke them.
         if (toSend != null)
         {
-            Log.InfoCaller($"{toSend.type}, id={toSend.Id}, {toSend.ToString()}");
+            Log.InfoCaller($"{toSend.type}, id={toSend.Id}, {toSend?.Text?.BriefName}");
         }
         if (toSend == null || __instance == null)
         {

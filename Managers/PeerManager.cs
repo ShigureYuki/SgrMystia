@@ -22,7 +22,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public bool MystiaSpriteNightInitialized = false;
 
     public string IPAddress;
-    public string MachineId; 
+    public string MachineId;
 
     public string Identifier => $"{CharacterNameCHS}-{MachineId}";
     public long Latency;
@@ -58,7 +58,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void OnFixedUpdate()
     {
-        if (MpManager.ShouldSkipAction) 
+        if (MpManager.ShouldSkipAction)
         {
             return;
         }
@@ -69,7 +69,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             return;
         }
         // 在每个 FixedUpdate 执行位置修正
-        
+
         // if (positionOffset.magnitude > 0.001f)
         // {
         //     return;
@@ -104,10 +104,10 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         SetMoving(true);
         characterUnit.UpdateInputVelocity(velocity);
         if (MpManager.LocalScene == Common.UI.Scene.DayScene)
-        {  
+        {
             var trackedNPC = RunTimeDayScene.GetTrackedNPC(CharacterName);
             var position = characterUnit.rb2d.position;
-            trackedNPC?.overridePosition?.position = new Il2CppSystem.Collections.Generic.KeyValuePair<float, float>( 
+            trackedNPC?.overridePosition?.position = new Il2CppSystem.Collections.Generic.KeyValuePair<float, float>(
                 position.x,
                 position.y
             ); // TODO: 也许有更优雅的方式？
@@ -128,16 +128,16 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             case Common.UI.Scene.DayScene:
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
-                    var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character; 
-                    if(!MystiaSpriteDayInitialized && ret != null)
+                    var ret = DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character;
+                    if (!MystiaSpriteDayInitialized && ret != null)
                     {
                         Log.Message($"updating day kyouko's sprite to mystia..");
                         CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
                         MystiaSpriteDayInitialized = true;
                     }
-                    return ret;        
+                    return ret;
                 }
-                return DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character;        
+                return DayScene.DaySceneMap.TryGetCharacter(CharacterName)?.Character;
             case Common.UI.Scene.WorkScene:
                 if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(CharacterName))
                 {
@@ -152,14 +152,14 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 }
                 if (CharacterType == PlayerCharacter.Type.Mystia)
                 {
-                    var ret = Common.SceneDirector.Instance.characterCollection[CharacterName]; 
-                    if(!MystiaSpriteNightInitialized && ret != null)
+                    var ret = Common.SceneDirector.Instance.characterCollection[CharacterName];
+                    if (!MystiaSpriteNightInitialized && ret != null)
                     {
                         Log.Message($"updating night Kyouko's sprite to mystia..");
                         CommandScheduler.EnqueueWithNoCondition(() => UpdateCharacterSprite(ret, MystiaManager.originalCompact));
                         MystiaSpriteNightInitialized = true;
                     }
-                    return ret; 
+                    return ret;
                 }
                 return Common.SceneDirector.Instance.characterCollection[CharacterName];
             default:
@@ -173,7 +173,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         switch (MpManager.LocalScene)
         {
             case Common.UI.Scene.DayScene:
-                return DayScene.DaySceneMap.TryGetCharacter(cha.Name)?.Character;        
+                return DayScene.DaySceneMap.TryGetCharacter(cha.Name)?.Character;
             case Common.UI.Scene.WorkScene:
                 if (!Common.SceneDirector.Instance.characterCollection.ContainsKey(cha.Name) && spawnIfNull)
                 {
@@ -228,7 +228,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             Log.Debug($"Failed to get CharacterControllerUnit for {CharacterName}");
             return;
         }
-        
+
         // characterUnit.UpdateInputVelocity(inputDirection);
         // 速度设置已由 OnFixedUpdate 负责
         actualVelocity = inputDirection;
@@ -278,7 +278,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
             UpdateSprintState(isSprinting);
             SyncAction.Send();
         }
-        else 
+        else
         {
             Log.LogDebug($"{CharacterName} is still in the same map {MapLabel}, updating position");
             UpdateInputDirection(inputDirection);
@@ -344,11 +344,11 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
 
         heightProcessor = characterUnit.AddInputProcessor<HeightBlendedInputProcessorComponent>();
-        
+
         // var selfUnit = Common.SceneDirector.Instance.characterCollection["Self"];
         // var selfHeightProcessor = selfUnit.gameObject.GetComponent<Common.CharacterUtility.HeightBlendedInputProcessorComponent>();
         // heightProcessor.Initialize(selfHeightProcessor.heightMap);
-        
+
         TryInitHeightMap();
 
         Log.LogInfo($"Added HeightBlendedInputProcessorComponent to {CharacterName}");

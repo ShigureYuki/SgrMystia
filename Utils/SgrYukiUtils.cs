@@ -571,14 +571,16 @@ public static partial class Panel
             currentPanel.remove_OnPanelOpenCloseFadeFinishCallback(_dialog_panel_close_callback);
             Log.Warning("All dialog panels closed, callback removed.");
             CloseActivePanelsBeforeSceneTransit();
-        };
+        }
+        ;
 
         void RegisterDialogPanelCloseCallback(Common.DialogUtility.DialogPannel currentPanel)
         {
             System.Action<DEYU.AdpUISystem.PanelCollection.FadeType> managed = _ => OnDialogPanelFadeFinished(_, currentPanel);
             _dialog_panel_close_callback = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<DEYU.AdpUISystem.PanelCollection.FadeType>>(managed);
             TopPanelAsDialog.add_OnPanelOpenCloseFadeFinishCallback(_dialog_panel_close_callback);
-        };
+        }
+        ;
 
         if (TopPanelAsDialog != null)
         {
@@ -604,10 +606,10 @@ public static partial class Panel
                 {
                     Log.Warning($"Closed regular panel {TopPanelName}");
                     TopPanel?.ControlledPanel?.ClosePanel();
-                } 
+                }
                 else
                 {
-                    Log.Error($"regular panel {TopPanelName} is not opened!");   
+                    Log.Error($"regular panel {TopPanelName} is not opened!");
                 }
             }
         }
@@ -616,7 +618,7 @@ public static partial class Panel
 
 
     /// <summary>
-    /// API Common.UI.GeneralSustainedPannel.CurrentActiveSustainedPannel.CloseActivePannel() 
+    /// API Common.UI.GeneralSustainedPannel.CurrentActiveSustainedPannel.CloseActivePannel()
     /// Can close:
     /// DayScene_FastTravelPannel(Clone)
     /// NoteBook_ProfilePannel(Clone)
@@ -632,7 +634,7 @@ public static partial class Panel
     /// NoteBook_AlbumItemSubPannel(Clone)
     /// Storage_MainPannel(Clone)
     /// Storage_OtherPannel(Clone)
-    /// 
+    ///
     /// Cannot close and will throw exception, then game will stuck:
     /// DayScene_FastTravelConfirmPannel(Clone)
     /// FlattenedFilterPanel(Clone)
@@ -647,7 +649,7 @@ public static partial class Panel
         string[] PanelToBeClosed = ["NoteBook", "Storage", "DayScene_FastTravelPannel", "EscMenu"];
         string[] PanelMustBeClosedFirst = ["DayScene_FastTravelConfirmPannel(Clone)", "FlattenedFilterPanel(Clone)", "EscMenu_LoadSubPannel(Clone)",
             "DialogPannel(Clone)",
-            "IzakayaDetailPanel(Clone)", "IzakayaConfigRemindSubPanel(Clone)", "IzakayaPresetPannel(Clone), IzakayaConfigPannelSubPannel(Clone)", 
+            "IzakayaDetailPanel(Clone)", "IzakayaConfigRemindSubPanel(Clone)", "IzakayaPresetPannel(Clone), IzakayaConfigPannelSubPannel(Clone)",
             "WorkSceneQTEPannel(Clone)",
             // "WorkSceneServePannel(Clone)", "WorkSceneTrayPannel(Clone)"
             ];

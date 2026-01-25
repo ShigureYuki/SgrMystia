@@ -20,7 +20,7 @@ public partial class HelloAction : NetAction
     /// </summary>
     public long ClientId { get; set; }
     public System.Guid ReconnectToken { get; set; }
-    
+
     public PlayerCharacter.Type DesiredCharacter { get; set; } = PlayerCharacter.Type.Kyouko;
 
     public GameInfo Info;

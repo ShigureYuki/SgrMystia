@@ -74,16 +74,9 @@ public partial class DaySceneManagerPatch
         }
 
         MystiaManager.Status.IsDayOver = true;
-        Notify.ShowOnMainThread($"你已经准备好营业啦！");
+        Notify.ShowExternOnMainThread(TextId.MystiaReadyForWork.Get());
         ReadyAction.Send(ReadyType.DayOver);
-        if (MpManager.IsConnectedHost)
-        {
-            MpManager.DayOver(MpManager.SERVER_ID);
-        }
-        else
-        {
-            Notify.ShowOnMainThread($"你已经准备好营业啦！");
-        }
+        MpManager.DayOver(MpManager.SERVER_ID);
         return false;
     }
 
@@ -93,17 +86,17 @@ public partial class DaySceneManagerPatch
     public static bool SwapMap_Prefix(SceneManager __instance, string targetMapLabel, string targetMarkerName, int travelCount, ref Il2CppSystem.Action onSwapFinish)
     {
         Log.Info($"SwapMap_Prefix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
-        SwappingMap = true;
+        if (!MpManager.ShouldSkipAction && MystiaManager.IsDayOver) return false;
         var added = () =>
         {
             Log.Info($"SwapMap Finished");
             SwappingMap = false;
+            NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 前往了 {Utils.GetMapLabelNameCN(targetMapLabel)}");
+            CommandScheduler.EnqueueWithNoCondition(() => MpManager.PeerList.ForEach((peer) => peer.TryAddHeightProcessor()));
+            SyncAction.Send();
         };
         onSwapFinish += added;
-        if (!MpManager.ShouldSkipAction && MystiaManager.IsDayOver)
-        {
-            return false;
-        }
+        SwappingMap = true;
         return true;
     }
 
@@ -113,11 +106,5 @@ public partial class DaySceneManagerPatch
     {
         Log.Debug($"SwapMap_Postfix called, targetMapLabel {targetMapLabel}, targetMarkerName {targetMarkerName}");
         MystiaManager.Status.MapLabel = targetMapLabel;
-        if (!MpManager.ShouldSkipAction)
-        {
-            SyncAction.Send();
-            NotifyAction.Send($"{MpManager.GetIdentifierCHS()} 前往了 {Utils.GetMapLabelNameCN(targetMapLabel)}");
-            CommandScheduler.EnqueueWithNoCondition(() => MpManager.PeerList.ForEach((peer) => peer.TryAddHeightProcessor()));
-        }
     }
 }

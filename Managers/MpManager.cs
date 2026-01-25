@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SgrYuki;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
@@ -63,7 +64,7 @@ public static partial class MpManager
     public static Common.UI.Scene LocalScene => MystiaManager.Scene;
     public static List<string> ActiveDLCLabel => DLCManager.ActiveDLCLabel;
     public static bool InStory => Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Playing || Common.SceneDirector.Instance.playableDirector.state == UnityEngine.Playables.PlayState.Delayed;
-    public static bool ShouldSkipAction => !IsConnected || InStory;
+    public static bool ShouldSkipAction => !IsConnected || InStory || IsSwappingMap;
     public static bool InputAvailable => Common.UI.UniversalGameManager.IsInputEnabled;
     public static string GameVersion => Common.LoadingSceneManager.VersionData;
     public static string ModVersion => MyPluginInfo.PLUGIN_VERSION;
@@ -72,7 +73,7 @@ public static partial class MpManager
     public static bool IsSwappingMap => DaySceneManagerPatch.SwappingMap;
     #endregion
 
-    #region Multiplayer GamePlay Getters 
+    #region Multiplayer GamePlay Getters
     public static bool PeerServerOutWorkScene => IsConnectedClient
         && (Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_IzakayaConfig
             || Peers[SERVER_ID].ExtraScene == ExtraScene.HakugyokurouChallenge_Finished
@@ -172,6 +173,7 @@ public static partial class MpManager
                 Log.LogInfo("Starting MpManager as host");
                 break;
         }
+        NotifyOverlay.NotifyAndEnsureTMPUGUI($"联机系统：已启动");
         return true;
     }
 
@@ -296,7 +298,7 @@ public static partial class MpManager
 
         SceneTransitAction.Send(LocalScene);
         CommandScheduler.EnqueueInterval(SyncActionCommandID, 0.5f, SyncAction.Send);
-        Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
+        Notify.ShowExternOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
 
         // Notify everyone already connected
         BroadcastExcept(peerId, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peer), peerId)));
@@ -310,7 +312,7 @@ public static partial class MpManager
         if (Peers.IsEmpty) return;
         foreach (var (id, peer) in Peers)
         {
-            Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+            Notify.ShowExternOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
             CommandScheduler.Enqueue(
                 executeWhen: () => peer.GetCharacterUnit() != null,
                 execute: () =>
@@ -336,7 +338,7 @@ public static partial class MpManager
     {
         Log.Message($"OnDisconnectedFromClient called with id={id}");
 
-        Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+        Notify.ShowExternOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
         BroadcastExcept(id, NetPacket.FromSingleAction(new ClientLeftAction(id)));
         PeerCharacterSet.Remove(Peers[id].CharacterType);
         Peers.Remove(id, out _);

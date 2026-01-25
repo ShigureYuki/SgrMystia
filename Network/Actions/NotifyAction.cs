@@ -6,21 +6,21 @@ namespace MetaMystia;
 public partial class NotifyAction : NetAction
 {
     public override ActionType Type => ActionType.NOTIFY;
-    
+
     [MemoryPackIgnore]
     private const int maxMessageLen = 1024;
-    public string Message {get; private set; }
+    public string Message { get; private set; }
     public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
     public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
 
     public override void OnReceivedDerived()
     {
-        Notify.ShowOnNextAvailableScene(Message);
+        Notify.ShowExternOnMainThread(Message);
     }
-    
+
     private static NotifyAction CreateNotifyAction(string msg)
     {
-        return msg.Length <= maxMessageLen ? new NotifyAction{Message = msg} : new NotifyAction{Message = msg[..maxMessageLen] };
+        return msg.Length <= maxMessageLen ? new NotifyAction { Message = msg } : new NotifyAction { Message = msg[..maxMessageLen] };
     }
 
     public static void Send(string message)

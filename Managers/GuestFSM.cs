@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using GameData.Core.Collections.NightSceneUtility;
 using NightScene.GuestManagementUtility;
-using SgrYuki.Utils;
 using static NightScene.GuestManagementUtility.GuestsManager;
 
 namespace MetaMystia;
@@ -14,12 +12,12 @@ public partial class GuestFSM
     /// <summary>
     /// 状态机转移图：
     /// Null -> PendingGenerate -> Generated -> Seated -> PendingOrder -> OrderGenerated -> OrderEvaluated
-    ///                                             ^                                           |
-    ///                                             |___________________________________________|
-    /// 
+    ///                                                      ^                    ^             |
+    ///                                                      |____________________|_____________|
+    ///
     /// Generated/Seated/PendingOrder/OrderGenerated/OrderEvaluated -> Left
     /// </summary>
-    
+
     // ============= FSM 状态机相关 =============
     private string _guestUUID;
     private WorkSceneManager.Status _currentState;
@@ -65,7 +63,7 @@ public partial class GuestFSM
     private FSMState fSMState => _states[_currentState];
 
     // ============= 数据访问方法 =============
-    
+
     /// <summary>
     /// 存储客人控制器
     /// </summary>
@@ -188,7 +186,7 @@ public partial class GuestFSM
     public void ChangeState(WorkSceneManager.Status newState)
     {
         if (_currentState == newState) return;
-        
+
         fSMState.OnExit();
         Log.Message($"{Identifier} FSM state changed {_currentState} -> {newState}");
         _currentState = newState;
@@ -281,7 +279,8 @@ public partial class GuestFSM
         /// <summary>
         /// 将客人置为空
         /// </summary>
-        public void SetNull() {
+        public void SetNull()
+        {
             Log.Error($"{_fsm.GuestUUID} setting state from {_fsm.CurrentState} to {WorkSceneManager.Status.Null}!");
             _fsm.ChangeState(WorkSceneManager.Status.Null);
         }

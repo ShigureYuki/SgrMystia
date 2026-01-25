@@ -25,6 +25,7 @@ public class Plugin : BasePlugin
         typeof(ResultSceneManagerPatch),
         typeof(StaffSceneManagerPatch),
         typeof(UniversalGameManagerPatch),
+        typeof(ReceivedObjectDisplayerControllerPatch),
 
         // DayScene Patches
         typeof(DaySceneUtilityPatch),

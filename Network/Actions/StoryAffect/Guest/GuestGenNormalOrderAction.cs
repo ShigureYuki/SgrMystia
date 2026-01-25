@@ -27,7 +27,7 @@ public partial class GuestGenNormalOrderAction : SendAffectStoryAction
         var fsm = GuestUUID.GetGuestFSM();
         if (fsm != null && !fsm.IsGuestValid())
         {
-            string exeInvalidInfo = $"{fsm.Identifier} invalid, try leaving";
+            string exeInvalidInfo = $"{fsm.Identifier} is invalid, try leaving";
             WorkSceneManager.EnqueueGuestCommand(
                 key: GuestUUID,
                 executeWhen: () => !MpManager.InStory,
@@ -65,7 +65,7 @@ public partial class GuestGenNormalOrderAction : SendAffectStoryAction
             }
             catch (Exception ex)
             {
-                Log.Error($"error in generating order for {GuestUUID}, reason {ex.Message}, {ex.StackTrace}");
+                Log.Error($"error in generating order for {fsm.Identifier}, reason {ex.Message}, {ex.StackTrace}");
                 // if (ex.Message.Contains("AddOrderImpl::Unable to add order") && maxExecuteCount < 1)
                 // {
                 //     Log.Error($"error in generating order for {GuestUUID}, try execute again");
