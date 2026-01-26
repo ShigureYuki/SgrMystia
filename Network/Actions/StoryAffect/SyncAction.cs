@@ -14,8 +14,8 @@ public partial class SyncAction : AffectStoryAction
     public bool IsSprinting { get; set; }
     public string MapLabel { get; set; }
 
-    public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
-    public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Debug;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Debug;
 
     [CheckScene(Common.UI.Scene.DayScene)]
     public override void OnReceivedDerived()

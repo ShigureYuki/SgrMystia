@@ -9,8 +9,8 @@ public partial class GamePlayStatusTransitAction : NetAction
     public override ActionType Type => ActionType.GAMEPLAY_STATUS_TRANSIT;
     public PlayerGameplayStatus Status;
 
-    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, false, prefix);
-    public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, false, prefix);
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Debug;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Debug;
 
     public override void OnReceivedDerived()
     {

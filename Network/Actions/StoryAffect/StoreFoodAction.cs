@@ -9,8 +9,9 @@ public partial class StoreFoodAction : AffectStoryAction
     public override ActionType Type => ActionType.STORE_FOOD;
     public SellableFood Food { get; set; }
 
-    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
-    
+    protected override bool OnSendLogOnlyAction => true;
+    protected override bool OnReceiveLogOnlyAction => true;
+
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {

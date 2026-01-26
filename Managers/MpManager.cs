@@ -275,7 +275,7 @@ public static partial class MpManager
         {
             foreach (var (pid, peerMgr) in Peers)
             {
-                SendToPeer(peerId, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peerMgr), pid)));
+                ClientJoinAction.SendToPeer(peerId, pid, peerMgr);
             }
         }
         if (IsClient && peerId == SERVER_ID)
@@ -319,7 +319,7 @@ public static partial class MpManager
 
     public static void OnDisconnectedFromHost()
     {
-        Log.Message($"OnDisconnectedFromHost called");
+        Log.MessageCaller($"called");
         if (Peers.IsEmpty) return;
         foreach (var (id, peer) in Peers)
         {
@@ -347,7 +347,7 @@ public static partial class MpManager
 
     public static void OnDisconnectedFromClient(long id)
     {
-        Log.Message($"OnDisconnectedFromClient called with id={id}");
+        Log.MessageCaller($"called with id={id}");
 
         Notify.ShowExternOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
         BroadcastExcept(id, NetPacket.FromSingleAction(new ClientLeftAction(id)));
@@ -373,45 +373,37 @@ public static partial class MpManager
 
     public static void SendToHostOrBroadcast(NetPacket packet)
     {
-        if (IsConnected)
+        if (Role == ROLE.Both)
         {
-            packet.GetFirstAction().LogActionSend(false);
-            if (Role == ROLE.Both)
-            {
-                server.Broadcast(packet);
-                client.Send(packet);
-                return;
-            }
-            if (IsHost)
-            {
-                server.Broadcast(packet);
-            }
-            else
-            {
-                client.Send(packet);
-            }
+            server?.Broadcast(packet);
+            client?.Send(packet);
+            return;
+        }
+        if (IsHost)
+        {
+            server?.Broadcast(packet);
+        }
+        else
+        {
+            client?.Send(packet);
         }
     }
 
     public static void SendToPeer(long clientId, NetPacket packet)
     {
-        if (IsConnected)
+        if (Role == ROLE.Both)
         {
-            packet.GetFirstAction().LogActionSend(false);
-            if (Role == ROLE.Both)
-            {
-                server.Send(clientId, packet);
-                client.Send(packet);
-                return;
-            }
-            if (IsHost)
-            {
-                server.Send(clientId, packet);
-            }
-            else
-            {
-                client.Send(packet);
-            }
+            server?.Send(clientId, packet);
+            client?.Send(packet);
+            return;
+        }
+        if (IsHost)
+        {
+            server?.Send(clientId, packet);
+        }
+        else
+        {
+            client?.Send(packet);
         }
     }
 
@@ -456,12 +448,7 @@ public static partial class MpManager
         var t = TimestampNow;
         int id = _pingId++;
         pingSendTimes[id] = t;
-        SendToPeer(clientId, PingAction.CreatePingPacket(id));
-    }
-
-    public static void SendPong(long clientId, int id)
-    {
-        SendToPeer(clientId, PongAction.CreatePongPacket(id));
+        PingAction.SendToPeer(clientId, id);
     }
 
     public static void UpdateLatency(long clientId, int id)

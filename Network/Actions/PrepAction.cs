@@ -23,7 +23,8 @@ public partial class PrepAction : NetAction
 
     public Table PrepTable { get; set; } = new Table();
 
-    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
+    protected override bool OnSendLogOnlyAction => true;
+    protected override bool OnReceiveLogOnlyAction => true;
 
     public override void OnReceivedDerived()
     {

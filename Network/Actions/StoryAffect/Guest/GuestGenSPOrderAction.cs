@@ -14,11 +14,6 @@ public partial class GuestGenSPOrderAction : SendAffectStoryAction
     public GuestOrder Order { get; set; }
     public string Message { get; set; }
 
-    public override void LogActionSend(bool _onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
-    }
-
     [CheckScene(Common.UI.Scene.WorkScene)]
     [ExecuteAfterStory]
     public override void OnReceivedDerived()
@@ -61,7 +56,7 @@ public partial class GuestGenSPOrderAction : SendAffectStoryAction
             }
          );
 
-        
+
     }
 
     public static void Send(string GuestUUID, int requestFoodTag, int requestBevTag, int deskCode, bool notShowInUI, bool isFree, string message)

@@ -58,6 +58,7 @@ public partial class ReadyAction : NetAction
 
     }
 
+
     public static void Send(ReadyType readyType)
     {
         var action = new ReadyAction { ReadyType = readyType };

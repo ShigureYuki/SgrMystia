@@ -13,10 +13,6 @@ public partial class GuestSpawnAction : SendAffectStoryAction
     public GuestInfo GuestInfo;
     public string UUID { get; set; }
 
-    public override void LogActionSend(bool onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
-    }
 
     [CheckScene(Common.UI.Scene.WorkScene)]
     [ExecuteAfterStory]

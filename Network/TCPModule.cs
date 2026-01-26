@@ -46,7 +46,7 @@ public partial class NetPacket
     public static NetPacket FromSingleAction(NetAction action) => new([action]);
     public void ChangeSender(long sender)
     {
-        foreach(var action in Actions)
+        foreach (var action in Actions)
         {
             action.ChangeSender(sender);
         }
@@ -406,7 +406,7 @@ public sealed partial class TcpServer : IDisposable
             RejectReason = reason,
             ClientCharacterType = charaterType
         };
-        ack.LogActionSend(false, "");
+        ack.LogActionSend();
         var data = NetPacket.FromSingleAction(ack).ToBytesWithLength();
         client.GetStream().Write(data, 0, data.Length);
     }
@@ -512,7 +512,7 @@ public sealed partial class TcpServer : IDisposable
         lock (lockObj)
         {
             if (!running || !clients.TryGetValue(clientId, out session))
-               
+
             {
                 Log.LogWarning($"[S] Send failed: not running or currentClient {clientId} is null");
                 return false;
@@ -545,10 +545,9 @@ public sealed partial class TcpServer : IDisposable
 
         lock (lockObj)
         {
-            targets = clients.Values
+            targets = [.. clients.Values
                 .Where(predicate)
-                .Where(s => s.IsConnected)
-                .ToList();
+                .Where(s => s.IsConnected)];
         }
 
         foreach (var session in targets)
@@ -791,7 +790,7 @@ public sealed partial class TcpClientWrapper : IDisposable
         };
         Log.LogMessage("[C] sending hello..");
 
-        hello.LogActionSend(false, "");
+        hello.LogActionSend();
         byte[] data = NetPacket.FromSingleAction(hello).ToBytesWithLength();
         stream.Write(data, 0, data.Length);
 

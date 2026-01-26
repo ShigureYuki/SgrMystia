@@ -19,8 +19,9 @@ public partial class StoreSellableAction : NetAction
     public SellableFood Food { get; set; }
     public int BeverageId { get; set; }
     public StoreType FoodType { get; set; }
-    
-    public override void LogActionReceived(bool onlyAction = true, string prefix = "") => base.LogActionReceived(onlyAction, prefix);
+
+    protected override bool OnSendLogOnlyAction => true;
+    protected override bool OnReceiveLogOnlyAction => true;
 
     public override void OnReceivedDerived()
     {
@@ -48,7 +49,7 @@ public partial class StoreSellableAction : NetAction
             CookControllerPatch.Store_Original(cookerController, sellable);
         });
     }
-    
+
     public static void Send(int gridIndex, Sellable sellable)
     {
         switch (sellable.type)

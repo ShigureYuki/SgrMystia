@@ -23,10 +23,6 @@ public partial class GuestServeAction : SendAffectStoryAction
     public int BeverageId { get; set; }
     public ServeType FoodType { get; set; }
 
-    public override void LogActionSend(bool _onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
-    }
 
     [CheckScene(Common.UI.Scene.WorkScene)]
     [ExecuteAfterStory]
@@ -132,7 +128,7 @@ public partial class GuestServeAction : SendAffectStoryAction
                     }
                 }
                 // already set in EvaluateOrder_Postfix
-                // NightGuestManager.SetGuestStatus(GuestUUID, NightGuestManager.Status.OrderEvaluated); 
+                // NightGuestManager.SetGuestStatus(GuestUUID, NightGuestManager.Status.OrderEvaluated);
             },
             timeoutSeconds: 10
         );
@@ -168,7 +164,7 @@ public partial class GuestServeAction : SendAffectStoryAction
 // [Warning:MetaMystia] instanceRef send ServBeverage fail, System.NullReferenceException: Object reference not set to an instance of an object.
 // --- BEGIN IL2CPP STACK TRACE ---
 // System.NullReferenceException: Object reference not set to an instance of an object.
-// at NightScene.UI.GuestManagementUtility.WorkSceneServePannel.Send (GameData.Core.Collections.Sellable toSend) [0x00000] in <00000000000000000000000000000000>:0 
+// at NightScene.UI.GuestManagementUtility.WorkSceneServePannel.Send (GameData.Core.Collections.Sellable toSend) [0x00000] in <00000000000000000000000000000000>:0
 // --- END IL2CPP STACK TRACE ---
 // ,    at Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(IntPtr returnedException) in /home/runner/work/Il2CppInterop/Il2CppInterop/Il2CppInterop.Runtime/Il2CppException.cs:line 36
 // at DMD<WorkSceneServePannelPatch::Send_Original>(WorkSceneServePannel __instance, Sellable toSend)

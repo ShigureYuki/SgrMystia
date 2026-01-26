@@ -7,17 +7,16 @@ public partial class PingAction : NetAction
 {
     public override ActionType Type => ActionType.PING;
     public int Id { get; set; }
-
-    public override void LogActionSend(bool onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
-    public override void LogActionReceived(bool onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Debug, onlyAction, prefix);
-
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Debug;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Debug;
     public override void OnReceivedDerived()
     {
         MpManager.TimeOffset = (MpManager.TimestampNow - TimestampMs) / 2;
-        MpManager.SendPong(SenderId, Id);
+        PongAction.SendToPeer(SenderId, Id);
     }
-    public static NetPacket CreatePingPacket(int id)
+
+    public static void SendToPeer(long peerId, int id)
     {
-        return new NetPacket([new PingAction { Id = id }]);
+        new PingAction { Id = id }.SendToPeer(peerId);
     }
 }

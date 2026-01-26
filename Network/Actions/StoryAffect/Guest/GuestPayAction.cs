@@ -27,13 +27,14 @@ public partial class GuestPayAction : SendAffectStoryAction
     public float ComboBuff;
     public float MoodBuff;
     public float ExtraBuff;
-    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
+
 
     [CheckScene(Common.UI.Scene.WorkScene)]
     [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
-        CommandScheduler.EnqueueWithNoCondition(() => {
+        CommandScheduler.EnqueueWithNoCondition(() =>
+        {
             switch (PayType)
             {
                 case GuestPayType.Fund:

@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using BepInEx.Logging;
 using MemoryPack;
 using SgrYuki.Utils;
 
@@ -82,6 +83,8 @@ public enum ActionType : ushort
 public abstract partial class NetAction
 {
     public abstract ActionType Type { get; }
+    public long TimestampMs { get; protected set; }
+    public long SenderId { get; protected set; }
 
     [MemoryPackIgnore]
     protected virtual bool SkipReceiveOnStory { get; } = false;
@@ -89,8 +92,23 @@ public abstract partial class NetAction
     [MemoryPackIgnore]
     protected virtual bool SkipSendOnStory { get; } = false;
 
-    public long TimestampMs { get; protected set; }
-    public long SenderId { get; protected set; }
+    [MemoryPackIgnore]
+    protected virtual LogLevel OnReceiveLogLevel { get; } = LogLevel.Info;
+
+    [MemoryPackIgnore]
+    protected virtual LogLevel OnSendLogLevel { get; } = LogLevel.Info;
+
+    [MemoryPackIgnore]
+    protected virtual bool OnReceiveLogOnlyAction { get; } = false;
+
+    [MemoryPackIgnore]
+    protected virtual bool OnSendLogOnlyAction { get; } = false;
+
+    [MemoryPackIgnore]
+    protected PeerManager Sender => MpManager.Peers[SenderId];
+
+    [MemoryPackIgnore]
+    private const string OnReceivedDerivedAfterStoryOverCommand = "OnReceivedDerivedAfterStoryOver";
 
     protected NetAction()
     {
@@ -98,11 +116,6 @@ public abstract partial class NetAction
         SenderId = MpManager.ClientId;
     }
 
-    [MemoryPackIgnore]
-    protected PeerManager Sender => MpManager.Peers[SenderId];
-
-    [MemoryPackIgnore]
-    private const string OnReceivedDerivedAfterStoryOverCommand = "OnReceivedDerivedAfterStoryOver";
 
     public abstract void OnReceivedDerived();
     public void OnReceived()
@@ -171,48 +184,41 @@ public abstract partial class NetAction
             });
     }
 
-    private static void LogAction(BepInEx.Logging.LogLevel logLevel, string logStr)
+    private static void LogAction(LogLevel logLevel, string logStr)
     {
         switch (logLevel)
         {
-            case BepInEx.Logging.LogLevel.Debug:
-                Log.LogDebug(logStr, false);
+            case LogLevel.Debug:
+                Log.Debug(logStr, false);
                 break;
-            case BepInEx.Logging.LogLevel.Warning:
-                Log.LogWarning(logStr, false);
+            case LogLevel.Warning:
+                Log.Warning(logStr, false);
                 break;
-            case BepInEx.Logging.LogLevel.Error:
-                Log.LogError(logStr, false);
+            case LogLevel.Error:
+                Log.Error(logStr, false);
                 break;
-            case BepInEx.Logging.LogLevel.Message:
-                Log.LogMessage(logStr, false);
+            case LogLevel.Fatal:
+                Log.Fatal(logStr, false);
+                break;
+            case LogLevel.Message:
+                Log.Message(logStr, false);
                 break;
             default:
-                Log.LogInfo(logStr, false);
+                Log.Info(logStr, false);
                 break;
         }
     }
 
-    protected void LogActionReceived(BepInEx.Logging.LogLevel logLevel, bool onlyAction = false, string prefix = "")
+    protected void LogActionReceived()
     {
-        string logStr = $"{MpManager.RoleTag} {prefix}Received {Type}{(onlyAction ? "" : $": {ToString()}")}";
-        LogAction(logLevel, logStr);
+        string logStr = $"{MpManager.RoleTag} Received {Type}{(OnReceiveLogOnlyAction ? "" : $": {ToString()}")}";
+        LogAction(OnReceiveLogLevel, logStr);
     }
 
-    protected void LogActionSend(BepInEx.Logging.LogLevel logLevel, bool onlyAction = false, string prefix = "")
+    protected void LogActionSend()
     {
-        string logStr = $"{MpManager.RoleTag} {prefix}Send {Type}{(onlyAction ? "" : $": {ToString()}")}";
-        LogAction(logLevel, logStr);
-    }
-
-    public virtual void LogActionReceived(bool onlyAction = false, string prefix = "")
-    {
-        LogActionReceived(BepInEx.Logging.LogLevel.Info, onlyAction, prefix);
-    }
-
-    public virtual void LogActionSend(bool onlyAction = false, string prefix = "")
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Info, onlyAction, prefix);
+        string logStr = $"{MpManager.RoleTag} Send {Type}{(OnSendLogOnlyAction ? "" : $": {ToString()}")}";
+        LogAction(OnSendLogLevel, logStr);
     }
 
     protected void SendToHostOrBroadcast()
@@ -222,8 +228,27 @@ public abstract partial class NetAction
             Log.Info($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");
             return;
         }
+        if (!MpManager.IsConnected) return;
+
+        LogActionSend();
+
         var packet = NetPacket.FromSingleAction(this);
         MpManager.SendToHostOrBroadcast(packet);
+    }
+
+    protected void SendToPeer(long peerId)
+    {
+        if (SkipSendOnStory && MpManager.ShouldSkipAction)
+        {
+            Log.Info($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");
+            return;
+        }
+        if (!MpManager.IsConnected) return;
+
+        LogActionSend();
+
+        var packet = NetPacket.FromSingleAction(this);
+        MpManager.SendToPeer(peerId, packet);
     }
 
     public void ChangeSender(long newSender) => SenderId = newSender;

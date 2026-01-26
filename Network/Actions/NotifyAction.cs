@@ -10,9 +10,8 @@ public partial class NotifyAction : NetAction
     [MemoryPackIgnore]
     private const int maxMessageLen = 1024;
     public string Message { get; private set; }
-    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
-    public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
-
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Message;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Message;
     public override void OnReceivedDerived()
     {
         Notify.ShowExternOnMainThread(Message);

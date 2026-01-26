@@ -10,17 +10,10 @@ public partial class GuestSeatedAction : SendAffectStoryAction
     public override ActionType Type => ActionType.GUEST_SEATED;
 
     public string GuestUUID { get; set; }
-
     public int DeskId { get; set; }
-
     public int SeatId { get; set; }
-
     public bool FirstSpawn { get; set; }
 
-    public override void LogActionSend(bool _onlyAction, string prefix)
-    {
-        LogActionSend(BepInEx.Logging.LogLevel.Info, false, prefix);
-    }
 
     [CheckScene(Common.UI.Scene.WorkScene)]
     [ExecuteAfterStory]

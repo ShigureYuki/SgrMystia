@@ -8,12 +8,9 @@ namespace MetaMystia;
 public partial class ClientLeftAction : NetAction
 {
     public override ActionType Type => ActionType.CLIENT_LEFT;
-
     public long ClientId;
-
-    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
-    public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
-
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Message;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Message;
     public override void OnReceivedDerived()
     {
         if (MpManager.IsHost || !MpManager.Peers.ContainsKey(ClientId))

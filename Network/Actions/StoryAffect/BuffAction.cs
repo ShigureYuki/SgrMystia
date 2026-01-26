@@ -36,8 +36,8 @@ public partial class BuffAction : AffectStoryAction
 {
     public override ActionType Type => ActionType.BUFF;
     public QTEBuff Buff;
-    public override void LogActionSend(bool _onlyAction, string prefix) => LogActionSend(BepInEx.Logging.LogLevel.Message, false, prefix);
-    public override void LogActionReceived(bool _onlyAction = false, string prefix = "") => LogActionReceived(BepInEx.Logging.LogLevel.Message, false, prefix);
+    protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Message;
+    protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Message;
 
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
