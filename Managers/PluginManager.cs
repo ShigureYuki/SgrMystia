@@ -34,11 +34,11 @@ public partial class PluginManager : MonoBehaviour
     public static Debugger.WebDebugger Debugger = null;
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
+    // public static bool DEBUG => Plugin.ConfigDebug.Value;
+    // public static bool DetachConsoleAfterLoad => Plugin.ConfigDetachConsoleAfterLoad.Value;
     public const bool DEBUG = true;
     public const bool OTHER_DEBUG = false;
     public const bool DetachConsoleAfterLoad = !DEBUG;
-
-    public static int Count = 0;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {
@@ -101,18 +101,6 @@ public partial class PluginManager : MonoBehaviour
 
         if (DEBUG)
         {
-            if (Input.GetKeyDown(KeyCode.F5))
-            {
-                Notify.Show("Count: {Count++}");
-            }
-            if (Input.GetKeyDown(KeyCode.F6))
-            {
-                Notify.ShowExtern("这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本");
-            }
-            if (Input.GetKeyDown(KeyCode.F7))
-            {
-                Notify.ShowExtern($"Count: {Count++}");
-            }
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
