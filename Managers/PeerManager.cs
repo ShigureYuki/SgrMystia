@@ -30,6 +30,9 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     private Vector2 actualVelocity;
     private Vector2 positionOffset;
     private Vector2 currentVelocity;
+    public float MoveSpeed;
+
+    public GameObject FloatingText;
 
     public PlayerStatus Status = new();
     public MapVote IzakayaVote => Status.IzakayaVote;
@@ -68,12 +71,6 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         {
             return;
         }
-        // 在每个 FixedUpdate 执行位置修正
-
-        // if (positionOffset.magnitude > 0.001f)
-        // {
-        //     return;
-        // }
 
         // 推测经验公式，数据可能有误：位移(px) = 速度(px/s) * 时间 * 速度倍率(目测5) * 奔跑倍率(1 or 1.5)
         // 实际速度由对端 Kyouko 同步而来
@@ -98,7 +95,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         if (velocity.magnitude < 0.01f)
         {
             SetMoving(false);
-            SetMoveSpeed(1.48f); // 原版 Kyouko 默认速度为 1, Mysita 默认为 1.48
+            SetMoveSpeed(MoveSpeed);
             return;
         }
         SetMoving(true);

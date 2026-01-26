@@ -32,7 +32,7 @@ public partial class CookPartnerAction : AffectStoryAction
         }
         else
         {
-            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[ClientId].GetCharacterUnit(), "被丢进了锅里", StunDuration);
+            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[ClientId], "被丢进了锅里", StunDuration);
             Notify.ShowExternOnMainThread($"{MpManager.GetIdentifierCHS(ClientId)} 被 {MpManager.GetIdentifierCHS(SenderId)} 丢进了锅里！");
         }
 

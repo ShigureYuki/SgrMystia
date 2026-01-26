@@ -28,7 +28,7 @@ public partial class PluginManager : MonoBehaviour
         fontSize = FontSize,
         normal = { textColor = Color.white }
     };
-    private const int FontSize = 20;
+    private const int FontSize = 16;
 
     public static InGameConsole Console { get; private set; }
     public static Debugger.WebDebugger Debugger = null;
@@ -83,7 +83,7 @@ public partial class PluginManager : MonoBehaviour
             info.AppendLine(MpManager.GetBriefStatus());
             var text = info.ToString();
             float height = LabelStyle.CalcHeight(new GUIContent(text), 600);
-            GUI.Label(new Rect(10, Screen.height - height, 600, height), text, LabelStyle);
+            GUI.Label(new Rect(10, Screen.height - height + FontSize, 600, height), text, LabelStyle);
         }
     }
 
@@ -116,7 +116,7 @@ public partial class PluginManager : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
-                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookPartnerAction.StunDuration);
+                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid], "被丢进了锅里", CookPartnerAction.StunDuration);
                 Notify.ShowExternOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
                 CookPartnerAction.Send(clientid);
             }

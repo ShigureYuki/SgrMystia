@@ -6,9 +6,6 @@ namespace MetaMystia;
 
 public static class FloatingTextHelper
 {
-    private static GameObject activeTextPeer;
-    private static GameObject activeTextSelf;
-
     private static GameObject MakeFloatingText(Transform parent, string text)
     {
         var go = new GameObject("FloatingText");
@@ -22,42 +19,37 @@ public static class FloatingTextHelper
         tmp.color = Color.white;
 
         tmp.fontMaterial.EnableKeyword("OUTLINE_ON");      // 描边
-        tmp.outlineColor = Color.black;                   
+        tmp.outlineColor = Color.black;
         tmp.outlineWidth = 0.075f;                         // 描边粗细，范围 0~1
 
-        return go;  
+        return go;
     }
 
     [OnMainThread]
-    private static void ShowFloatingText(Common.CharacterUtility.CharacterControllerUnit comp, string text, float duration = 5f)
+    private static void ShowFloatingText(ref GameObject oldObject, MonoBehaviour mono, string text, float duration)
     {
-        if (activeTextPeer != null)
-        {
-            UnityEngine.Object.Destroy(activeTextPeer);
-        }
-        if (comp == null)
+        if (mono == null)
         {
             return;
         }
-        activeTextPeer = MakeFloatingText(comp.transform, text);                        
-        comp.StartCoroutine(FadeAndDestroy(activeTextPeer.GetComponent<TextMeshPro>(), duration));
+        if (oldObject != null)
+        {
+            Object.Destroy(oldObject);
+        }
+        oldObject = MakeFloatingText(mono.transform, text);
+        mono.StartCoroutine(FadeAndDestroy(oldObject.GetComponent<TextMeshPro>(), duration));
     }
 
     [OnMainThread]
-    public static void ShowFloatingTextSelf(string text, float duration = 5f)
+    private static void ShowFloatingText(PeerManager peer, string text, float duration)
     {
-        if (activeTextSelf != null)
-        {
-            UnityEngine.Object.Destroy(activeTextSelf);
-        }
+        ShowFloatingText(ref peer.FloatingText, peer.GetCharacterUnit(), text, duration);
+    }
 
-        var character = MystiaManager.GetCharacterUnit();
-        if (character == null)
-        {
-            return;
-        }
-        activeTextSelf = MakeFloatingText(character.transform, text);         
-        character.StartCoroutine(FadeAndDestroy(activeTextSelf.GetComponent<TextMeshPro>(), duration));
+    [OnMainThread]
+    public static void ShowFloatingTextSelf(string text, float duration)
+    {
+        ShowFloatingText(ref MystiaManager.FloatingText, MystiaManager.GetCharacterUnit(), text, duration);
     }
 
     private static System.Collections.IEnumerator FadeAndDestroy(TextMeshPro tmp, float duration)
@@ -71,10 +63,10 @@ public static class FloatingTextHelper
         }
 
         float fade = 0f;
-        while (fade < 0.5f)
+        while (fade < 1f)
         {
             fade += Time.deltaTime;
-            float alpha = Mathf.Lerp(1f, 0f, fade / 0.5f);
+            float alpha = Mathf.Lerp(1f, 0f, fade / 1f);
 
             var c = tmp.color;
             c.a = alpha;
@@ -85,17 +77,22 @@ public static class FloatingTextHelper
 
         if (tmp != null && tmp.gameObject != null)
         {
-            GameObject.Destroy(tmp.gameObject);
+            Object.Destroy(tmp.gameObject);
         }
     }
 
-    public static void ShowFloatingTextOnMainThread(Common.CharacterUtility.CharacterControllerUnit component, string Message, float duration = 5f)
+    public static void ShowFloatingTextOnMainThread(PeerManager peer, string Message, float duration = 5f)
     {
-        PluginManager.Instance.RunOnMainThread(() => ShowFloatingText(component, Message, duration));
+        PluginManager.Instance.RunOnMainThread(() => ShowFloatingText(peer, Message, duration));
     }
 
     public static void ShowFloatingTextSelfOnMainThread(string Message, float duration = 5f)
     {
         PluginManager.Instance.RunOnMainThread(() => ShowFloatingTextSelf(Message, duration));
+    }
+
+    public static void RemoveFloatingTextOnMainThread(PeerManager peer)
+    {
+        PluginManager.Instance.RunOnMainThread(() => Object.Destroy(peer.FloatingText));
     }
 }

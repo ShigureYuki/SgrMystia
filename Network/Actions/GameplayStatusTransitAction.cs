@@ -1,3 +1,4 @@
+using System.Linq;
 using MemoryPack;
 
 namespace MetaMystia;
@@ -12,6 +13,10 @@ public partial class GamePlayStatusTransitAction : NetAction
     protected override BepInEx.Logging.LogLevel OnReceiveLogLevel => BepInEx.Logging.LogLevel.Debug;
     protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Debug;
 
+    [MemoryPackIgnore]
+    private static readonly PlayerGameplayStatus[] ShowFloatingTextList =
+        [PlayerGameplayStatus.Cook, PlayerGameplayStatus.Deliver, PlayerGameplayStatus.QTE, PlayerGameplayStatus.Story];
+
     public override void OnReceivedDerived()
     {
         if (Sender.Status.GameplayStatus == PlayerGameplayStatus.Story)
@@ -23,6 +28,14 @@ public partial class GamePlayStatusTransitAction : NetAction
             return;
         }
         Sender.Status.GameplayStatus = Status;
+        if (ShowFloatingTextList.Any(x => x == Status))
+        {
+            FloatingTextHelper.ShowFloatingTextOnMainThread(Sender, Status.ToString(), 120);
+        }
+        else
+        {
+            FloatingTextHelper.RemoveFloatingTextOnMainThread(Sender);
+        }
     }
 
     public static void Send(PlayerGameplayStatus Status)

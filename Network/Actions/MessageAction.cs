@@ -18,7 +18,7 @@ public partial class MessageAction : NetAction
         PluginManager.Console.AddPeerMessage(Message);
         if (MystiaManager.MapLabel == Sender.MapLabel)
         {
-            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[SenderId].GetCharacterUnit(), Message);
+            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[SenderId], Message);
         }
         Notify.ShowExternOnMainThread($"{Sender.CharacterNameCHS}: {Message}");
     }

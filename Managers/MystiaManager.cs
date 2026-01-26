@@ -15,6 +15,8 @@ public static partial class MystiaManager
     public static bool IsSprinting { get; set; } = false;
     public static Vector2 InputDirection { get; set; } = Vector2.zero;
 
+    public static GameObject FloatingText;
+
     public static bool CharacterSpawnedAndInitialized => Common.SceneDirector.instance.characterCollection.ContainsKey("Self");
     public static PlayerStatus Status = new();
     public static string MapLabel => Status.MapLabel;
