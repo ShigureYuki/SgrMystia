@@ -28,7 +28,7 @@ public partial class ReadyAction : NetAction
                 }
                 if (AllReady)
                 {
-                    CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
+                    CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver));
                     return;
                 }
                 Sender.Status.IsDayOver = true;
@@ -50,7 +50,7 @@ public partial class ReadyAction : NetAction
                 }
                 Sender.Status.IsPrepOver = true;
                 MpManager.PrepOver(SenderId);
-                Notify.ShowExternOnMainThread(TextId.ReadyForWork.Get(MpManager.GetIdentifierCHS(SenderId)));
+                Notify.ShowOnMainThread(TextId.ReadyForWork.Get(MpManager.GetIdentifierCHS(SenderId)));
                 break;
             default:
                 break;

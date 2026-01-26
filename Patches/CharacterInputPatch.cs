@@ -19,15 +19,10 @@ public partial class CharacterInputPatch
             return;
         }
 
-        if (MpManager.LocalScene != Scene.DayScene && MpManager.LocalScene != Scene.WorkScene)
+        if (MpManager.LocalScene is not Scene.DayScene and not Scene.WorkScene)
         {
             return;
         }
-
-        // if (PluginManager.Console != null && PluginManager.Console.IsOpen)
-        // {
-        //     inputDirection = Vector2.zero;
-        // }
 
         try
         {
@@ -40,6 +35,18 @@ public partial class CharacterInputPatch
             if (__instance.name == characterCollection["Self"].name)
             {
                 MystiaManager.InputDirection = inputDirection;
+                if (inputDirection == Vector2.zero)
+                {
+                    GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Idle);
+                }
+                else if (MystiaManager.IsSprinting)
+                {
+                    GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Run);
+                }
+                else
+                {
+                    GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Walk);
+                }
                 SyncAction.Send();
             }
         }

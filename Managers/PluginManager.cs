@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using Common.UI;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -17,15 +16,29 @@ namespace MetaMystia;
 public partial class PluginManager : MonoBehaviour
 {
     public static PluginManager Instance { get; private set; }
-    public static readonly string Label = $"{MyPluginInfo.PLUGIN_NAME} v{MpManager.ModVersion} loaded";
+
+    private const string ChangePluginNameCommand = "ChangePluginNameCommand";
+    private const int ChangePluginNameCommandInterval = 120;
+    private readonly string[] PluginNames = [MyPluginInfo.PLUGIN_NAME, "ShigureMystia"];
+    private static string PluginName = MyPluginInfo.PLUGIN_NAME;
+    private static string LoadedLabel(string pluginName) => $"{pluginName} v{MpManager.ModVersion} loaded";
+    public static string Label => LoadedLabel(PluginName);
+    private static readonly GUIStyle LabelStyle = new()
+    {
+        fontSize = FontSize,
+        normal = { textColor = Color.white }
+    };
+    private const int FontSize = 20;
+
     public static InGameConsole Console { get; private set; }
     public static Debugger.WebDebugger Debugger = null;
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
-    private readonly List<(Action action, Func<bool> condition)> _conditionalActions = new List<(Action, Func<bool>)>();
     public const bool DEBUG = true;
     public const bool OTHER_DEBUG = false;
-    public const bool DetachConsoleAfterLoad = true;
+    public const bool DetachConsoleAfterLoad = !DEBUG;
+
+    public static int Count = 0;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {
@@ -51,6 +64,11 @@ public partial class PluginManager : MonoBehaviour
     private void Awake()
     {
         Console = new InGameConsole();
+        CommandScheduler.EnqueueInterval(
+            commandId: ChangePluginNameCommand,
+            intervalSeconds: ChangePluginNameCommandInterval,
+            execute: () => PluginName = PluginNames.GetRandomOne()
+        );
         // MpManager.Start();
     }
 
@@ -63,53 +81,48 @@ public partial class PluginManager : MonoBehaviour
             var info = new System.Text.StringBuilder();
             info.AppendLine(Label);
             info.AppendLine(MpManager.GetBriefStatus());
-            GUI.Label(new Rect(10, Screen.height - 50, 600, 50), info.ToString());
+            var text = info.ToString();
+            float height = LabelStyle.CalcHeight(new GUIContent(text), 600);
+            GUI.Label(new Rect(10, Screen.height - height, 600, height), text, LabelStyle);
         }
     }
 
     private void Update()
     {
-        while (_mainThreadQueue.TryDequeue(out var action))
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception e)
-            {
-                Log.LogError($"Error executing on main thread: {e.Message}\n{e.StackTrace}");
-            }
-        }
+        UpdateRunOnMainThreadQueue();
 
         Console?.Update();
 
-        if (Input.GetKeyDown(KeyCode.RightShift))
-        {
-            Log.LogInfo($"\n");
-        }
         if (Input.GetKeyDown(KeyCode.Backslash))
         {
             isTextVisible = !isTextVisible;
             Log.LogMessage($"Toggled text visibility: " + isTextVisible);
         }
 
-
         if (DEBUG)
         {
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                Notify.Show("Count: {Count++}");
+            }
+            if (Input.GetKeyDown(KeyCode.F6))
+            {
+                Notify.ShowExtern("这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本这是一个很长很长的文本");
+            }
+            if (Input.GetKeyDown(KeyCode.F7))
+            {
+                Notify.ShowExtern($"Count: {Count++}");
+            }
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
                 FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid].GetCharacterUnit(), "被丢进了锅里", CookPartnerAction.StunDuration);
-                Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
+                Notify.ShowExternOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
                 CookPartnerAction.Send(clientid);
             }
             if (Input.GetKeyDown(KeyCode.F9))
             {
                 WorkSceneManager.CloseIzakayaIfPossible();
-            }
-            if (Input.GetKeyDown(KeyCode.F10))
-            {
-                WorkSceneManager.ModifyWorkTimeLeft(3);
             }
             if (Input.GetKeyDown(KeyCode.F11))
             {
@@ -172,8 +185,8 @@ public partial class PluginManager : MonoBehaviour
                     new EventNode.Reward()
                     {
                         rewardId = "_Daiyousei",
-                        rewardType = EventNode.Reward.RewardType.GiveItem,
-                        objectType = EventNode.Reward.ObjectType.Recipe,
+                        rewardType = SchedulerNode.Reward.RewardType.GiveItem,
+                        objectType = SchedulerNode.Reward.ObjectType.Recipe,
                         rewardIntArray = new int[] { 11000 }
                     }
                     };
@@ -192,8 +205,8 @@ public partial class PluginManager : MonoBehaviour
                     {
                     new MissionNode.Reward()
                     {
-                        rewardType = MissionNode.Reward.RewardType.GiveItem,
-                        objectType = MissionNode.Reward.ObjectType.Recipe,
+                        rewardType = SchedulerNode.Reward.RewardType.GiveItem,
+                        objectType = SchedulerNode.Reward.ObjectType.Recipe,
                         rewardIntArray = new int[] { 11000 }
                     }
                     };
@@ -244,54 +257,26 @@ public partial class PluginManager : MonoBehaviour
         }
     }
 
-    public void RunOnMainThread(Action action)
+    private void UpdateRunOnMainThreadQueue()
     {
-        // Log.LogDebug($"Enqueue action to run on main thread");
-        _mainThreadQueue.Enqueue(action);
-    }
-
-    [Obsolete("Use CommandScheduler.Enqueue instead")]
-    public void RunOnMainThread(Action action, Func<bool> condition)
-    {
-        if (condition == null)
+        while (_mainThreadQueue.TryDequeue(out var action))
         {
-            RunOnMainThread(action);
-            return;
-        }
-
-        lock (_conditionalActions)
-        {
-            _conditionalActions.Add((action, condition));
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Log.LogError($"Error executing on main thread: {e.Message}\n{e.StackTrace}");
+            }
         }
     }
+
+    public void RunOnMainThread(Action action) => _mainThreadQueue.Enqueue(action);
 
     private void FixedUpdate()
     {
-        SgrYuki.Utils.CommandScheduler.Tick();
-        lock (_conditionalActions)
-        {
-            for (int i = _conditionalActions.Count - 1; i >= 0; i--)
-            {
-                var (action, condition) = _conditionalActions[i];
-                bool shouldRun = false;
-                try
-                {
-                    shouldRun = condition();
-                }
-                catch (Exception e)
-                {
-                    Log.LogError($"Error checking condition: {e.Message}");
-                    _conditionalActions.RemoveAt(i);
-                    continue;
-                }
-
-                if (shouldRun)
-                {
-                    RunOnMainThread(action);
-                    _conditionalActions.RemoveAt(i);
-                }
-            }
-        }
+        CommandScheduler.Tick();
 
         switch (MpManager.LocalScene)
         {

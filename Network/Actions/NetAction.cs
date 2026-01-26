@@ -14,6 +14,7 @@ public enum ActionType : ushort
     CLIENT_JOIN,
     CLIENT_LEFT,
     SCENE_TRANSIT,
+    GAMEPLAY_STATUS_TRANSIT,
     SYNC,
     READY,
     MESSAGE,
@@ -50,6 +51,7 @@ public enum ActionType : ushort
 [MemoryPackUnion((ushort)ActionType.CLIENT_JOIN, typeof(ClientJoinAction))]
 [MemoryPackUnion((ushort)ActionType.CLIENT_LEFT, typeof(ClientLeftAction))]
 [MemoryPackUnion((ushort)ActionType.SCENE_TRANSIT, typeof(SceneTransitAction))]
+[MemoryPackUnion((ushort)ActionType.GAMEPLAY_STATUS_TRANSIT, typeof(GamePlayStatusTransitAction))]
 [MemoryPackUnion((ushort)ActionType.SYNC, typeof(SyncAction))]
 [MemoryPackUnion((ushort)ActionType.READY, typeof(ReadyAction))]
 [MemoryPackUnion((ushort)ActionType.MESSAGE, typeof(MessageAction))]
@@ -90,7 +92,8 @@ public abstract partial class NetAction
     public long TimestampMs { get; protected set; }
     public long SenderId { get; protected set; }
 
-    protected NetAction() {
+    protected NetAction()
+    {
         TimestampMs = MpManager.TimestampNow;
         SenderId = MpManager.ClientId;
     }
@@ -100,7 +103,7 @@ public abstract partial class NetAction
 
     [MemoryPackIgnore]
     private const string OnReceivedDerivedAfterStoryOverCommand = "OnReceivedDerivedAfterStoryOver";
-    
+
     public abstract void OnReceivedDerived();
     public void OnReceived()
     {
@@ -145,9 +148,9 @@ public abstract partial class NetAction
     {
         CommandScheduler.EnqueueKey(
             key: OnReceivedDerivedAfterStoryOverCommand,
-            executeWhen: () => !MpManager.ShouldSkipAction, 
+            executeWhen: () => !MpManager.ShouldSkipAction,
             executeInfo: $"OnReceivedDerivedAfterStoryOver {Type}: {ToString()}",
-            execute: action, 
+            execute: action,
             timeoutSeconds: 300
         );
     }
@@ -212,7 +215,8 @@ public abstract partial class NetAction
         LogActionSend(BepInEx.Logging.LogLevel.Info, onlyAction, prefix);
     }
 
-    protected void SendToHostOrBroadcast() {
+    protected void SendToHostOrBroadcast()
+    {
         if (SkipSendOnStory && MpManager.ShouldSkipAction)
         {
             Log.Info($"{MpManager.RoleTag} Will not send Skip {Type}: {ToString()}");

@@ -18,7 +18,7 @@ public partial class NightScene_SceneManager__c__DisplayClass62_0_Patch
     public static void InitializeAsGeneralWorkScene_Prefix()
     {
         // This patch is for Reimu Protection spell card
-        Log.Info("_InitializeAsGeneralWorkScene_b__0 called");
+        Log.InfoCaller("called");
     }
 }
 
@@ -50,6 +50,11 @@ public partial class GuestsManagerPatch
     {
         if (MpManager.IsConnectedHost)
         {
+            bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+            if (IsReimuSpellCardTriggered)
+            {
+                return;
+            }
             _ = WorkSceneManager.StoreGuest(initializedController);
         }
     }
@@ -300,8 +305,14 @@ public partial class GuestsManagerPatch
                 targetDeskCode = seatableDeskCodes.GetRandomOne();
 
                 var seatRand = UnityEngine.Random.Range(0, 2);
-                var guuid = WorkSceneManager.GetGuestUUID(toTry);
 
+                bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+                if (IsReimuSpellCardTriggered)
+                {
+                    return true;
+                }
+
+                var guuid = WorkSceneManager.GetGuestUUID(toTry);
                 int copiedTargetDeskCode = targetDeskCode;
 
                 WorkSceneManager.SetGuestDeskcodeSeat(guuid, seatRand);
@@ -338,6 +349,12 @@ public partial class GuestsManagerPatch
     {
         if (!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
         {
+            bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+            if (IsReimuSpellCardTriggered)
+            {
+                return true;
+            }
+
             var uuid = WorkSceneManager.GetGuestUUID(toLeave);
             if (uuid == null) return true;
 
@@ -469,6 +486,11 @@ public partial class GuestsManagerPatch
     {
         if (!MpManager.ShouldSkipAction && !MpManager.PeerServerOutWorkScene)
         {
+            bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+            if (IsReimuSpellCardTriggered)
+            {
+                return true;
+            }
             var uuid = toRepell.GetGuestUUID();
             if (uuid == null) return true;
 
@@ -558,7 +580,7 @@ public partial class GuestsManagerPatch
     [HarmonyPrefix]
     public static bool GuestPay_Prefix(GuestsManager __instance, GuestGroupController toPayAndLeave, bool includeTip)
     {
-        Log.LogInfo($"GuestPay_Prefix called");
+        Log.InfoCaller($"called for {toPayAndLeave.GetGuestFSM(LogError: false)?.Identifier}");
         if (MpManager.IsConnectedHost && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
             var uuid = toPayAndLeave.GetGuestUUID();
@@ -634,7 +656,7 @@ public partial class GuestsManagerPatch
     {
         if (MpManager.IsConnectedHost && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
-            Log.LogInfo($"GenerateOrderSession postfix for {guestGroup.GetGuestFSM()?.Identifier}");
+            Log.InfoCaller($"for {guestGroup.GetGuestFSM()?.Identifier}");
             WorkSceneManager.DelayedSafeAddMaxPatient(guestGroup);
         }
     }
@@ -645,7 +667,7 @@ public partial class GuestsManagerPatch
         GuestsManager __instance, GuestGroupController manualControlled, int foodId, int bevId,
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
-        Log.LogInfo($"SetNormalManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodId}, bev {bevId}");
+        Log.InfoCaller($"{manualControlled.GetConnectedGuestUUID()}, food {foodId}, bev {bevId}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.SetSpecialManualControlledOrder))]
@@ -654,7 +676,7 @@ public partial class GuestsManagerPatch
         GuestsManager __instance, GuestGroupController manualControlled, int foodTag, int bevTag,
         Il2CppSystem.Action<GuestGroupController.EvaluationResult> onEvaluate, UnityEngine.Sprite hiddenPic)
     {
-        Log.LogInfo($"SetSpecialManualControlledOrder_Postfix postfix called {manualControlled.GetConnectedGuestUUID()}, food {foodTag}, bev {bevTag}");
+        Log.InfoCaller($"{manualControlled.GetConnectedGuestUUID()}, food {foodTag}, bev {bevTag}");
     }
 
     [HarmonyPatch(nameof(GuestsManager.TryCloseIzakaya))]

@@ -6,7 +6,7 @@ namespace MetaMystia;
 public enum QTEBuff
 {
     InstantEvaluation, // 立即完食
-    PatientFreeze, // 耐心不减 
+    PatientFreeze, // 耐心不减
     ThrowDeliver,   // 投掷上菜
 
     Fever,      // 热火朝天
@@ -42,26 +42,22 @@ public partial class BuffAction : AffectStoryAction
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        CommandScheduler.EnqueueWithNoCondition(() =>
-        {
-            QTERewardManagerPatch.BuffLocalTrigger = false;
-            var instance = NightScene.CookingUtility.QTERewardManager.Instance;
-            if (instance != null)
+        CommandScheduler.Enqueue(
+            executeWhen: () => !QTERewardManagerPatch.OnQTESucceededExecuting,
+            executeInfo: "BuffAction OnQTESucceededExecuting",
+            execute: () =>
             {
-                QTERewardManagerPatch.OnQTESucceeded_Original(NightScene.CookingUtility.QTERewardManager.Instance, Buff.ID, true);
+                QTERewardManagerPatch.BuffLocalTrigger = false;
+                QTERewardManagerPatch.OnQTESucceeded(NightScene.CookingUtility.QTERewardManager.Instance, Buff.ID, true);
+                QTERewardManagerPatch.BuffLocalTrigger = true;
                 Log.Message($"triggered buff {Buff}");
-            }
-            else
-            {
-                Log.Error($"failed to trigger buff {Buff}");
-            }
-            QTERewardManagerPatch.BuffLocalTrigger = true;
-        });
-
+            },
+            timeoutSeconds: 10f
+        );
     }
 
     public static void Send(QTEBuff buff)
     {
-        new BuffAction{Buff = buff}.SendToHostOrBroadcast();
+        new BuffAction { Buff = buff }.SendToHostOrBroadcast();
     }
 }

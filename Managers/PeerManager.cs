@@ -27,7 +27,6 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public string Identifier => $"{CharacterNameCHS}-{MachineId}";
     public long Latency;
 
-
     private Vector2 actualVelocity;
     private Vector2 positionOffset;
     private Vector2 currentVelocity;
@@ -40,6 +39,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public ExtraScene ExtraScene => Status.ExtraScene;
     public bool Stunned => Status.Stunned;
     public string MapLabel => Status.MapLabel;
+    public PlayerGameplayStatus GameplayStatus => Status.GameplayStatus;
 
     public System.Collections.Generic.List<string> ActiveDLCLabel = [];
     public System.Collections.Generic.HashSet<int> Recipes { get; set; } = [];

@@ -1,6 +1,7 @@
 using Common.UI;
 using HarmonyLib;
 using NightScene;
+using NightScene.EventUtility;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
@@ -28,7 +29,7 @@ public static partial class NightSceneManagerPatch
         NetAction.RemoveExecuteAfterStoryOver();
         CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
-            executeInfo: $"update sprite, spawn night Character and add night time",
+            executeInfo: $"update sprite, spawn night Character",
             execute: () =>
             {
                 if (MpManager.IsConnectedClient)
@@ -36,6 +37,8 @@ public static partial class NightSceneManagerPatch
                     MystiaManager.StoreOriginalWorkScenePortrayal();
                     MystiaManager.UpdateCharacterSprite();
                     MystiaManager.SetWorkScenePortrayal();
+                    EventManager.Instance?.RemoveAllRegisteredTimedBuff(EventManager.BuffType.DECORATION_FORBID_NORMAL);
+                    EventManager.Instance?.RemoveAllRegisteredTimedBuff(EventManager.BuffType.DECORATION_FORBID_SPECIAL);
                 }
                 var position = MystiaManager.Position;
                 MpManager.PeerList.ForEach((item) => item.SpawnNightCharacter(position, true, true));
@@ -50,7 +53,7 @@ public static partial class NightSceneManagerPatch
                     executeWhen: () => WorkSceneManager.WorkTimeLeft > 0,
                     execute: () =>
                     {
-                        Notify.ShowExtern($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
+                        Notify.Show($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
                     },
                     timeoutSeconds: 120
                 );

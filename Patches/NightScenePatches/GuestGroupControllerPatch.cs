@@ -1,9 +1,9 @@
-using DEYU.Utils;
 using HarmonyLib;
 using NightScene.GuestManagementUtility;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
+
 [HarmonyPatch]
 [AutoLog]
 public partial class GuestGroupControllerPatch
@@ -83,6 +83,11 @@ public partial class GuestGroupControllerPatch
     {
         if (!MpManager.ShouldSkipAction && MpManager.LocalScene == Common.UI.Scene.WorkScene && !MpManager.PeerServerOutWorkScene)
         {
+            bool IsReimuSpellCardTriggered = Functional.CheckStacktraceContains("InitializeAsGeneralWorkScene");
+            if (IsReimuSpellCardTriggered)
+            {
+                return true;
+            }
             var uuid = __instance.GetGuestUUID();
             if (uuid == null)
             {
@@ -121,6 +126,13 @@ public partial class GuestGroupControllerPatch
         }
     }
 
+    [HarmonyPatch(typeof(GuestGroupController), nameof(GuestGroupController.MoveToSpawn))]
+    [HarmonyReversePatch]
+    public static void MoveToSpawn_Original(GuestGroupController __instance)
+    {
+        throw new System.NotImplementedException();
+    }
+
     // [HarmonyPatch(typeof(Common.UI.ReceivedObjectDisplayerController), nameof(Common.UI.ReceivedObjectDisplayerController.NotifySpecialGuestNewInfo))]
     // [HarmonyPrefix]
     // public static bool NotifySpecialGuestNewInfo_Prefix(Common.UI.ReceivedObjectDisplayerController __instance)
@@ -146,7 +158,7 @@ public partial class GuestGroupControllerPatch
     //     // return true;
     // }
 
-    
+
     // [HarmonyPatch(typeof(Common.UI.ReceivedObjectDisplayerController), nameof(Common.UI.ReceivedObjectDisplayerController.NotifyTagUpdate))]
     // [HarmonyPrefix]
     // public static bool NotifyTagUpdate_Prefix(Common.UI.ReceivedObjectDisplayerController __instance)

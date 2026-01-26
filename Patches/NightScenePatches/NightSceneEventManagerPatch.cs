@@ -10,6 +10,8 @@ namespace MetaMystia;
 [AutoLog]
 public static partial class NightSceneEventManagerPatch
 {
+    private static int? ChallengeSingleRoundDuration = null;
+
     [HarmonyPatch(nameof(EventManager.Fever))]
     [HarmonyPrefix]
     public static void Fever_Prefix(EventManager __instance, int durationSec)
@@ -67,7 +69,7 @@ public static partial class NightSceneEventManagerPatch
     //     Log.InfoCaller($"called, lastSpawnTimeStamp {__instance._lastSpawnTimeStamp_5__3}, nextSpawnDuration {__instance._nextSpawnDuration_5__2}");
     // }
 
-    
+
     // [HarmonyPatch(typeof(EventManager._OnSpecialGuestInstantiate_d__527), nameof(EventManager._OnSpecialGuestInstantiate_d__527.MoveNext))]
     // [HarmonyPostfix]
     // public static void _OnSpecialGuestInstantiate_d__527_MoveNext_Postfix(EventManager._OnSpecialGuestInstantiate_d__527 __instance)
@@ -96,9 +98,10 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyPrefix]
     public static void MainChallengeLoopAsync_Prefix(GameData.Profile.GeneralTrialChallengeBossData __instance, GameData.Profile.BossData.BossDataContext bossDataContext)
     {
+        ChallengeSingleRoundDuration ??= __instance.singleRoundDuration;
         if (MpManager.IsConnected)
         {
-            __instance.singleRoundDuration *= 2;
+            __instance.singleRoundDuration = ChallengeSingleRoundDuration.Value * 2;
         }
         Log.InfoCaller($"time set to {__instance.singleRoundDuration}s");
     }
@@ -106,7 +109,7 @@ public static partial class NightSceneEventManagerPatch
 
     [HarmonyPatch(nameof(EventManager.FundEdit))]
     [HarmonyPrefix]
-    public static bool FundEdit_Prefix(EventManager __instance, ref float value)
+    public static bool FundEdit_Prefix(EventManager __instance, ref float value, EventManager.MathOperation mathOperation)
     {
         if (MpManager.IsConnectedHost)
         {
@@ -116,6 +119,11 @@ public static partial class NightSceneEventManagerPatch
         }
         if (MpManager.IsConnectedClient && !MpManager.InStory && !MpManager.PeerServerOutWorkScene)
         {
+            if (WorkSceneManager.InChallenge && mathOperation == EventManager.MathOperation.Set)
+            {
+                Log.InfoCaller($"InChallenge and mathOperation set, will not prevent, value {value}");
+                return true;
+            }
             Log.DebugCaller($"prevented, value {value}");
             return false;
         }
@@ -129,6 +137,11 @@ public static partial class NightSceneEventManagerPatch
         if (MpManager.IsConnectedHost)
         {
             Log.DebugCaller($"value {value}, mathOperation {mathOperation}");
+            if (WorkSceneManager.InChallenge && mathOperation == EventManager.MathOperation.Set)
+            {
+                Log.InfoCaller($"InChallenge and mathOperation set, will not send fund, value {value}");
+                return;
+            }
             GuestPayAction.SendFund((int)value, mathOperation);
         }
     }
@@ -212,14 +225,14 @@ public static partial class NightSceneEventManagerPatch
     [HarmonyPostfix]
     public static void RegisterTimedBuff_Postfix(EventManager __instance, int duration, EventManager.BuffType buffType)
     {
-        Log.Info($"{Log.GetCallerName()}, duration {duration}, buffType {buffType}");
+        Log.InfoCaller($"duration {duration}, buffType {buffType}");
     }
 
     [HarmonyPatch(nameof(EventManager.RegisterTimedBuffInternal))]
     [HarmonyPostfix]
     public static void RegisterTimedBuffInternal_Postfix(EventManager __instance, EventManager.BuffType buffType, int totalSeconds)
     {
-        Log.Info($"{Log.GetCallerName()}, totalSeconds {totalSeconds}, buffType {buffType}");
+        Log.InfoCaller($"totalSeconds {totalSeconds}, buffType {buffType}");
     }
 
     // [HarmonyPatch(nameof(EventManager.ShouldEvaluateUnderSparrowTune), MethodType.Getter)]

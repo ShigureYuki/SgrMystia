@@ -31,6 +31,8 @@ public partial class GameTimeManagerPatch
         var onStopped = (UnityEngine.Playables.PlayableDirector _) =>
         {
             CommandScheduler.RemoveKeyFromKeyQueue(StoryStartActionKey);
+            GamePlayStatusTransitAction.Send(PlayerGameplayStatus.StoryOver);
+
             MpManager.PeerList.ForEach((peer) =>
             {
                 CommandScheduler.EnqueueKey(
@@ -50,6 +52,7 @@ public partial class GameTimeManagerPatch
         playableDirector.add_stopped(_onPlayableDirectorStoppedCallback);
 
         CommandScheduler.RemoveKeyFromKeyQueue(StoryStopActionKey);
+        GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Story);
         MpManager.PeerList.ForEach((peer) =>
         {
             peer.ResetSpeed();

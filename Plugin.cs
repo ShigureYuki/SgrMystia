@@ -44,12 +44,16 @@ public class Plugin : BasePlugin
 
         // WorkScene Patches
         typeof(CookControllerPatch),
+        typeof(SellablePatch),
         // typeof(CookerPatch),
         // typeof(CookSystemManagerGetCookerPatch),
         typeof(GuestsManagerPatch),
         typeof(GuestGroupControllerPatch),
         typeof(WorkSceneServePannelPatch),
         typeof(WorkSceneStoragePannelPatch),
+        typeof(WorkSceneCookingSelectionPannelPatch),
+        typeof(WorkSceneTrayPannelPatch),
+        typeof(QTEPannelPatch),
         typeof(QTERewardManagerPatch),
         typeof(NightSceneEventManagerPatch),
         typeof(MystiaQTEBuffRewardPatch),

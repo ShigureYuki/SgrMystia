@@ -12,23 +12,28 @@ public partial class IzakayaConfigPannelPatch
     public static IzakayaConfigPannel instanceRef = null;
 
     [HarmonyPatch(nameof(IzakayaConfigPannel.OnPanelOpen))]
-    [HarmonyPostfix]
-    public static void IzakayaConfigPannel_OnPanelOpen_Postfix(IzakayaConfigPannel __instance)
+    [HarmonyPrefix]
+    public static void IzakayaConfigPannel_OnPanelOpen_Prefix(IzakayaConfigPannel __instance)
     {
-        instanceRef = __instance;
+        WorkSceneManager.Clear();
         if (MpManager.IsConnected)
         {
             PrepSceneManager.ClearGroups();
             PrepSceneManager.UpdateAll();
-
             if (WorkSceneManager.InHakugyokurouChallenge)
             {
-                WorkSceneManager.Clear();                    // 白玉楼挑战特判
                 Panel.CloseActivePanelsBeforeSceneTransit();
                 SceneTransitAction.Send(Common.UI.Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_IzakayaConfig);
             }
         }
-        Log.LogInfo($"IzakayaConfigPannel OnPanelOpen called");
+        Log.InfoCaller($"called");
+    }
+
+    [HarmonyPatch(nameof(IzakayaConfigPannel.OnPanelOpen))]
+    [HarmonyPostfix]
+    public static void IzakayaConfigPannel_OnPanelOpen_Postfix(IzakayaConfigPannel __instance)
+    {
+        instanceRef = __instance;
     }
 
     [HarmonyPatch(nameof(IzakayaConfigPannel.GoToSpecific))]
@@ -65,7 +70,7 @@ public partial class IzakayaConfigPannelPatch
         }
         MystiaManager.Status.IsPrepOver = true;
         ReadyAction.Send(ReadyType.PrepOver);
-        Notify.ShowExternOnMainThread(TextId.MystiaReadyForWork.Get());
+        Notify.ShowOnMainThread(TextId.MystiaReadyForWork.Get());
         if (MpManager.IsConnectedHost)
         {
             MpManager.PrepOver(MpManager.SERVER_ID);
@@ -88,7 +93,7 @@ public partial class IzakayaConfigPannelPatch
         WorkSceneManager.Clear();
         if (WorkSceneManager.InHakugyokurouChallenge)
         {
-            WorkSceneManager.ClearGuestCommandSchedulerQueue(); // 白玉楼挑战特判
+            NightSceneEventManagerPatch.FundEdit_Original(NightScene.EventUtility.EventManager.Instance, 0, NightScene.EventUtility.EventManager.MathOperation.Set);
             SceneTransitAction.Send(Common.UI.Scene.EmptyScene, ExtraScene.HakugyokurouChallenge_WorkScene);
         }
         _SolveDailyCompletion_b__61_7_Original(instanceRef);

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SgrYuki;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
@@ -48,6 +47,7 @@ public static partial class MpManager
     public static bool IsRunning { get; private set; }
     public static bool IsHost => Role == ROLE.Host || Role == ROLE.Both;
     public static bool IsClient => Role == ROLE.Client;
+    private static bool IsConnecting = false;
     public static bool IsConnected => (IsHost ? server?.HasAliveClient : client?.IsConnected) ?? false;
     public static bool IsConnectedClient => IsConnected && IsClient;
     public static bool IsConnectedHost => IsConnected && IsHost;
@@ -173,7 +173,7 @@ public static partial class MpManager
                 Log.LogInfo("Starting MpManager as host");
                 break;
         }
-        NotifyOverlay.NotifyAndEnsureTMPUGUI($"联机系统：已启动");
+        Notify.ShowOnNextAvailableScene($"联机系统：已启动");
         return true;
     }
 
@@ -221,12 +221,9 @@ public static partial class MpManager
 
     public static async Task<bool> ConnectToPeerAsync(string peerIp, int port = TCP_PORT)
     {
-        if (!IsRunning)
+        if (!IsRunning && !Start(ROLE.Client))
         {
-            if (!Start(ROLE.Client))
-            {
-                return false;
-            }
+            return false;
         }
 
         if (IsConnected)
@@ -235,15 +232,25 @@ public static partial class MpManager
             return false;
         }
 
+        if (IsConnecting)
+        {
+            Log.LogWarning("[C] Now try connecting to a peer, please wait..");
+            return false;
+        }
+
         try
         {
+            IsConnecting = true;
             if (IsHost && Role != ROLE.Both)
             {
                 SwitchRole();
             }
-            PluginManager.Console.LogToConsole(TextId.MpConnecting.Get(peerIp, port));
             client?.Close();
+
+            PluginManager.Console.LogToConsole(TextId.MpConnecting.Get(peerIp, port));
+            Notify.ShowOnMainThread(TextId.MpConnecting.Get(peerIp, port));
             Log.LogInfo($"[C] Connecting to {peerIp}:{port}...");
+
             client = new(peerIp, port);
             await client.StartAsync();
             Log.LogMessage($"[C] Successfully connected to peer {peerIp}:{port}");
@@ -254,6 +261,10 @@ public static partial class MpManager
         {
             Log.LogError($"[C] Error connecting to peer: {e.Message}");
             return false;
+        }
+        finally
+        {
+            IsConnecting = false;
         }
     }
 
@@ -327,10 +338,10 @@ public static partial class MpManager
             MystiaManager.RestoreCharacterSprite();
             PeerManager.RestoreKyoukoSprite();
             MystiaManager.RestoreWorkScenePortrayal();
+            NightScene.EventUtility.EventManager.Instance?.GetWholeNightTime = WorkSceneManager.GetWholeNightTimeOriginal;
         });
         CommandScheduler.CancelInterval(SyncActionCommandID);
 
-        NightScene.EventUtility.EventManager.Instance?.GetWholeNightTime = WorkSceneManager.GetWholeNightTimeOriginal;
         Peers.Clear();
     }
 
@@ -496,13 +507,13 @@ public static partial class MpManager
             sb.Append($"Multiplayer: {RoleTag} Connected to ");
             foreach (var (id, peer) in Peers)
             {
-                sb.AppendLine($"[{id}] {peer.CharacterName}-{peer.MachineId}({peer.IPAddress ?? "<Unknown>"}) {peer.Latency} ms");
+                sb.AppendLine($"[{id}] {peer.Identifier}({peer.IPAddress}) [{peer.GameplayStatus}] [{peer.MapLabel.GetMapLabelNameCN()}] {peer.Latency} ms");
             }
             return sb.ToString();
         }
         else
         {
-            return $"Multiplayer: On (Not connected) as {(IsHost ? "Host" : "Client")}";
+            return $"Multiplayer: On (Not connected) as {RoleName}";
         }
     }
 
@@ -567,7 +578,7 @@ public static partial class MpManager
             ReadyAction.Broadcast(ReadyType.DayOver);
 
             // For host who will not receive DayOver allready
-            CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver_Original));
+            CommandScheduler.EnqueueWithNoCondition(() => Dialog.ShowReadyDialog(true, DaySceneManagerPatch.OnDayOver));
             dayOverSet.Clear();
         }
     }

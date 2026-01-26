@@ -8,6 +8,7 @@ using GameData.Core.Collections.NightSceneUtility;
 using LibCpp2IL;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
+using NightScene.Tiles;
 using SgrYuki.Utils;
 namespace MetaMystia;
 
@@ -18,29 +19,29 @@ public static partial class WorkSceneManager
     /// 1. Host generated a guest, send SendGuestSpawn to client
     ///    Host: Generated
     ///    Client: PendingGenerate -> Generated
-    /// 
+    ///
     /// 2. Client guest trying to seat, prevent (client still in PendingGenerate)
     ///    Client: PendingGenerate
-    /// 
+    ///
     /// 3. Host guest trying to seat, send SendGuestSeated to client
     ///    Both: Generated -> Seated
-    /// 
+    ///
     /// 4. Client guest trying to order, prevent
     ///    Client: Seated(OrderEvaluated) -> PendingOrder
-    /// 
+    ///
     /// 5. Host guest trying to order, send SendGuestGenOrder to client
     ///    Host: Seated -> OrderGenerated
     ///    Client: PendingOrder -> OrderGenerated
-    /// 
+    ///
     /// 6. Any peer trying to serve, send SendGuestServe to peer
     ///    Both: OrderGenerated -> OrderEvaluated
     ///    if more order generated, go back to 4~5
-    /// 
+    ///
     /// 7. Client guest trying to leave, prevent
-    /// 
+    ///
     /// 8. Host guest trying to leave, send SendGuestLeave to client
     ///    Both: Any after Generated -> Left
-    ///    
+    ///
     /// </summary>
     public enum Status
     {
@@ -67,18 +68,18 @@ public static partial class WorkSceneManager
         public UnityEngine.Vector3? OverrideSpawnPosition { get; set; } = null;
         public GuestGroupController.LeaveType LeaveType { get; set; } = GuestGroupController.LeaveType.Move;
     }
-    
+
     private static ConcurrentDictionary<IntPtr, string> guestIds = new();
     private static ConcurrentDictionary<string, GuestFSM> guestFSMs = new();
 
-    public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new(); 
+    public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new();
 
     public static Il2CppSystem.Func<int> GetWholeNightTimeOriginal;
 
     public static Func<int> GetWholeNightTimeReplaced = () => MpManager.WorkTimeModifier;
 
-    public static bool InHakugyokurouChallenge => NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Basic 
-        || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Advanced 
+    public static bool InHakugyokurouChallenge => NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Basic
+        || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Advanced
         || NightScene.NightSceneDirector.ChallengeMode == NightScene.NightSceneDirector.ChallengeType.Story_Yuyuko;
     public static bool InChallenge => NightScene.NightSceneDirector.ChallengeMode != NightScene.NightSceneDirector.ChallengeType.NotChallenge;
 
@@ -98,7 +99,7 @@ public static partial class WorkSceneManager
     {
         NightScene.EventUtility.EventManager.Instance.totalCountDown = time;
         Log.Message($"modified work time to {time}");
-    } 
+    }
 
     public const int PatientAddedSecs = 15;
     private static void AddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) => guest?.SetPatient(Math.Min(guest.CurrentPatient + patientSecs, guest.MaxPatient));
@@ -128,9 +129,9 @@ public static partial class WorkSceneManager
         }
     }
 
-    public static void DelayedSafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) 
+    public static void DelayedSafeAddPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
         => CommandScheduler.DelayExecute(1, () => SafeAddPatient(guest, patientSecs));
-    public static void DelayedSafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs) 
+    public static void DelayedSafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
         => CommandScheduler.DelayExecute(1, () => SafeAddMaxPatient(guest, patientSecs));
 
 
@@ -206,7 +207,7 @@ public static partial class WorkSceneManager
     /// </summary>
     public static GuestFSM GetGuestFSM(this string uuid) => guestFSMs.GetOrDefault(uuid, null);
     public static GuestFSM GetGuestFSM(this GuestGroupController guest, bool LogError = true) => guestFSMs.GetOrDefault(guest.GetGuestUUID(LogError), null);
-    
+
     public static int GetGuestDeskcode(string uuid) => GetGuestFSM(uuid)?.DeskCode ?? -1;
     public static void SetGuestDeskcode(string uuid, int desk) => GetGuestFSM(uuid)?.SetDeskCode(desk);
 
@@ -243,7 +244,7 @@ public static partial class WorkSceneManager
         {
             Log.Error($"{UUID} is null after executing SpawnNormalGuestGroup_WithArg_Original!");
         }
-        
+
         StoreGuest(controller, UUID);
 
         // 通过FSM转移状态
@@ -257,7 +258,7 @@ public static partial class WorkSceneManager
     private static SpecialGuestsController SpawnSpecialGuestGroup(GuestInfo guestInfo, string UUID)
     {
         var controller = GuestsManagerPatch.SpawnSpecialGuestGroup_Original(
-                GuestsManager.instance, guestInfo.Id, SpecialGuestsController.GuestSpawnType.Normal, 
+                GuestsManager.instance, guestInfo.Id, SpecialGuestsController.GuestSpawnType.Normal,
                 new Il2CppSystem.Nullable<UnityEngine.Vector3>(), leaveType: guestInfo.LeaveType);
 
         StoreGuest(controller, UUID);
@@ -266,7 +267,7 @@ public static partial class WorkSceneManager
         var fsm = GetOrCreateGuestFSM(UUID);
         fsm.ChangeState(Status.Generated);
         fsm.StoreGuestInfo(guestInfo);
-        
+
         return controller;
     }
 
@@ -300,29 +301,46 @@ public static partial class WorkSceneManager
                 var current = --characterInMotion;
                 if (current == 0) onMovementFinishCallback.Invoke();
             };
-            
+
             var colliderCollections = __instance.tileManager.GetCollider(seatDir[deskSeat], new Il2CppSystem.Collections.Generic.IReadOnlyList<UnityEngine.Vector3Int>(__instance.tileManager.PasserBorder.Pointer));
 
             Log.Debug($"setting path for {uuid}, desk {deskCode}, seat {deskSeat}");
-            
+
             item?.SetPath(
-                seatDir[deskSeat], 
+                seatDir[deskSeat],
                 colliderCollections,
                 i * 0.2f,
                 onArrive,
                 NightScene.Tiles.TileManager.FindDirection(seatDir[deskSeat], desk.tablePosition),
-                new Il2CppSystem.Nullable<UnityEngine.Vector3>() 
+                new Il2CppSystem.Nullable<UnityEngine.Vector3>()
             );
             seatDir.RemoveAt(deskSeat);
         }
     }
 
     public static GuestGroupController GetInDeskGuest(int deskCode) => GuestsManager.Instance.GetInDeskGuest(deskCode);
-    public static bool RemoveOccupiedDesk(int deskcode) {
+    public static bool RemoveOccupiedDesk(int deskcode)
+    {
         Log.InfoCaller($"desk {deskcode}, guest {GetInDeskGuest(deskcode)?.GetGuestFSM()?.Identifier}");
         return GuestsManager.Instance.occupiedDesks.Remove(deskcode);
     }
-    
+
+    private static void RemoveOrder(GuestGroupController guest)
+    {
+        if (IsGuestNotNull(guest))
+        {
+            if (guest.AllOrdersData.Count > 0)
+            {
+                var prevOrder = guest.PeekOrders();
+                if (prevOrder != null && !prevOrder.IsFullfilled)
+                {
+                    Log.MessageCaller($"guest {guest.GetGuestFSM()?.Identifier}");
+                    GuestsManager.Instance.RemoveFromOrder(prevOrder);
+                }
+            }
+        }
+    }
+
     public static bool RemoveGuestAndOrder(int deskId)
     {
         var guest = GetInDeskGuest(deskId);
@@ -337,6 +355,8 @@ public static partial class WorkSceneManager
             RemoveOrder(guest);
             GuestsManagerPatch.LeaveFromDesk_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, null, true);
             GuestsManager.Instance.SetGuestOutDesk(guest);
+            GuestsManager.Instance.guestIconManager?.Remove(guest);
+            GuestsManager.Instance.ManualDesksDic?.Remove(deskId);
             return RemoveOccupiedDesk(deskId);
         }
     }
@@ -344,27 +364,51 @@ public static partial class WorkSceneManager
     public static bool RemoveInvalidGuest(this GuestFSM fSM, int overrideDeskCode = -1)
     {
         var targetDeskCode = overrideDeskCode == -1 ? fSM.DeskCode : overrideDeskCode;
+        if (targetDeskCode == -1)
+        {
+            Log.WarningCaller($"{fSM.Identifier} target desk is -1, skip");
+            return false;
+        }
         Log.WarningCaller($"{fSM.Identifier}: DeskId {targetDeskCode}");
         if (fSM.GuestController != null)
         {
             GuestsManager.Instance.SetGuestOutDesk(fSM.GuestController);
+            GuestsManager.Instance.guestIconManager?.Remove(fSM.GuestController);
+            GuestsManager.Instance.ManualDesksDic?.Remove(targetDeskCode);
         }
         return RemoveOccupiedDesk(targetDeskCode);
     }
 
-    public static void RemoveOrder(GuestGroupController guest)
+    public static void SafeLeaveFromDesk(this GuestFSM fSM)
     {
-        if (IsGuestNotNull(guest))
+        var controller = fSM.GuestController;
+        if (controller == null) return;
+
+        controller.Left = true;
+        controller.guestInstances?.Where(x => x != null).ToList().ForEach(x => x.ExternalStop());
+
+        GuestsManager.Instance.guestIconManager?.Remove(controller);
+
+        Action ConfirmLeave = () =>
         {
-            if (guest.AllOrdersData.Count > 0)
-            {
-                var prevOrder = guest.PeekOrders();
-                if (prevOrder != null && !prevOrder.IsFullfilled)
-                {
-                    Log.MessageCaller($"guest {guest.GetGuestFSM()?.Identifier}");
-                    GuestsManager.instance.RemoveFromOrder(prevOrder);
-                }
-            }
+            GuestsManager.Instance.occupiedDesks?.Remove(controller.DeskCode);
+            GuestsManager.Instance.ManualDesksDic?.Remove(controller.DeskCode);
+            TileManager.Instance.GuestTables[controller.DeskCode]?.tableDisplayer?.ResetValue();
+            NightScene.UI.UIManager.Instance.guestBuffMarkModule?.ClearBuffMarkWhenTargetDeskGuestLeave(controller.DeskCode);
+            GuestsManager.Instance.SetGuestOutDesk(controller);
+            GuestsManager.Instance.SetPlayerCanNotRepelGuest(controller);
+            controller.OnLeaveDeskCallback?.Invoke(controller);
+            controller.TryReleaseAllServedFood();
+            controller.MoveToSpawn();
+            GuestsManager.Instance.CheckAndSendFromQueue();
+        };
+        if (controller.ControllType == GuestsManager.GuestType.Special && controller is SpecialGuestsController sgc)
+        {
+            sgc.TriggerLeaveBuff(ConfirmLeave);
+        }
+        else
+        {
+            ConfirmLeave();
         }
     }
 
@@ -376,7 +420,7 @@ public static partial class WorkSceneManager
         if (guest.guestInstances.Any((component) => component == null)) return false;
         return true;
     }
-    
+
     public static bool IsGuestNull(string uuid) => !IsGuestNotNull(uuid);
     public static bool IsGuestNotNull(string uuid) => GetGuestFSM(uuid)?.IsGuestValid() ?? false;
 

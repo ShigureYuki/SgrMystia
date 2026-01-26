@@ -43,41 +43,39 @@ public partial class DaySceneManagerPatch
     }
 
 
-    private static bool _skipPatchOnDayOver = false;
-    public static void OnDayOver_Original()
+    public static void OnDayOver()
     {
-        _skipPatchOnDayOver = true;
         if (MpManager.IsConnectedClient)
         {
             GuestInviteAction.Send(GameData.RunTime.Common.StatusTracker.Instance?.InvitedGuests.ToManagedList());
         }
         Panel.CloseActivePanelsBeforeSceneTransit();
-        SceneManager.Instance.OnDayOver();
-        _skipPatchOnDayOver = false;
+        OnDayOver_Original(SceneManager.Instance);
     }
 
     [HarmonyPatch(nameof(SceneManager.OnDayOver))]
     [HarmonyPrefix]
     public static bool OnDayOver_Prefix()
     {
-        Log.LogInfo($"OnDayOver called");
-        if (_skipPatchOnDayOver)
-        {
-            Log.LogDebug($"_skipPatchOnDayOver is true, skipping prefix");
-            return true;
-        }
+        Log.InfoCaller($"called");
 
         if (!MpManager.IsConnected)
         {
-            Log.LogDebug($"Not in multiplayer session, skipping prefix");
             return true;
         }
 
         MystiaManager.Status.IsDayOver = true;
-        Notify.ShowExternOnMainThread(TextId.MystiaReadyForWork.Get());
+        Notify.ShowOnMainThread(TextId.MystiaReadyForWork.Get());
         ReadyAction.Send(ReadyType.DayOver);
         MpManager.DayOver(MpManager.SERVER_ID);
         return false;
+    }
+
+    [HarmonyPatch(nameof(SceneManager.OnDayOver))]
+    [HarmonyReversePatch]
+    private static void OnDayOver_Original(SceneManager __instance)
+    {
+        throw new System.NotImplementedException();
     }
 
     public static volatile bool SwappingMap = false;

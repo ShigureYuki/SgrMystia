@@ -19,7 +19,7 @@ public partial class GuestLeaveAction : SendAffectStoryAction
         PlayerRepel,            // Both ok
         LeaveFromDesk,          // the last function if all above failed, Host only
         LeaveFromQueue          // Both ok
-        // FIXME: Any other leave method? 
+        // FIXME: Any other leave method?
     }
 
     public string GuestUUID { get; set; }
@@ -35,6 +35,11 @@ public partial class GuestLeaveAction : SendAffectStoryAction
     [ExecuteAfterStory]
     public override void OnReceivedDerived()
     {
+        if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Left))
+        {
+            Log.Info($"{GuestUUID.GetGuestFSM()?.Identifier} already left, skip");
+            return;
+        }
         WorkSceneManager.EnqueueGuestCommand(
             key: GuestUUID,
             executeWhen: () => WorkSceneManager.CheckStatusGreaterOrThrow(GuestUUID, WorkSceneManager.Status.Generated) && !MpManager.InStory,
@@ -47,10 +52,7 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                 {
                     return;
                 }
-                
-                // 通过FSM转移到Left状态
-                fsm.TryLeave();
-                
+
                 if (GuestsManager.instance == null)
                 {
                     Log.Error($"GuestsManager.instance is null! Action : {ToString()}");
@@ -68,6 +70,8 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                     return;
                 }
                 var deskcode = guest.DeskCode;
+                fsm.TryLeave();
+
                 switch (LType)
                 {
                     case LeaveType.PayAndLeave:
@@ -98,17 +102,24 @@ public partial class GuestLeaveAction : SendAffectStoryAction
                     case LeaveType.LeaveFromQueue:
                         if (WorkSceneManager.CheckStatus(GuestUUID, WorkSceneManager.Status.Generated))
                         {
-                            guest.MoveToSpawn();
+                            GuestGroupControllerPatch.MoveToSpawn_Original(guest);
+                        }
+                        else
+                        {
+                            Log.Warning($"received {LeaveType.LeaveFromQueue} but {fsm.Identifier} already seated, try repel..");
+                            GuestsManagerPatch.RepellAndLeavePay_Original(GuestsManager.instance, guest, GuestGroupController.LeaveType.Move, true);
                         }
                         break;
                 }
                 // Just in case the LeaveFromDesk method fail
                 if (WorkSceneManager.GetInDeskGuest(deskcode)?.GetGuestUUID() == GuestUUID)
                 {
+                    // TODO: use LeaveFromDesk impl
                     Log.Error($"{fsm.Identifier} still in desk, try remove..");
-                    WorkSceneManager.RemoveOccupiedDesk(deskcode);
-                    WorkSceneManager.RemoveOrder(guest);
-                    GuestsManager.instance?.registeredCharacterArrivedEvents?.Remove(deskcode);
+                    fsm.SafeLeaveFromDesk();
+                    // WorkSceneManager.RemoveOccupiedDesk(deskcode);
+                    // WorkSceneManager.RemoveOrder(guest);
+                    // GuestsManager.instance?.registeredCharacterArrivedEvents?.Remove(deskcode);
                 }
             },
             timeoutSeconds: 15
