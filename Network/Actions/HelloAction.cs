@@ -57,6 +57,13 @@ public partial class HelloAction : NetAction
             return false;
         }
 
+        if (MystiaManager.IsDayOver)
+        {
+            Log.LogError($"Already dayOver! Local: {MystiaManager.IsDayOver}");
+            Notify.ShowOnMainThread("你的日间场景已经结束，连接已断开");
+            return false;
+        }
+
         DesiredCharacter = MpManager.PeerCharacterAvailable(DesiredCharacter) ? DesiredCharacter : MpManager.GetPeerAvailableCharacter();
         peer = new PeerManager(DesiredCharacter)
         {
@@ -75,5 +82,16 @@ public partial class HelloAction : NetAction
     public HelloAction()
     {
         Info = new GameInfo();
+    }
+
+    public static bool AllowToConnect()
+    {
+        if (MystiaManager.IsDayOver)
+        {
+            Log.LogError($"Already dayOver! Local: {MystiaManager.IsDayOver}");
+            Notify.ShowOnMainThread("你的日间场景已经结束，不能连接到主机");
+            return false;
+        }
+        return true;
     }
 }

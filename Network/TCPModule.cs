@@ -743,6 +743,10 @@ public sealed partial class TcpClientWrapper : IDisposable
         CloseInternal(resetClosedFlag: false);
 
         Log.LogMessage("[C] Connecting...");
+        if (!HelloAction.AllowToConnect())
+        {
+            throw new Exception("Not allow to connect");
+        }
 
         var tcp = new TcpClient();
 

@@ -59,12 +59,13 @@ public partial class DaySceneManagerPatch
     {
         Log.InfoCaller($"called");
 
+        MystiaManager.Status.IsDayOver = true;
+
         if (!MpManager.IsConnected)
         {
             return true;
         }
 
-        MystiaManager.Status.IsDayOver = true;
         Notify.ShowOnMainThread(TextId.MystiaReadyForWork.Get());
         ReadyAction.Send(ReadyType.DayOver);
         MpManager.DayOver(MpManager.SERVER_ID);

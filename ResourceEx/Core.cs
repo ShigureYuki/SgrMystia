@@ -1,13 +1,12 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.IO;
-using System.IO.Compression;
-using System.Text.Json;
+using System.Linq;
 using BepInEx;
 using Common.DialogUtility;
 using GameData.Profile;
 
 using MetaMystia.ResourceEx.Models;
+using MetaMystia.ResourceEx.AssetManagement;
 
 namespace MetaMystia;
 
@@ -17,6 +16,9 @@ public static partial class ResourceExManager
 {
     // Abstracted resource root path
     public static string ResourceRoot { get; set; } = Path.Combine(Paths.GameRootPath, "ResourceEx");
+
+    // Asset provider for efficient resource package access
+    private static readonly AssetProvider _assetProvider = new AssetProvider();
 
     private static Dictionary<(int id, string type), CharacterConfig> _characterConfigs = new Dictionary<(int id, string type), CharacterConfig>();
     private static Dictionary<string, CustomDialogList> _dialogPackageConfigs = new Dictionary<string, CustomDialogList>();
@@ -29,13 +31,14 @@ public static partial class ResourceExManager
     private static List<MissionNodeConfig> MissionNodeConfigs = new List<MissionNodeConfig>();
     private static List<EventNodeConfig> EventNodeConfigs = new List<EventNodeConfig>();
 
-    private static readonly string DialogPackageNamePrefix = "";
-
     public static void Initialize()
     {
-        LoadConfigs();
+        LoadAllResourcePackages();
         PreloadAllImages();
     }
+
+    // 加载逻辑
+    // DataBaseCore -> DataBaseScheduler -> DataBaseCharacter -> DataBaseLanguage -> DataBaseDay
 
     public static void OnDataBaseCoreInitialized()
     {
@@ -65,6 +68,9 @@ public static partial class ResourceExManager
         BuildAllDialogPackages();
         RegisterAllSpecialGuestPairs();
         RegisterAllSpecialGuests();
+
+        RegisterAllMissionNodes(); // 依赖 Dialog
+        RegisterAllEventNodes(); // 依赖 Dialog
     }
 
     public static void OnDataBaseAchievementInitialized()
@@ -73,8 +79,8 @@ public static partial class ResourceExManager
     }
     public static void OnDataBaseSchedulerInitialized()
     {
-        RegisterAllMissionNodes();
-        RegisterAllEventNodes();
+        // RegisterAllMissionNodes(); // 依赖 Dialog
+        // RegisterAllEventNodes(); // 依赖 Dialog
     }
     public static void OnNightSceneLanguageInitialized()
     {
@@ -93,160 +99,40 @@ public static partial class ResourceExManager
         ActivateAllKizunaEventNodes();
     }
 
-    private class PackCandidate
+    /// <summary>
+    /// Loads all resource packages from the ResourceEx directory
+    /// </summary>
+    private static void LoadAllResourcePackages()
     {
-        public string ZipPath;
-        public string ModName;
-        public ResourceConfig Config;
-        public string InternalPrefix;
-    }
+        var packages = ResourcePackageLoader.LoadAllPackages(ResourceRoot);
 
-    private static System.Version GetVersion(string v)
-    {
-        if (string.IsNullOrWhiteSpace(v)) return new System.Version(0, 0, 0);
-        if (System.Version.TryParse(v, out var result)) return result;
-        return new System.Version(0, 0, 0);
-    }
-
-    private static void LoadConfigs()
-    {
-        if (!Directory.Exists(ResourceRoot))
+        foreach (var package in packages)
         {
-            Directory.CreateDirectory(ResourceRoot);
-            Log.LogInfo($"Created ResourceEx directory at {ResourceRoot}");
-            return;
+            MergeResourcePackage(package);
         }
 
-        var zipFiles = Directory.GetFiles(ResourceRoot, "*.zip");
-        var candidates = new List<PackCandidate>();
-
-        foreach (var zipPath in zipFiles)
-        {
-            string modName = Path.GetFileNameWithoutExtension(zipPath);
-            Log.LogInfo($"Scanning mod pack: {modName} from {zipPath}");
-
-            try
-            {
-                using (ZipArchive archive = ZipFile.OpenRead(zipPath))
-                {
-                    ZipArchiveEntry configEntry = null;
-                    string internalPrefix = "";
-
-                    // Find ResourceEx.json
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (entry.FullName.EndsWith("ResourceEx.json", System.StringComparison.OrdinalIgnoreCase))
-                        {
-                            // Prefer shorter path (root level)
-                            if (configEntry == null || entry.FullName.Length < configEntry.FullName.Length)
-                            {
-                                configEntry = entry;
-                            }
-                        }
-                    }
-
-                    if (configEntry == null)
-                    {
-                        Log.LogWarning($"[{modName}] ResourceEx.json not found in zip.");
-                        continue;
-                    }
-
-                    string entryName = configEntry.FullName;
-                    if (entryName.EndsWith("ResourceEx.json", System.StringComparison.OrdinalIgnoreCase))
-                    {
-                        internalPrefix = entryName.Substring(0, entryName.Length - "ResourceEx.json".Length);
-                    }
-
-                    // Log.LogInfo($"[{modName}] Found config at {configEntry.FullName}, Prefix: '{internalPrefix}'");
-
-                    string jsonString;
-                    using (var stream = configEntry.Open())
-                    using (var reader = new StreamReader(stream))
-                    {
-                        jsonString = reader.ReadToEnd();
-                    }
-
-                    var options = new JsonSerializerOptions
-                    {
-                        ReadCommentHandling = JsonCommentHandling.Skip,
-                        AllowTrailingCommas = true,
-                        PropertyNameCaseInsensitive = true
-                    };
-                    options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-
-                    var config = JsonSerializer.Deserialize<ResourceConfig>(jsonString, options);
-
-                    candidates.Add(new PackCandidate
-                    {
-                        ZipPath = zipPath,
-                        ModName = modName,
-                        Config = config,
-                        InternalPrefix = internalPrefix
-                    });
-                }
-            }
-            catch (System.Exception e)
-            {
-                Log.LogError($"Failed to load mod {modName}: {e.Message}");
-            }
-        }
-
-        var finalPacks = candidates
-            .Where(c => string.IsNullOrEmpty(c.Config?.packInfo?.label))
-            .ToList();
-
-        var resolvedPacks = candidates
-            .Where(c => !string.IsNullOrEmpty(c.Config?.packInfo?.label))
-            .GroupBy(c => c.Config.packInfo.label)
-            .Select(group =>
-            {
-                var sorted = group
-                    .Select(c => new { Candidate = c, Version = GetVersion(c.Config.packInfo.version) })
-                    .OrderByDescending(x => x.Version)
-                    .ToList();
-
-                var winner = sorted.First();
-
-                if (sorted.Count > 1)
-                {
-                    Log.LogWarning($"[ResourceEx] Label Conflict: '{group.Key}'. Selected '{winner.Candidate.ModName}' (v{winner.Version}) over others: {string.Join(", ", sorted.Skip(1).Select(s => s.Candidate.ModName))}");
-                }
-
-                return winner.Candidate;
-            });
-
-        finalPacks.AddRange(resolvedPacks);
-
-        foreach (var pack in finalPacks)
-        {
-            if (pack.Config?.packInfo != null)
-            {
-                var info = pack.Config.packInfo;
-                string authors = info.authors != null ? string.Join(", ", info.authors) : "Unknown";
-                Log.LogMessage($"Loaded Resource Pack: {info.name} [{info.label}] v{info.version} by {authors}");
-            }
-            else
-            {
-                Log.LogInfo($"Loading mod pack: {pack.ModName} from {pack.ZipPath}");
-            }
-
-            ApplyConfig(pack);
-        }
+        Log.LogInfo($"Loaded {packages.Count} resource package(s) successfully.");
     }
 
-    private static void ApplyConfig(PackCandidate pack)
+    /// <summary>
+    /// Merges a loaded resource package into the manager's internal data structures
+    /// </summary>
+    private static void MergeResourcePackage(LoadedResourcePackage package)
     {
-        var config = pack.Config;
-        string modName = pack.ModName;
-        string modRootInfo = $"{pack.ZipPath}|{pack.InternalPrefix}";
+        var config = package.Config;
+        string packageName = package.PackageName;
+        string packageRoot = package.PackageRoot;
+
+        // Register asset package to provider
+        _assetProvider.RegisterPackage(package.AssetPackage);
 
         if (config?.characters != null)
         {
             foreach (var charConfig in config.characters)
             {
-                charConfig.ModRoot = modRootInfo;
+                charConfig.PackageRoot = packageRoot;
                 _characterConfigs[(charConfig.id, charConfig.type)] = charConfig;
-                Log.LogInfo($"[{modName}] Loaded config for character {charConfig.name} ({charConfig.id}, {charConfig.type})");
+                Log.LogInfo($"[{packageName}] Loaded config for character {charConfig.name} ({charConfig.id}, {charConfig.type})");
             }
         }
 
@@ -255,25 +141,13 @@ public static partial class ResourceExManager
             foreach (var pkgConfig in config.dialogPackages)
             {
                 var dialogList = new CustomDialogList();
-                dialogList.packageName = DialogPackageNamePrefix + pkgConfig.name;
+                dialogList.packageName = pkgConfig.name;
                 foreach (var d in pkgConfig.dialogList)
                 {
-                    var speakerType = SpeakerIdentity.Identity.Unknown;
-                    if (!string.IsNullOrEmpty(d.characterType) && System.Enum.TryParse<SpeakerIdentity.Identity>(d.characterType, true, out var st))
-                    {
-                        speakerType = st;
-                    }
-
-                    var position = Position.Left;
-                    if (System.Enum.TryParse<Position>(d.position, out var pos))
-                    {
-                        position = pos;
-                    }
-
-                    dialogList.AddDialog(d.characterId, speakerType, d.pid, position, d.text);
+                    dialogList.AddDialog(d.characterId, d.characterType, d.pid, d.position, d.text);
                 }
                 _dialogPackageConfigs[pkgConfig.name] = dialogList;
-                Log.LogInfo($"[{modName}] Loaded dialog package: {pkgConfig.name}");
+                Log.LogInfo($"[{packageName}] Loaded dialog package: {pkgConfig.name}");
             }
         }
 
@@ -281,9 +155,9 @@ public static partial class ResourceExManager
         {
             foreach (var ingredientConfig in config.ingredients)
             {
-                ingredientConfig.ModRoot = modRootInfo;
+                ingredientConfig.PackageRoot = packageRoot;
                 IngredientConfigs[ingredientConfig.id] = ingredientConfig;
-                Log.LogInfo($"[{modName}] Loaded config for ingredient {ingredientConfig.id}");
+                Log.LogInfo($"[{packageName}] Loaded config for ingredient {ingredientConfig.id}");
             }
         }
 
@@ -291,9 +165,9 @@ public static partial class ResourceExManager
         {
             foreach (var foodConfig in config.foods)
             {
-                foodConfig.ModRoot = modRootInfo;
+                foodConfig.PackageRoot = packageRoot;
                 FoodConfigs[foodConfig.id] = foodConfig;
-                Log.LogInfo($"[{modName}] Loaded config for food {foodConfig.name} ({foodConfig.id})");
+                Log.LogInfo($"[{packageName}] Loaded config for food {foodConfig.name} ({foodConfig.id})");
             }
         }
 
@@ -301,9 +175,9 @@ public static partial class ResourceExManager
         {
             foreach (var beverageConfig in config.beverages)
             {
-                beverageConfig.ModRoot = modRootInfo;
+                beverageConfig.PackageRoot = packageRoot;
                 BeverageConfigs[beverageConfig.id] = beverageConfig;
-                Log.LogInfo($"[{modName}] Loaded config for beverage {beverageConfig.name} ({beverageConfig.id})");
+                Log.LogInfo($"[{packageName}] Loaded config for beverage {beverageConfig.name} ({beverageConfig.id})");
             }
         }
         if (config?.recipes != null)
@@ -311,7 +185,7 @@ public static partial class ResourceExManager
             foreach (var recipeConfig in config.recipes)
             {
                 RecipeConfigs[recipeConfig.id] = recipeConfig;
-                Log.LogInfo($"[{modName}] Loaded config for recipe {recipeConfig.id}");
+                Log.LogInfo($"[{packageName}] Loaded config for recipe {recipeConfig.id}");
             }
         }
 
@@ -319,9 +193,9 @@ public static partial class ResourceExManager
         {
             foreach (var missionNodeConfig in config.missionNodes)
             {
-                // missionNodeConfig.ModRoot = modRootInfo;
+                // missionNodeConfig.PackageRoot = packageRootInfo;
                 MissionNodeConfigs.Add(missionNodeConfig);
-                Log.LogInfo($"[{modName}] Loaded config for mission node {missionNodeConfig.title}");
+                Log.LogInfo($"[{packageName}] Loaded config for mission node {missionNodeConfig.title}");
             }
         }
 
@@ -329,14 +203,10 @@ public static partial class ResourceExManager
         {
             foreach (var eventNodeConfig in config.eventNodes)
             {
-                // eventNodeConfig.ModRoot = modRootInfo;
+                // eventNodeConfig.PackageRoot = packageRootInfo;
                 EventNodeConfigs.Add(eventNodeConfig);
-                Log.LogInfo($"[{modName}] Loaded config for event node {eventNodeConfig.debugLabel}");
+                Log.LogInfo($"[{packageName}] Loaded config for event node {eventNodeConfig.debugLabel}");
             }
         }
     }
-
-
-
-
 }

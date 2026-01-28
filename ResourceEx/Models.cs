@@ -7,6 +7,7 @@ using static GameData.Core.Collections.DaySceneUtility.Collections.Product;
 using static GameData.Profile.SchedulerNode;
 using static GameData.Profile.SchedulerNode.Trigger;
 using static GameData.Profile.SchedulerNodeCollection.MissionNode.FinishCondition;
+using System;
 
 namespace MetaMystia.ResourceEx.Models;
 
@@ -22,7 +23,7 @@ public class CharacterConfig
     public GuestConfig guest { get; set; }
     public CharacterSpriteSetCompactConfig characterSpriteSetCompact { get; set; }
     public KizunaEventConfig kizuna { get; set; }
-    public string ModRoot { get; set; }
+    public string PackageRoot { get; set; }
 }
 
 public class KizunaEventConfig
@@ -105,9 +106,9 @@ public class ResourceConfig
 public class DialogConfig
 {
     public int characterId { get; set; }
-    public string characterType { get; set; }
+    public Common.DialogUtility.SpeakerIdentity.Identity characterType { get; set; }
     public int pid { get; set; }
-    public string position { get; set; }
+    public Common.DialogUtility.Position position { get; set; }
     public string text { get; set; }
 }
 
@@ -131,7 +132,7 @@ public class IngredientConfig
     public List<int> tags { get; set; }
 
     public string spritePath { get; set; }
-    public string ModRoot { get; set; }
+    public string PackageRoot { get; set; }
 }
 
 public class BeverageConfig
@@ -144,7 +145,7 @@ public class BeverageConfig
     public List<int> tags { get; set; }
 
     public string spritePath { get; set; }
-    public string ModRoot { get; set; }
+    public string PackageRoot { get; set; }
 }
 
 public class RecipeConfig
@@ -166,7 +167,7 @@ public class FoodConfig
     public List<int> tags { get; set; }
     public List<int> banTags { get; set; }
     public string spritePath { get; set; }
-    public string ModRoot { get; set; }
+    public string PackageRoot { get; set; }
 }
 
 public class MissionNodeConfig
@@ -179,7 +180,9 @@ public class MissionNodeConfig
     public string sender { get; set; }
     public string reciever { get; set; } // ignore typo
     public List<MissionRewardConfig> rewards { get; set; }
+    public List<MissionRewardConfig> postRewards { get; set; }
     public List<MissionFinishConditionConfig> finishConditions { get; set; }
+    public EventDataConfig missionFinishEvent { get; set; }
     public List<string> postMissionsAfterPerformance { get; set; }
     public List<string> postEvents { get; set; }
 }
@@ -207,9 +210,9 @@ public class EventNodeConfig
 {
     public string label { get; set; }
     public string debugLabel { get; set; }
-    public TriggerConfig trigger { get; set; }
-    public string triggerId { get; set; }
+    public ScheduledEventConfig scheduledEvent { get; set; }
     public List<MissionRewardConfig> rewards { get; set; }
+    public List<MissionRewardConfig> postRewards { get; set; }
     public List<string> postMissionsAfterPerformance { get; set; }
     public List<string> postEvents { get; set; }
 }
@@ -218,4 +221,16 @@ public class TriggerConfig
 {
     public TriggerType triggerType { get; set; }
     public string triggerId { get; set; }
+}
+
+public class ScheduledEventConfig
+{
+    public EventDataConfig eventData { get; set; }
+    public TriggerConfig trigger { get; set; }
+}
+
+public class EventDataConfig
+{
+    public Event.EventType eventType { get; set; }
+    public string dialogPackageName { get; set; } // -> SchedulerNode.Event.runtimeDialogPackage: DialogPackage
 }

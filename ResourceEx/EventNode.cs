@@ -1,12 +1,10 @@
-using UnityEngine;
 using System.Linq;
 
-using GameData.Profile;
-using GameData.Profile.SchedulerNodeCollection;
 using GameData.Core.Collections;
-using static GameData.Profile.SchedulerNode.Trigger;
+using GameData.RunTime.Common;
 
 using MetaMystia.ResourceEx.Models;
+using MetaMystia.ResourceEx.Mappers;
 
 namespace MetaMystia;
 
@@ -33,19 +31,39 @@ public static partial class ResourceExManager
             return;
         }
 
-        var currentBondLevel = GameData.RunTime.Common.RunTimeAlbum.RefOrGenerateSpecialRunTimeData(config.id).CurrentBondLevel;
+        var currentBondLevel = RunTimeAlbum.RefOrGenerateSpecialRunTimeData(config.id).CurrentBondLevel;
         switch (currentBondLevel)
         {
             case 1:
+                if (RunTimeScheduler.finishedEvents.Contains(config.kizuna.lv1UpgradePrerequisiteEvent))
+                {
+                    Log.Info($"Kizuna event node for character {config.name}({config.id}) at bond level 1 already finished.");
+                    return;
+                }
                 scheduledEvents[-1].Add(config.kizuna.lv1UpgradePrerequisiteEvent);
                 break;
             case 2:
+                if (RunTimeScheduler.finishedEvents.Contains(config.kizuna.lv2UpgradePrerequisiteEvent))
+                {
+                    Log.Info($"Kizuna event node for character {config.name}({config.id}) at bond level 2 already finished.");
+                    return;
+                }
                 scheduledEvents[-1].Add(config.kizuna.lv2UpgradePrerequisiteEvent);
                 break;
             case 3:
+                if (RunTimeScheduler.finishedEvents.Contains(config.kizuna.lv3UpgradePrerequisiteEvent))
+                {
+                    Log.Info($"Kizuna event node for character {config.name}({config.id}) at bond level 3 already finished.");
+                    return;
+                }
                 scheduledEvents[-1].Add(config.kizuna.lv3UpgradePrerequisiteEvent);
                 break;
             case 4:
+                if (RunTimeScheduler.finishedEvents.Contains(config.kizuna.lv4UpgradePrerequisiteEvent))
+                {
+                    Log.Info($"Kizuna event node for character {config.name}({config.id}) at bond level 4 already finished.");
+                    return;
+                }
                 scheduledEvents[-1].Add(config.kizuna.lv4UpgradePrerequisiteEvent);
                 break;
             case 5:
@@ -56,62 +74,12 @@ public static partial class ResourceExManager
         }
         Log.Info($"Activated kizuna event node for character {config.name}({config.id}) at bond level {currentBondLevel}");
     }
+
     private static void RegisterAllEventNodes() => EventNodeConfigs.ToList().ForEach(RegisterEventNode);
     private static void RegisterEventNode(EventNodeConfig config)
     {
-        var eventNode = ScriptableObject.CreateInstance<EventNode>();
-        eventNode.name = config.label;
-        eventNode.label = config.label;
-        eventNode.debugLabel = config.debugLabel;
-        eventNode.scheduledEvent = new SchedulerNode.ScheduledEvent()
-        {
-            trigger = BuildEventTrigger(config.trigger, config.debugLabel)
-        };
-
-        if (config.rewards != null)
-        {
-            eventNode.rewards = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<MissionNode.Reward>(config.rewards.Count);
-            for (int i = 0; i < config.rewards.Count; i++)
-            {
-                eventNode.rewards[i] = BuildMissionReward(config.rewards[i]);
-            }
-        }
-        else
-        {
-            eventNode.rewards = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<MissionNode.Reward>(0);
-        }
-
-        eventNode.postMissionsAfterPerformance = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(config.postMissionsAfterPerformance.Count);
-        for (int i = 0; i < config.postMissionsAfterPerformance.Count; i++)
-        {
-            eventNode.postMissionsAfterPerformance[i] = config.postMissionsAfterPerformance[i];
-        }
-
-        eventNode.postEvents = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray(config.postEvents.Count);
-        for (int i = 0; i < config.postEvents.Count; i++)
-        {
-            eventNode.postEvents[i] = config.postEvents[i];
-        }
-
-        var _ = DataBaseScheduler.allNodes.TryAdd(config.label, eventNode);
-        Log.Info($"Registering EventNode {config.debugLabel}({config.label}), success: {_}");
-    }
-
-    private static SchedulerNode.Trigger BuildEventTrigger(TriggerConfig config, string debugLabel)
-    {
-        var trigger = new SchedulerNode.Trigger();
-        if (config == null) return trigger;
-
-        trigger.triggerType = config.triggerType;
-        switch (config.triggerType)
-        {
-            case TriggerType.KizunaCheckPoint:
-                trigger.triggerId = config.triggerId; // TODO: make sure triggerId in allCharacters
-                break;
-            default:
-                Log.Error($"Unsupported event trigger type {config.triggerType} for event {debugLabel}");
-                break;
-        }
-        return trigger;
+        var eventNode = config.ToEventNode();
+        var success = DataBaseScheduler.allNodes.TryAdd(config.label, eventNode);
+        Log.Info($"Registering EventNode {config.debugLabel}({config.label}), success: {success}");
     }
 }

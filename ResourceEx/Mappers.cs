@@ -1,0 +1,313 @@
+using UnityEngine;
+using System.Linq;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+
+using GameData.Core.Collections;
+using GameData.Core.Collections.NightSceneUtility;
+using GameData.CoreLanguage;
+using GameData.Profile;
+using GameData.Profile.SchedulerNodeCollection;
+
+using MetaMystia.ResourceEx.Models;
+
+using static GameData.Core.Collections.Sellable;
+using static GameData.Profile.SchedulerNode;
+using static GameData.Profile.SchedulerNode.Trigger;
+using static GameData.Profile.SchedulerNodeCollection.MissionNode;
+using static GameData.Profile.SchedulerNodeCollection.MissionNode.Reward;
+using static GameData.Core.Collections.DaySceneUtility.Collections.Product;
+
+namespace MetaMystia.ResourceEx.Mappers;
+
+/// <summary>
+/// Mapper layer for converting config DTOs to runtime game objects
+/// </summary>
+[AutoLog]
+public static partial class Mappers
+{
+    #region Ingredient Mappers
+
+    public static Ingredient ToIngredient(this IngredientConfig config)
+    {
+        return new Ingredient(
+            id: config.id,
+            baseValue: config.baseValue,
+            level: config.level,
+            prefix: config.prefix,
+            tags: config.tags.ToArray()
+        );
+    }
+
+    public static ObjectLanguageBase ToIngredientLanguage(this IngredientConfig config, Sprite sprite)
+    {
+        return new ObjectLanguageBase(
+            name: config.name,
+            Description: config.description,
+            visual: sprite
+        );
+    }
+
+    #endregion
+
+    #region Food Mappers
+
+    public static Sellable ToFood(this FoodConfig config)
+    {
+        return new Sellable(
+            id: config.id,
+            baseValue: config.baseValue,
+            level: config.level,
+            tags: config.tags.ToArray(),
+            banTags: config.banTags.ToArray(),
+            type: SellableType.Food,
+            additiveTags: new Il2CppSystem.Collections.Generic.List<int>(),
+            isCollab: false
+        );
+    }
+
+    public static ObjectLanguageBase ToFoodLanguage(this FoodConfig config, Sprite sprite)
+    {
+        return new ObjectLanguageBase(
+            name: config.name,
+            Description: config.description,
+            visual: sprite
+        );
+    }
+
+    #endregion
+
+    #region Beverage Mappers
+
+    public static Sellable ToBeverage(this BeverageConfig config)
+    {
+        return new Sellable(
+            id: config.id,
+            baseValue: config.baseValue,
+            level: config.level,
+            tags: config.tags.ToArray(),
+            banTags: new int[0],
+            type: SellableType.Beverage,
+            additiveTags: new Il2CppSystem.Collections.Generic.List<int>(),
+            isCollab: false
+        );
+    }
+
+    public static ObjectLanguageBase ToBeverageLanguage(this BeverageConfig config, Sprite sprite)
+    {
+        return new ObjectLanguageBase(
+            name: config.name,
+            Description: config.description,
+            visual: sprite
+        );
+    }
+
+    #endregion
+
+    #region Recipe Mappers
+
+    public static Recipe ToRecipe(this RecipeConfig config)
+    {
+        return new Recipe(
+            id: config.id,
+            foodID: config.foodId,
+            cookerType: config.cookerType,
+            cookTime: config.cookTime,
+            ingredients: config.ingredients.ToArray()
+        );
+    }
+
+    #endregion
+
+    #region MissionNode Mappers
+
+    public static LanguageBase ToMissionLanguage(this MissionNodeConfig config)
+    {
+        return new LanguageBase(config.title, config.description);
+    }
+
+    public static MissionNode ToMissionNode(this MissionNodeConfig config)
+    {
+        var missionNode = ScriptableObject.CreateInstance<MissionNode>();
+        missionNode.name = config.label;
+        missionNode.label = config.label;
+        missionNode.missionFailedAction = MissionFailedAction.None;
+        missionNode.missionType = config.missionType;
+
+        missionNode.rewards = config.rewards?.Select(ToReward).ToArray() ?? new Il2CppReferenceArray<Reward>(0);
+        missionNode.postRewards = config.postRewards?.Select(ToReward).ToArray() ?? new Il2CppReferenceArray<Reward>(0);
+        missionNode.finishCondition = config.finishConditions?.Select(ToFinishCondition).ToArray() ?? new Il2CppReferenceArray<FinishCondition>(0);
+
+        missionNode.hasSender = !string.IsNullOrEmpty(config.sender);
+        missionNode.sender = config.sender;
+        missionNode.hasReciever = !string.IsNullOrEmpty(config.reciever); // ignore typo
+        missionNode.reciever = config.reciever; // ignore typo
+
+        missionNode.missionFinishEvent = config.missionFinishEvent.ToEventData(config.debugLabel);
+
+        missionNode.postMissionsAfterPerformance = config.postMissionsAfterPerformance?.ToArray() ?? new string[0];
+        missionNode.postEvents = config.postEvents?.ToArray() ?? new string[0];
+
+        return missionNode;
+    }
+
+    public static Reward ToReward(this MissionRewardConfig config)
+    {
+        var reward = new Reward();
+        reward.rewardType = config.rewardType;
+
+        switch (config.rewardType)
+        {
+            case RewardType.UpgradeKizunaLevel:
+                reward.rewardId = config.rewardId;
+                break;
+            case RewardType.GiveItem:
+                reward.objectType = config.objectType ?? ObjectType.Food;
+                reward.rewardIntArray = config.rewardIntArray?.ToArray() ?? new int[0];
+                break;
+            default:
+                break;
+        }
+
+        return reward;
+    }
+
+    public static FinishCondition ToFinishCondition(this MissionFinishConditionConfig config)
+    {
+        var condition = new FinishCondition();
+        condition.conditionType = config.conditionType;
+
+        switch (config.conditionType)
+        {
+            case FinishCondition.ConditionType.ServeInWork:
+                condition.amount = config.amount.HasValue ? config.amount.Value : 0;
+                condition.sellableType = config.sellableType.HasValue ? config.sellableType.Value : SellableType.Food;
+                condition.label = config.label != null ? config.label : "";
+                break;
+            case FinishCondition.ConditionType.SubmitItem:
+                var product = condition.product;
+                product.productType = config.productType ?? ProductType.Food;
+                product.productId = config.productId ?? 0;
+                product.productAmount = config.productAmount ?? 0;
+                condition.product = product;
+                break;
+            default:
+                break;
+        }
+
+        return condition;
+    }
+
+    #endregion
+
+    #region EventNode Mappers
+
+    public static EventNode ToEventNode(this EventNodeConfig config)
+    {
+        var eventNode = ScriptableObject.CreateInstance<EventNode>();
+        eventNode.name = config.label;
+        eventNode.label = config.label;
+        eventNode.debugLabel = config.debugLabel;
+
+        eventNode.scheduledEvent = config.scheduledEvent.ToScheduledEvent(config.debugLabel);
+
+        eventNode.rewards = config.rewards?.Select(ToReward).ToArray() ?? new Il2CppReferenceArray<Reward>(0);
+        eventNode.postRewards = config.postRewards?.Select(ToReward).ToArray() ?? new Il2CppReferenceArray<Reward>(0);
+
+        eventNode.postMissionsAfterPerformance = config.postMissionsAfterPerformance?.ToArray() ?? new string[0];
+        eventNode.postEvents = config.postEvents?.ToArray() ?? new string[0];
+
+        return eventNode;
+    }
+
+    public static SchedulerNode.ScheduledEvent ToScheduledEvent(this ScheduledEventConfig config, string debugLabel = "")
+    {
+        if (config == null) return new SchedulerNode.ScheduledEvent();
+
+        return new SchedulerNode.ScheduledEvent()
+        {
+            trigger = config.trigger.ToTrigger(debugLabel),
+            eventData = config.eventData.ToEventData(debugLabel),
+        };
+    }
+
+    public static SchedulerNode.Trigger ToTrigger(this TriggerConfig config, string debugLabel)
+    {
+        if (config == null) return new SchedulerNode.Trigger();
+
+        var trigger = new SchedulerNode.Trigger();
+        trigger.triggerType = config.triggerType;
+
+        switch (config.triggerType)
+        {
+            case TriggerType.KizunaCheckPoint:
+                trigger.triggerId = config.triggerId;
+                break;
+            default:
+                Log.Error($"Unsupported event trigger type {config.triggerType} in EventNode {debugLabel}");
+                break;
+        }
+        return trigger;
+    }
+
+    public static SchedulerNode.Event ToEventData(this EventDataConfig config, string debugLabel = "")
+    {
+        if (config == null) return new SchedulerNode.Event();
+
+        switch (config.eventType)
+        {
+            case SchedulerNode.Event.EventType.Null:
+                return new SchedulerNode.Event()
+                {
+                    eventType = config.eventType
+                };
+            case SchedulerNode.Event.EventType.Dialog:
+                return new SchedulerNode.Event()
+                {
+                    eventType = config.eventType,
+                    runtimeDialogPackage = ResourceExManager.GetBuiltDialogPackage(config.dialogPackageName)
+                };
+            default:
+                Log.Error($"Unsupported event type {config.eventType} in EventNode {debugLabel}");
+                return null;
+        }
+    }
+
+    #endregion
+
+    #region SpecialGuest Mappers
+
+    public static SpecialGuest ToSpecialGuest(this CharacterConfig config, SpecialGuest template)
+    {
+        if (config.guest == null) return null;
+
+        var likeFoodTag = new Il2CppReferenceArray<SpecialGuest.WeightedTag>(
+            config.guest.likeFoodTag?.Select(x => new SpecialGuest.WeightedTag(x.tagId, x.weight)).ToArray() ?? new SpecialGuest.WeightedTag[0]);
+
+        var likeBevTag = new Il2CppReferenceArray<SpecialGuest.WeightedTag>(
+            config.guest.likeBevTag?.Select(x => new SpecialGuest.WeightedTag(x.tagId, x.weight)).ToArray() ?? new SpecialGuest.WeightedTag[0]);
+
+        var hateTags = config.guest.hateFoodTag?.ToArray() ?? new int[0];
+
+        var specialGuest = new SpecialGuest(
+            config.id,
+            config.label,
+            new Vector2Int(config.guest.fundRangeLower, config.guest.fundRangeUpper),
+            hateTags,
+            likeFoodTag,
+            likeBevTag,
+            template.Reaction, template.destination, template.CommisionAreaLabel,
+            template.characterKizunaLevel1Welcome, template.characterKizunaLevel2Welcome, template.characterKizunaLevel3Welcome, template.characterKizunaLevel4Welcome, template.characterKizunaLevel5Welcome,
+            template.characterKizunaLevel1ChatData, template.characterKizunaLevel2ChatData, template.characterKizunaLevel3ChatData, template.characterKizunaLevel4ChatData, template.characterKizunaLevel5ChatData,
+            template.characterKizunaLevel2InviteSucceed, template.characterKizunaLevel2InviteFailed, template.characterKizunaLevel3InviteSucceed, template.characterKizunaLevel3InviteFailed, template.characterKizunaLevel4InviteSucceed, template.characterKizunaLevel4InviteFailed, template.characterKizunaLevel5InviteSucceed,
+            template.characterKizunaLevel3RequestIngerdient, template.characterKizunaLevel4RequestIngerdient, template.characterKizunaLevel5RequestIngerdient, // ignore typo
+            template.characterKizunaLevel4RequestBeverage, template.characterKizunaLevel5RequestBeverage,
+            template.characterKizunaLevel5Commision, template.characterKizunaLevel5CommisionFinish,
+            template.hideInAlbum, template.IsParticular, template.IsCollabCharacter, template.SpawnType, template.unifiedSpawnExclusion, template.unifiedSpawnWhereAfterEventOrMission, template.unifiedSpawnProb, template.m_SpecialGuestExtraDialogDataAsset, template.doNotShowInNightByDefault, template.doNotShowInChallenge, template.guestFoodEasterEggData
+        );
+
+        specialGuest.stringId = config.label;
+        return specialGuest;
+    }
+
+    #endregion
+}
