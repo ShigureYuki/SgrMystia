@@ -1,5 +1,6 @@
 using HarmonyLib;
-using SgrYuki.Utils;
+using MetaMystia.Network;
+using SgrYuki;
 
 namespace MetaMystia;
 

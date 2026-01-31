@@ -1,7 +1,8 @@
 using System;
 using BepInEx;
 using Common.CharacterUtility;
-using SgrYuki.Utils;
+
+using SgrYuki;
 using UnityEngine;
 
 namespace MetaMystia;
@@ -18,13 +19,13 @@ public static partial class MystiaManager
     public static GameObject FloatingText;
 
     public static bool CharacterSpawnedAndInitialized => Common.SceneDirector.instance.characterCollection.ContainsKey("Self");
-    public static PlayerStatus Status = new();
+    public static Network.PlayerStatus Status = new();
     public static string MapLabel => Status.MapLabel;
-    public static MapVote IzakayaVote => Status.IzakayaVote;
+    public static Network.MapVote IzakayaVote => Status.IzakayaVote;
     public static bool IsDayOver => Status.IsDayOver;
     public static bool IsPrepOver => Status.IsPrepOver;
     public static Common.UI.Scene Scene => Status.Scene;
-    public static ExtraScene ExtraScene => Status.ExtraScene;
+    public static Network.ExtraScene ExtraScene => Status.ExtraScene;
     public static bool Stunned => Status.Stunned;
 
     public static GameData.Core.Collections.CharacterUtility.CharacterSpriteSetCompact originalCompact { get; private set; } = null;

@@ -1,6 +1,6 @@
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 
 [MemoryPackable]
@@ -42,7 +42,7 @@ public partial class MapVote(string label = "", int level = 0) : System.IEquatab
 }
 
 [MemoryPackable]
-public partial class MapVoteAction : NetAction
+public partial class MapVoteAction : Action
 {
     public override ActionType Type => ActionType.MAP_VOTE;
     public MapVote Vote;

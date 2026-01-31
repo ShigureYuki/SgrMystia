@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Concurrent;
 using Common.UI;
-using Il2CppInterop.Runtime;
-using UnityEngine;
-using GameData.Profile.SchedulerNodeCollection;
-using GameData.Profile;
 using GameData.Core.Collections;
 using GameData.CoreLanguage;
+using GameData.Profile;
+using GameData.Profile.SchedulerNodeCollection;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
+using SgrYuki;
 using SgrYuki.Utils;
+using UnityEngine;
 
 namespace MetaMystia;
 
@@ -104,9 +105,9 @@ public partial class PluginManager : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
-                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid], "被丢进了锅里", CookPartnerAction.StunDuration);
+                FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid], "被丢进了锅里", Network.CookPartnerAction.StunDuration);
                 Notify.ShowExternOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
-                CookPartnerAction.Send(clientid);
+                Network.CookPartnerAction.Send(clientid);
             }
             if (Input.GetKeyDown(KeyCode.F9))
             {

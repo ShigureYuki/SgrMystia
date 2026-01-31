@@ -1,10 +1,10 @@
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 // Only allowed send from host
 [MemoryPackable]
-public partial class MapDecidedAction : NetAction
+public partial class MapDecidedAction : Action
 {
     public override ActionType Type => ActionType.MAP_DECIDED;
     public MapVote Decided;

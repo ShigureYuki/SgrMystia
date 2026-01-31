@@ -4,7 +4,7 @@ using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
-using SgrYuki.Utils;
+using SgrYuki;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -128,7 +128,7 @@ public class Plugin : BasePlugin
             new MinHook_SpawnNormalGuestGroup().Install();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
-            NetAction.RegisterAllFormatter();
+            Network.Action.RegisterAllFormatter();
 
             // ResourceExManager.Initialize();
 

@@ -2,7 +2,7 @@ using Common.UI;
 using HarmonyLib;
 using NightScene;
 using NightScene.EventUtility;
-using SgrYuki.Utils;
+using SgrYuki;
 
 namespace MetaMystia;
 
@@ -26,7 +26,7 @@ public static partial class NightSceneManagerPatch
         PrepSceneManager.ClearPrepTable();
         WorkSceneManager.Clear();
         MpManager.Initialize();
-        NetAction.RemoveExecuteAfterStoryOver();
+        Network.Action.RemoveExecuteAfterStoryOver();
         CommandScheduler.Enqueue(
             executeWhen: () => MystiaManager.CharacterSpawnedAndInitialized,
             executeInfo: $"update sprite, spawn night Character",

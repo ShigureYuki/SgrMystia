@@ -1,11 +1,11 @@
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
 // Only send by server
-public partial class ClientJoinAction : NetAction
+public partial class ClientJoinAction : Action
 {
     public override ActionType Type => ActionType.CLIENT_JOIN;
 

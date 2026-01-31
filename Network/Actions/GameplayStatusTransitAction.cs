@@ -1,11 +1,12 @@
 using System.Linq;
 using MemoryPack;
+using SgrYuki;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
-public partial class GamePlayStatusTransitAction : NetAction
+public partial class GamePlayStatusTransitAction : Action
 {
     public override ActionType Type => ActionType.GAMEPLAY_STATUS_TRANSIT;
     public PlayerGameplayStatus Status;

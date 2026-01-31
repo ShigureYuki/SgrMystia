@@ -1,4 +1,4 @@
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 public enum PlayerGameplayStatus
 {

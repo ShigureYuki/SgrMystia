@@ -1,9 +1,9 @@
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 [MemoryPackable]
-public partial class NotifyAction : NetAction
+public partial class NotifyAction : Action
 {
     public override ActionType Type => ActionType.NOTIFY;
 

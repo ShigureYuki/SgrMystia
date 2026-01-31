@@ -1,12 +1,12 @@
 using Common.UI;
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
 // Only send by client
-public partial class HelloAction : NetAction
+public partial class HelloAction : Action
 {
     public override ActionType Type => ActionType.HELLO;
 

@@ -1,8 +1,9 @@
 using BepInEx.Unity.IL2CPP.Utils;
+using MetaMystia;
 using TMPro;
 using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrYuki;
 
 public static class FloatingTextHelper
 {

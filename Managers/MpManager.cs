@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using MetaMystia.Network;
+using SgrYuki;
 using SgrYuki.Utils;
 
 namespace MetaMystia;
@@ -360,8 +362,8 @@ public static partial class MpManager
         }
     }
 
-    public static void OnAction(NetAction action) => action.OnReceived();
-    public static void OnAction(long clientId, NetAction action)
+    public static void OnAction(Network.Action action) => action.OnReceived();
+    public static void OnAction(long clientId, Network.Action action)
     {
         OnAction(action);
         if (action is PingAction or PongAction or ClientJoinAction or ClientLeftAction)

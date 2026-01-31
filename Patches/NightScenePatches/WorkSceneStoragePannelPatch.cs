@@ -1,6 +1,7 @@
 using System.Linq;
 using GameData.Core.Collections;
 using HarmonyLib;
+using MetaMystia.Network;
 using NightScene.UI.CookingUtility;
 
 namespace MetaMystia;

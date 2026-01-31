@@ -3,6 +3,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Common.UI;
 using Il2CppInterop.Runtime;
+using MetaMystia.Network;
+using SgrYuki;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -301,6 +303,7 @@ public partial class InGameConsole
                     break;
                 case "enable_bepin_console":
                     BepInEx.ConsoleManager.CreateConsole();
+                    System.Console.OutputEncoding = System.Text.Encoding.UTF8;
                     LogToConsole("BepinEX console enabled");
                     break;
                 default:

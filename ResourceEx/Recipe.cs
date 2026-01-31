@@ -1,7 +1,7 @@
+using System.Linq;
 using GameData.Core.Collections;
 using MetaMystia.ResourceEx.Mappers;
 using MetaMystia.ResourceEx.Models;
-using System.Linq;
 
 namespace MetaMystia;
 

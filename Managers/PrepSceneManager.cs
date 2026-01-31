@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameData.Core.Collections;
+using MetaMystia.Network;
 
 namespace MetaMystia;
 
@@ -274,7 +275,7 @@ public static partial class PrepSceneManager
 
         var sourceSlots = EnsureLocalCookerSlots();
 
-        int usableLength = cookerConfigure.Length; // 该数组长度即为实际可用长度(3/6/8)
+        int usableLength = cookerConfigure.Length; // 该数组长度即为实际可用长度(3/6/8) // 20260128注: 特殊场景如 博丽大祭 可能有 不同情况如 10 个
 
         for (int i = 0; i < usableLength; i++)
         {
@@ -307,14 +308,10 @@ public static partial class PrepSceneManager
     }
     public static void UpdateUI()
     {
-        if (IzakayaConfigPannelPatch.instanceRef == null)
-        {
-            return;
-        }
-        IzakayaConfigPannelPatch.instanceRef.SolveDailyCompletion();
-        IzakayaConfigPannelPatch.instanceRef.m_CookerGroup?.UpdateGroupRaw();
-        IzakayaConfigPannelPatch.instanceRef.m_BeverageGroup?.UpdateGroupRaw();
-        IzakayaConfigPannelPatch.instanceRef.m_RecipeGroup?.UpdateGroupRaw();
+        IzakayaConfigPannelPatch.instanceRef?.SolveDailyCompletion();
+        IzakayaConfigPannelPatch.instanceRef?.m_CookerGroup?.UpdateGroupRaw();
+        IzakayaConfigPannelPatch.instanceRef?.m_BeverageGroup?.UpdateGroupRaw();
+        IzakayaConfigPannelPatch.instanceRef?.m_RecipeGroup?.UpdateGroupRaw();
     }
 
     public static void ClearGroups()

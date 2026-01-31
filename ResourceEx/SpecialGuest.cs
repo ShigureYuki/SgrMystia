@@ -1,19 +1,17 @@
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
+using Common.DialogUtility;
+using DEYU.Utils;
+using GameData.Core.Collections.CharacterUtility;
+using GameData.CoreLanguage.Collections;
+using GameData.Profile;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using MetaMiku;
+using MetaMystia.ResourceEx.Mappers;
+using MetaMystia.ResourceEx.Models;
+using SgrYuki.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem.Utilities;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
-
-using Common.DialogUtility;
-using GameData.CoreLanguage.Collections;
-using GameData.Core.Collections.CharacterUtility;
-using GameData.Profile;
-
-using DEYU.Utils;
-using MetaMiku;
-using SgrYuki.Utils;
-using MetaMystia.ResourceEx.Models;
-using MetaMystia.ResourceEx.Mappers;
 
 namespace MetaMystia;
 
@@ -409,56 +407,3 @@ public static partial class ResourceExManager
         }
     }
 }
-
-
-
-
-/* 字段猜测
-GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuest
-
-public SpecialGuest(int id,
-	string stringId, // 字符串 id，label
-	Vector2Int fundRange, // 资金范围
-	int[] hateFoodTag, // 讨厌的食物标签
-	SpecialGuest.WeightedTag[] likeFoodTag, // 喜欢的食物标签权重
-	SpecialGuest.WeightedTag[] likeBevTag,  // 喜欢的饮品标签权重
-	SpecialGuest.Prespective reaction, // ？
-	NPC.Destination destination,  // ？
-	string commisionAreaLabel,  // 委托采集对应地图标签，例如 (0)Wriggle 是 BeastForest，(3)Akyuu 是 HumanVillage，似乎对尚未实现自定义地图的 mod 无用
-	DialogPackage[] characterKizunaLevel1Welcome,
-	DialogPackage[] characterKizunaLevel2Welcome,
-	DialogPackage[] characterKizunaLevel3Welcome,
-	DialogPackage[] characterKizunaLevel4Welcome,
-	DialogPackage[] characterKizunaLevel5Welcome,
-	string[] characterKizunaLevel1ChatData,
-	string[] characterKizunaLevel2ChatData,
-	string[] characterKizunaLevel3ChatData,
-	string[] characterKizunaLevel4ChatData,
-	string[] characterKizunaLevel5ChatData,
-	DialogPackage[] characterKizunaLevel2InviteSucceed,
-	DialogPackage[] characterKizunaLevel2InviteFailed,
-	DialogPackage[] characterKizunaLevel3InviteSucceed,
-	DialogPackage[] characterKizunaLevel3InviteFailed,
-	DialogPackage[] characterKizunaLevel4InviteSucceed,
-	DialogPackage[] characterKizunaLevel4InviteFailed,
-	DialogPackage[] characterKizunaLevel5InviteSucceed,
-	DialogPackage[] characterKizunaLevel3RequestIngerdient,
-	DialogPackage[] characterKizunaLevel4RequestIngerdient,
-	DialogPackage[] characterKizunaLevel5RequestIngerdient,
-	DialogPackage[] characterKizunaLevel4RequestBeverage,
-	DialogPackage[] characterKizunaLevel5RequestBeverage,
-	DialogPackage[] characterKizunaLevel5Commision,
-	DialogPackage[] characterKizunaLevel5CommisionFinish,
-	bool hideInAlbum,
-	bool isParticular,
-	bool isCollabCharacter,
-	SpecialGuest.WorkSceneSpawnType spawnType,
-	string[] unifiedSpawnExclusion,
-	string unifiedSpawnWhereAfterEventOrMission,
-	float unifiedSpawnProb,
-	AssetReferenceT<SpecialGuestExtraDialogData> specialGuestExtraDialogData,
-	bool doNotShowInNightByDefault,
-	bool doNotShowInChallenge,
-	GuestFoodEasterEggData guestFoodEasterEggData);
-
-*/

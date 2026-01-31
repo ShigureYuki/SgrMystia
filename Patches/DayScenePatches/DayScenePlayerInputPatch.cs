@@ -1,5 +1,6 @@
 using DayScene.Input;
 using HarmonyLib;
+using MetaMystia.Network;
 
 namespace MetaMystia;
 

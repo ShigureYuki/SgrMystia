@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using DEYU.Utils;
 using GameData.Core.Collections.CharacterUtility;
 using Il2CppInterop.Runtime;
+using MetaMystia.Network;
 using NightScene.GuestManagementUtility;
 using SgrYuki.Utils;
 

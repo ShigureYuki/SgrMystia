@@ -1,6 +1,7 @@
 using GameData.CoreLanguage.Collections;
 using GameData.RunTime.Common;
 using HarmonyLib;
+using MetaMystia.Network;
 
 namespace MetaMystia;
 

@@ -1,5 +1,6 @@
 using Common.UI.QTEUtility;
 using HarmonyLib;
+using MetaMystia.Network;
 
 namespace MetaMystia;
 

@@ -16,7 +16,7 @@ public static partial class GuideMapControllerPatch
     {
         Log.Info($"Awake_Postfix called");
         InstanceRef = __instance;
-        foreach(var conn in __instance.m_MapConnections)
+        foreach (var conn in __instance.m_MapConnections)
         {
             Maps[conn.SourceSpot.MapName] = conn.SourceSpot;
             Maps[conn.TargetSpot.MapName] = conn.TargetSpot;
@@ -25,7 +25,7 @@ public static partial class GuideMapControllerPatch
 
     public static int? GetTravelCount(string map1, string map2)
     {
-        if(Maps.TryGetValue(map1, out var spot1) && Maps.TryGetValue(map2, out var spot2))
+        if (Maps.TryGetValue(map1, out var spot1) && Maps.TryGetValue(map2, out var spot2))
         {
             var iSpot1 = new Common.UI.GlobalMap.IGuideMapSpot(spot1.Pointer);
             var iSpot2 = new Common.UI.GlobalMap.IGuideMapSpot(spot2.Pointer);

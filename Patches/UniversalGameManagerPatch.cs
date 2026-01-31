@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Common.UI;
 using HarmonyLib;
+using MetaMystia.Network;
 using SgrYuki.Utils;
 
 namespace MetaMystia;

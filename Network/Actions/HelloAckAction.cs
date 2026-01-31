@@ -1,11 +1,11 @@
 using MemoryPack;
 
-namespace MetaMystia;
+namespace MetaMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
 // Only send by server
-public partial class HelloAckAction : NetAction
+public partial class HelloAckAction : Action
 {
     public override ActionType Type => ActionType.HELLO_ACK;
 
