@@ -62,10 +62,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
 
     public void OnFixedUpdate()
     {
-        if (MpManager.ShouldSkipAction)
-        {
-            return;
-        }
+        if (MpManager.ShouldSkipAction) return;
 
         var characterUnit = GetCharacterUnit();
         if (characterUnit == null)
@@ -161,7 +158,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 }
                 return Common.SceneDirector.Instance.characterCollection[CharacterName];
             default:
-                Log.Debug($"GetCharacterComponent called in invalid scene");
+                Log.DebugCaller($"invalid scene");
                 return null;
         }
     }

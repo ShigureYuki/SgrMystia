@@ -101,7 +101,7 @@ public partial class UniversalGameManagerPatch
             Panel.CloseActivePanelsBeforeSceneTransit();
             if (MpManager.LocalScene == Scene.DayScene && scene == Scene.WorkScene)
             {
-                Notify.ShowExternOnMainThread("检测到可能在进行挑战，建议断开连接确保游戏体验!");
+                Notify.ShowOnMainThread("检测到可能在进行挑战，建议断开连接确保游戏体验!");
             }
         }
         Log.LogInfo($"LoadScene called, {MpManager.LocalScene} -> {scene}");

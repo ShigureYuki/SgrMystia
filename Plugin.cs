@@ -15,7 +15,6 @@ public class Plugin : BasePlugin
 {
     public static Plugin Instance;
     public static ConfigEntry<bool> ConfigDebug;
-    public static ConfigEntry<bool> ConfigDetachConsoleAfterLoad;
     public Action<Scene, LoadSceneMode> LoadAction;
     public static bool FirstEnterMain = true;
 
@@ -37,6 +36,7 @@ public class Plugin : BasePlugin
         typeof(CharacterControllerUnitPatch),
         typeof(CharacterInputPatch),
         typeof(DayScenePlayerInputPatch),
+        typeof(DaySceneMapPatch),
         typeof(GuideMapControllerPatch),
         // typeof(RunTimeSchedulerPatch),
 
@@ -89,14 +89,17 @@ public class Plugin : BasePlugin
     private void InitConfigs()
     {
         ConfigDebug = Config.Bind("General", "Debug", false, "Enable debug features and hotkeys\n启用调试功能和热键");
-        ConfigDetachConsoleAfterLoad = Config.Bind("General", "DetachConsoleAfterLoad", true, "Detach the console window after the plugin finishes loading\n插件加载完成后分离控制台窗口");
     }
 
     public override void Load()
     {
         InitConfigs();
 
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        try
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+        }
+        catch { }
         Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} is loaded!");
 
         try
@@ -131,10 +134,6 @@ public class Plugin : BasePlugin
             Network.Action.RegisterAllFormatter();
 
             // ResourceExManager.Initialize();
-
-            MetricsReporter.OnPluginInitialized();
-
-            if (PluginManager.DetachConsoleAfterLoad) ConsoleManager.DetachConsole();
         }
         catch (Exception ex)
         {
@@ -154,6 +153,8 @@ public class Plugin : BasePlugin
         Instance.Log.LogInfo("First time entering Main Scene.");
 
         DLCManager.Initialize();
+
+        MetricsReporter.OnEnterMainScene();
     }
 
     class BootstrapPatch

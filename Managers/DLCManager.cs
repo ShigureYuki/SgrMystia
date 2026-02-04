@@ -42,7 +42,6 @@ public static partial class DLCManager
         public bool PeerBeverageAvailable(int id) => CoreBeverages.Contains(id) || Peer.Beverages.Contains(id);
         public bool PeerNormalGuestAvailable(int id) => CoreNormalGuests.Contains(id) || Peer.NormalGuests.Contains(id);
         public bool PeerSpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || Peer.SpecialGuests.Contains(id);
-
         public void ClearPeer()
         {
             Peer.Recipes?.Clear();
@@ -54,6 +53,9 @@ public static partial class DLCManager
             Peer.ActiveDLCLabel = [];
         }
     }
+
+    public static bool AllPeersNormalGuestAvailable(int id) => MpManager.PeerList.All((peer) => peer.PeerNormalGuestAvailable(id));
+    public static bool AllPeersSpecialGuestAvailable(int id) => MpManager.PeerList.All((peer) => peer.PeerSpecialGuestAvailable(id));
 
     public static bool RecipeAvailable(int id) => CoreRecipes.Contains(id) || Recipes.Contains(id);
     public static bool SpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || SpecialGuests.Contains(id);
@@ -74,7 +76,8 @@ public static partial class DLCManager
         if (Cookers.Contains(1000)) Beverages.Add(1002);  // 1002(妖精雨露) not contained in GetAllDLCBeverages
         if (Cookers.Contains(2000)) Beverages.Add(2000);  // 2000(鬼杀) not contained in GetAllDLCBeverages
         if (Cookers.Contains(3000)) Beverages.Add(3001);  // 3001(麒麟) not contained in GetAllDLCBeverages
-        if (Cookers.Contains(4000)) {
+        if (Cookers.Contains(4000))
+        {
             Beverages.Add(4000);  // 4000(天地无用) not contained in GetAllDLCBeverages
             Beverages.Add(4001);  // 4001(伶人醉) not contained in GetAllDLCBeverages
         }

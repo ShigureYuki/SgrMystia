@@ -21,7 +21,10 @@ namespace MetaMystia.Debugger
         public WebDebugger()
         {
             _listener = new HttpListener();
-            _listener.Prefixes.Add("http://localhost:21101/");
+            _listener.Prefixes.Add("http://127.0.0.1:21101/");
+
+            // Initialize Lua VM when WebDebugger is created
+            LuaDebugger.Initialize();
         }
 
         public void Start()
@@ -31,13 +34,13 @@ namespace MetaMystia.Debugger
                 OpenInBrowser();
                 return;
             }
-            
+
             try
             {
                 _token = GenerateToken();
                 _listener.Start();
                 _isRunning = true;
-                string url = $"http://localhost:21101/?token={_token}";
+                string url = $"http://127.0.0.1:21101/?token={_token}";
                 _log.LogInfo($"Web Debugger started on {url}");
                 OpenInBrowser();
                 Task.Run(ListenLoop);
@@ -55,7 +58,7 @@ namespace MetaMystia.Debugger
                 _log.LogWarning("Web Debugger token is not generated yet.");
                 return;
             }
-            string url = $"http://localhost:21101/?token={_token}";
+            string url = $"http://127.0.0.1:21101/?token={_token}";
             Application.OpenURL(url);
         }
 
@@ -65,7 +68,7 @@ namespace MetaMystia.Debugger
             {
                 byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(Guid.NewGuid().ToString()));
                 StringBuilder builder = new StringBuilder();
-                for (int i = 0; i < 16; i++) 
+                for (int i = 0; i < 16; i++)
                 {
                     builder.Append(bytes[i].ToString("x2"));
                 }
@@ -96,6 +99,16 @@ namespace MetaMystia.Debugger
 
             try
             {
+                // Only accept connections from 127.0.0.1
+                var remoteIp = request.RemoteEndPoint.Address;
+                if (!IPAddress.IsLoopback(remoteIp))
+                {
+                    _log.LogWarning($"Rejected connection from non-loopback address: {remoteIp}");
+                    response.StatusCode = 403;
+                    response.Close();
+                    return;
+                }
+
                 string reqToken = request.QueryString["token"];
                 bool isAuthenticated = !string.IsNullOrEmpty(reqToken) && reqToken == _token;
 
@@ -111,12 +124,12 @@ namespace MetaMystia.Debugger
                     using (var reader = new StreamReader(request.InputStream, request.ContentEncoding))
                     {
                         string expression = reader.ReadToEnd();
-                        
+
                         InspectionResult result;
                         if (PluginManager.Instance != null)
                         {
                             var tcs = new TaskCompletionSource<InspectionResult>();
-                            PluginManager.Instance.RunOnMainThread(() => 
+                            PluginManager.Instance.RunOnMainThread(() =>
                             {
                                 try
                                 {
@@ -133,11 +146,70 @@ namespace MetaMystia.Debugger
                         {
                             result = new InspectionResult { Error = "PluginManager not initialized" };
                         }
-                        
+
                         string json = System.Text.Json.JsonSerializer.Serialize(result);
 
                         byte[] buffer = Encoding.UTF8.GetBytes(json);
                         response.ContentType = "application/json";
+                        response.ContentLength64 = buffer.Length;
+                        response.OutputStream.Write(buffer, 0, buffer.Length);
+                    }
+                }
+                else if (request.Url.AbsolutePath == "/eval-lua" && request.HttpMethod == "POST")
+                {
+                    using (var reader = new StreamReader(request.InputStream, request.ContentEncoding))
+                    {
+                        string expression = reader.ReadToEnd();
+
+                        string result = "";
+                        if (LuaDebugger.LuaVm != null)
+                        {
+                            var tcs = new TaskCompletionSource<string>();
+                            PluginManager.Instance.RunOnMainThread(() =>
+                            {
+                                try
+                                {
+                                    // Get DebugHelper instance to capture print output
+                                    var debugHelper = LuaDebugger.DebugHelper;
+
+                                    object[] res = LuaDebugger.LuaVm.DoString(expression);
+
+                                    var sb = new StringBuilder();
+
+                                    // First, add any captured print output
+                                    if (debugHelper != null)
+                                    {
+                                        string printOutput = debugHelper.GetLuaOutput();
+                                        if (!string.IsNullOrEmpty(printOutput))
+                                        {
+                                            sb.AppendLine(printOutput.TrimEnd());
+                                        }
+                                    }
+
+                                    // Then add return values if any
+                                    if (res != null && res.Length > 0)
+                                    {
+                                        if (sb.Length > 0) sb.AppendLine();
+                                        sb.Append("=> ");
+                                        foreach (var r in res) sb.Append(r?.ToString() + " ");
+                                    }
+
+                                    tcs.SetResult(sb.Length > 0 ? sb.ToString() : "OK");
+                                }
+                                catch (Exception ex)
+                                {
+                                    tcs.SetResult("Error: " + ex.Message);
+                                }
+                            });
+                            result = await tcs.Task;
+                        }
+                        else
+                        {
+                            result = "Lua VM not initialized";
+                        }
+
+                        byte[] buffer = Encoding.UTF8.GetBytes(result);
+                        response.ContentType = "text/plain";
                         response.ContentLength64 = buffer.Length;
                         response.OutputStream.Write(buffer, 0, buffer.Length);
                     }
@@ -148,7 +220,7 @@ namespace MetaMystia.Debugger
                     if (PluginManager.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<object>();
-                        PluginManager.Instance.RunOnMainThread(() => 
+                        PluginManager.Instance.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -165,7 +237,7 @@ namespace MetaMystia.Debugger
                     {
                         result = new { error = "PluginManager not initialized" };
                     }
-                    
+
                     string json = System.Text.Json.JsonSerializer.Serialize(result);
                     byte[] buffer = Encoding.UTF8.GetBytes(json);
                     response.ContentType = "application/json";
@@ -179,7 +251,7 @@ namespace MetaMystia.Debugger
                     {
                         string state = "";
                         try { state = t.ThreadState.ToString(); } catch { state = "Unknown"; }
-                        
+
                         string priority = "";
 #pragma warning disable CA1416 // 验证平台兼容性
                         try { priority = t.PriorityLevel.ToString(); } catch { priority = "Unknown"; }
@@ -190,12 +262,13 @@ namespace MetaMystia.Debugger
 
                         threads.Add(new { Id = t.Id, State = state, Priority = priority, WaitReason = waitReason });
                     }
-                    
+
                     ThreadPool.GetAvailableThreads(out int wA, out int ioA);
                     ThreadPool.GetMaxThreads(out int wM, out int ioM);
-                    
+
                     var proc = System.Diagnostics.Process.GetCurrentProcess();
-                    var procInfo = new {
+                    var procInfo = new
+                    {
                         Name = proc.ProcessName,
                         Id = proc.Id,
                         Memory = (proc.WorkingSet64 / 1024 / 1024) + " MB",
@@ -204,12 +277,13 @@ namespace MetaMystia.Debugger
                         Threads = proc.Threads.Count
                     };
 
-                    var data = new {
+                    var data = new
+                    {
                         Stats = $"Worker Threads: {wA}/{wM}, IO Threads: {ioA}/{ioM}",
                         Threads = threads,
                         Process = procInfo
                     };
-                    
+
                     string json = System.Text.Json.JsonSerializer.Serialize(data);
                     byte[] buffer = Encoding.UTF8.GetBytes(json);
                     response.ContentType = "application/json";
@@ -220,11 +294,11 @@ namespace MetaMystia.Debugger
                 {
                     string className = request.QueryString["className"];
                     string json = "[]";
-                    
+
                     if (PluginManager.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<string>();
-                        PluginManager.Instance.RunOnMainThread(() => 
+                        PluginManager.Instance.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -239,7 +313,7 @@ namespace MetaMystia.Debugger
                         });
                         json = await tcs.Task;
                     }
-                    
+
                     byte[] buffer = Encoding.UTF8.GetBytes(json);
                     response.ContentType = "application/json";
                     response.ContentLength64 = buffer.Length;
@@ -249,11 +323,11 @@ namespace MetaMystia.Debugger
                 {
                     int index = int.Parse(request.QueryString["index"]);
                     string result = "";
-                    
+
                     if (PluginManager.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<string>();
-                        PluginManager.Instance.RunOnMainThread(() => 
+                        PluginManager.Instance.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -267,7 +341,7 @@ namespace MetaMystia.Debugger
                         });
                         result = await tcs.Task;
                     }
-                    
+
                     byte[] buffer = Encoding.UTF8.GetBytes(result);
                     response.ContentType = "text/plain";
                     response.ContentLength64 = buffer.Length;
@@ -295,7 +369,7 @@ namespace MetaMystia.Debugger
                 response.OutputStream.Close();
             }
         }
-        
+
         public void Dispose()
         {
             _isRunning = false;

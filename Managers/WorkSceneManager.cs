@@ -1,16 +1,23 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
+using DEYU.AdpUISystem.Utils;
+using GameData.Core.Collections;
 using GameData.Core.Collections.NightSceneUtility;
+using GameData.CoreLanguage.Collections;
+using Il2CppSystem.Linq;
 using LibCpp2IL;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
 using NightScene.Tiles;
 using SgrYuki;
 using SgrYuki.Utils;
+using UnityEngine;
+using UnityEngine.InputSystem;
 namespace MetaMystia;
 
 [AutoLog]
@@ -66,7 +73,7 @@ public static partial class WorkSceneManager
         public bool IsSpecial { get; set; } = false;
 
         [JsonIgnore]
-        public UnityEngine.Vector3? OverrideSpawnPosition { get; set; } = null;
+        public Vector3? OverrideSpawnPosition { get; set; } = null;
         public GuestGroupController.LeaveType LeaveType { get; set; } = GuestGroupController.LeaveType.Move;
     }
 
@@ -135,9 +142,106 @@ public static partial class WorkSceneManager
     public static void DelayedSafeAddMaxPatient(GuestGroupController guest, int patientSecs = PatientAddedSecs)
         => CommandScheduler.DelayExecute(1, () => SafeAddMaxPatient(guest, patientSecs));
 
+    private static Il2CppSystem.Collections.Generic.Dictionary<int, Vector2> SpecialGuestPool => GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance?.specialGuestPool;
+    public static Dictionary<int, Vector2> PeerAvailableSpecialGuestPool
+    {
+        get
+        {
+            if (field != null) return field;
+            field = SpecialGuestPool
+                .ToList()
+                .Where(pair => DLCManager.AllPeersSpecialGuestAvailable(pair.Key))
+                .ToDictionary(keySelector: pair => pair.Key, elementSelector: pair => pair.Value);
+            return RebuildWeightIntervals(PeerAvailableSpecialGuestPool);
+        }
+        set;
+    }
 
+    public static int SampleByWeight(this Dictionary<int, Vector2> dict)
+    {
+        float r = UnityEngine.Random.value;
 
-    //private static int getGuestControllerHashCode(GuestGroupController controller) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(controller);
+        foreach (var kv in dict)
+        {
+            Vector2 range = kv.Value;
+            if (r >= range.x && r < range.y)
+                return kv.Key;
+        }
+        return dict.First().Key;
+    }
+
+    public static int GetRandomSpecialGuestIdFromThisIzakaya()
+    {
+        NightScene.EventUtility.EventManager.Instance.exiledGuestIndexes.Flatten().ForEach(Key => PeerAvailableSpecialGuestPool.Remove(Key));
+        PeerAvailableSpecialGuestPool.Keys.ToList().ForEach(Key =>
+        {
+            if (NightScene.EventUtility.EventManager.Instance?.CheckThisGuestHasSpawnedTonightHandler?.Invoke(Key) is true)
+            {
+                PeerAvailableSpecialGuestPool.Remove(Key);
+            }
+        });
+        PeerAvailableSpecialGuestPool.RebuildWeightIntervals();
+        if (PeerAvailableSpecialGuestPool.Count == 0)
+        {
+            Log.WarningCaller($"dict is empty, will return -1");
+            return -1;
+        }
+        return PeerAvailableSpecialGuestPool.SampleByWeight();
+    }
+
+    private static Dictionary<int, Vector2> RebuildWeightIntervals(this Dictionary<int, Vector2> dict)
+    {
+        if (dict.Count == 0) return dict;
+
+        var entries = new List<(int key, float weight)>();
+        float totalWeight = 0f;
+
+        foreach (var kv in dict)
+        {
+            float w = kv.Value.y - kv.Value.x;
+            if (w > 0f)
+            {
+                entries.Add((kv.Key, w));
+                totalWeight += w;
+            }
+        }
+
+        if (totalWeight <= 0f)
+            throw new InvalidOperationException("剩余区间总权重为 0");
+
+        float current = 0f;
+        foreach (var (key, weight) in entries)
+        {
+            float normalized = weight / totalWeight;
+            dict[key] = new Vector2(current, current + normalized);
+            current += normalized;
+        }
+
+        // （可选）数值误差修正
+        // 保证最后一个 y == 1
+        var lastKey = entries[^1].key;
+        dict[lastKey] = new Vector2(dict[lastKey].x, 1f);
+
+        Log.InfoCaller(dict.DumpElements());
+        return dict;
+    }
+
+    public static string OrderDescription(this GuestsManager.OrderBase order)
+    {
+        if (order is GuestsManager.NormalOrder no) return no.OrderDescription();
+        else if (order is GuestsManager.SpecialOrder so) return so.OrderDescription();
+        return "";
+    }
+
+    public static string OrderDescription(this GuestsManager.NormalOrder order)
+    {
+        return $"Food {order.foodRequest.RefFood()?.Text?.Name}, Bev {order.beverageRequest.RefBeverage()?.Text?.Name}";
+    }
+
+    public static string OrderDescription(this GuestsManager.SpecialOrder order)
+    {
+        return $"Food {order.foodRequest.GetFoodTag()}, Bev {order.beverageRequest.GetBeverageTag()}";
+    }
 
     static WorkSceneManager()
     {
@@ -149,6 +253,7 @@ public static partial class WorkSceneManager
         guestIds.Clear();
         guestFSMs.Clear();
         normalGuestProfilePairIndexQueue.Clear();
+        PeerAvailableSpecialGuestPool = null;
         ClearGuestCommandSchedulerQueue();
     }
 
@@ -169,7 +274,7 @@ public static partial class WorkSceneManager
 
     public static string GetConnectedGuestUUID(this GuestGroupController guest)
     {
-        if (MpManager.IsConnected) return GetGuestUUID(guest);
+        if (MpManager.IsConnected) return GetGuestUUID(guest, false);
         return "not_connected";
     }
 
@@ -177,7 +282,7 @@ public static partial class WorkSceneManager
     {
         if (guest == null)
         {
-            if (LogError) Log.Error($"guest is null!");
+            if (LogError) Log.ErrorCaller($"guest is null!");
             return "";
         }
         if (guestIds.TryGetValue(guest.Pointer, out var value))
@@ -188,7 +293,7 @@ public static partial class WorkSceneManager
         {
             if (LogError)
             {
-                Log.Error($"pointer {guest.Pointer} not found");
+                Log.ErrorCaller($"pointer {guest.Pointer} not found");
                 Log.LogStacktrace();
             }
         }
@@ -235,9 +340,9 @@ public static partial class WorkSceneManager
             guests.Add(guest2);
         }
 
-        Il2CppSystem.Nullable<UnityEngine.Vector3> overrideSpawnPosition = guestInfo.OverrideSpawnPosition.HasValue
-            ? new Il2CppSystem.Nullable<UnityEngine.Vector3>(guestInfo.OverrideSpawnPosition.Value)
-            : new Il2CppSystem.Nullable<UnityEngine.Vector3>();
+        Il2CppSystem.Nullable<Vector3> overrideSpawnPosition = guestInfo.OverrideSpawnPosition.HasValue
+            ? new Il2CppSystem.Nullable<Vector3>(guestInfo.OverrideSpawnPosition.Value)
+            : new Il2CppSystem.Nullable<Vector3>();
 
         var controller = GuestsManagerPatch.SpawnNormalGuestGroup_Original_MinHook(
                 GuestsManager.instance, guests.ToIEnumerable(), overrideSpawnPosition, guestInfo.LeaveType);
@@ -260,7 +365,7 @@ public static partial class WorkSceneManager
     {
         var controller = GuestsManagerPatch.SpawnSpecialGuestGroup_Original(
                 GuestsManager.instance, guestInfo.Id, SpecialGuestsController.GuestSpawnType.Normal,
-                new Il2CppSystem.Nullable<UnityEngine.Vector3>(), leaveType: guestInfo.LeaveType);
+                new Il2CppSystem.Nullable<Vector3>(), leaveType: guestInfo.LeaveType);
 
         StoreGuest(controller, UUID);
 
@@ -303,7 +408,7 @@ public static partial class WorkSceneManager
                 if (current == 0) onMovementFinishCallback.Invoke();
             };
 
-            var colliderCollections = __instance.tileManager.GetCollider(seatDir[deskSeat], new Il2CppSystem.Collections.Generic.IReadOnlyList<UnityEngine.Vector3Int>(__instance.tileManager.PasserBorder.Pointer));
+            var colliderCollections = __instance.tileManager.GetCollider(seatDir[deskSeat], new Il2CppSystem.Collections.Generic.IReadOnlyList<Vector3Int>(__instance.tileManager.PasserBorder.Pointer));
 
             Log.Debug($"setting path for {uuid}, desk {deskCode}, seat {deskSeat}");
 
@@ -313,7 +418,7 @@ public static partial class WorkSceneManager
                 i * 0.2f,
                 onArrive,
                 NightScene.Tiles.TileManager.FindDirection(seatDir[deskSeat], desk.tablePosition),
-                new Il2CppSystem.Nullable<UnityEngine.Vector3>()
+                new Il2CppSystem.Nullable<Vector3>()
             );
             seatDir.RemoveAt(deskSeat);
         }
@@ -485,6 +590,25 @@ public static partial class WorkSceneManager
         var dialog = GuestsManager.instance.ShowEvaluationDialog(guest, evalStr, evalRes, speaker);
         GuestsManager.instance.StartCoroutine_Auto(dialog);
     }
+
+    public static void ClientGenerateOrderSession(GuestGroupController guestGroup, GuestsManager.OrderBase orderData, string orderMessage)
+    {
+        if (guestGroup == null) throw new NullReferenceException();
+        Log.InfoCaller($"generating order for {guestGroup.GetGuestFSM()?.Identifier}: {orderData.OrderDescription()}");
+
+        guestGroup.RefreshCurrentFundAndOrder();
+        TileManager.Instance?.GuestTables[guestGroup.DeskCode].tableDisplayer.CleanDesk();
+        guestGroup.OnFinishOrderCallback?.Invoke(guestGroup);
+        guestGroup.PushToOrder(orderData);
+        GuestsManager.Instance.onOrderAdd?.Invoke(orderData);
+
+        Action<GuestGroupController> onPatientDepeletedCallback = GuestsManager.Instance.PatientDepletedLeave;
+        GuestsManager.Instance.AddToPatientCountdown(guestGroup, onPatientDepeletedCallback);
+
+        var onCharacterArrived = () => GuestsManager.Instance.ShowOrder(guestGroup);
+        GuestsManager.Instance.registeredCharacterArrivedEvents.Add(guestGroup.DeskCode, onCharacterArrived);
+    }
+
 
     public class GuestInvalidatedException : Exception
     {

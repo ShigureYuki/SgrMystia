@@ -48,14 +48,7 @@ public partial class InGameConsole
     {
         try
         {
-            // PluginLog.LogInfo($"Console: UniversalGameManager input availability before set {UniversalGameManager.IsInputEnabled}");
-            // UniversalGameManager.UpdatePlayerInputAvailability();
-            // UniversalGameManager.IsInputEnabled = !IsOpen;
             UniversalGameManager.UpdatePlayerInputAvailability(!IsOpen);
-            // DEYU.AdpUISystem.Managers.AdpUIPanelManager.PlayerInput.m_InputActive = !IsOpen;
-
-            // PluginLog.LogInfo($"Console: UniversalGameManager input availability set to {UniversalGameManager.IsInputEnabled}");
-
         }
         catch (System.Exception e)
         {
@@ -306,6 +299,14 @@ public partial class InGameConsole
                     System.Console.OutputEncoding = System.Text.Encoding.UTF8;
                     LogToConsole("BepinEX console enabled");
                     break;
+                case "whereami":
+                    if (MpManager.LocalScene != Common.UI.Scene.DayScene)
+                    {
+                        LogToConsole("Not in Day Scene");
+                        break;
+                    }
+                    LogToConsole($"label = {MystiaManager.MapLabel}, position = {MystiaManager.Position}");
+                    break;
                 default:
                     LogToConsole("Unknown command: " + command);
                     HelpCommand();
@@ -318,7 +319,7 @@ public partial class InGameConsole
 
     private void HelpCommand()
     {
-        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp, /webdebug, /enable_bepin_console");
+        LogToConsole("Available commands: /help, /clear, /get, /mp, /call, /debug, /tp, /webdebug, /enable_bepin_console, /whereami");
     }
 
     private void GetCommand(string[] args)

@@ -47,7 +47,10 @@ public static partial class ResourceExManager
     }
     public static void OnDataBaseDayInitialized()
     {
+        RegisterAllDialogPackages();
+
         RegisterNPCs();
+        // RegisterAllSpawnMarkers(); // DO NOT DELETE
     }
     public static void OnDataBaseLanguageInitialized()
     {
@@ -64,7 +67,7 @@ public static partial class ResourceExManager
     {
         BuildAllDialogPackages();
         RegisterAllSpecialGuestPairs();
-        RegisterAllSpecialGuests();
+        RegisterAllSpecialGuests(); // 依赖 Dialog
 
         RegisterAllMissionNodes(); // 依赖 Dialog
         RegisterAllEventNodes(); // 依赖 Dialog
@@ -78,6 +81,8 @@ public static partial class ResourceExManager
     {
         // RegisterAllMissionNodes(); // 依赖 Dialog
         // RegisterAllEventNodes(); // 依赖 Dialog
+        RegisterAllMissionNodesMapping();
+        RegisterAllEventNodesMapping();
     }
     public static void OnNightSceneLanguageInitialized()
     {
@@ -92,8 +97,9 @@ public static partial class ResourceExManager
 
     public static void OnDaySceneAwake()
     {
-        InitializeAllDaySpawnConfigs();
-        ActivateAllKizunaEventNodes();
+        RefreshAllDayNpcs();
+        CheckAndReloadSchedulerData();
+        ActivateAllKizunaEventNodes(); // 依赖 CheckAndReloadSchedulerData
     }
 
     /// <summary>

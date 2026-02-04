@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using GameData.Core.Collections;
 using GameData.RunTime.Common;
@@ -31,6 +32,11 @@ public static partial class ResourceExManager
             return;
         }
 
+        if (RunTimeScheduler.scheduledEvents == null || !RunTimeScheduler.scheduledEvents.ContainsKey(-1))
+        {
+            Log.Error("RunTimeScheduler.scheduledEvents is null!");
+            return;
+        }
         var scheduledEvents = RunTimeScheduler.scheduledEvents[-1];
         if (scheduledEvents.Contains(prerequisiteEvent))
         {
@@ -66,5 +72,19 @@ public static partial class ResourceExManager
         var eventNode = config.ToEventNode();
         var success = DataBaseScheduler.allNodes.TryAdd(config.label, eventNode);
         Log.Info($"Registering EventNode {config.debugLabel}({config.label}), success: {success}");
+    }
+
+
+    private static void RegisterAllEventNodesMapping() => EventNodeConfigs.ToList().ForEach(RegisterEventNodeMapping);
+    private static void RegisterEventNodeMapping(EventNodeConfig config)
+    {
+        try
+        {
+            DataBaseScheduler.AllNodesMapping[config.label] = "ResourceEx";
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to register EventNode mapping for {config.label}: {ex.Message}");
+        }
     }
 }
