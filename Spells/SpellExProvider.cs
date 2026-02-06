@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace MetaMystia;
 
-public static class SpellExProvider<T> where T : SpellEx
+public static class SpellExProvider<T> where T : SpellBase, ISpellEx
 {
     public static bool Registered { get; private set; } = false;
     public static int GuestId;

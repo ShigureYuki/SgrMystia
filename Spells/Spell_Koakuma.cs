@@ -8,7 +8,7 @@ namespace MetaMystia;
 
 using Spell_Koakuma_Info = SpellExProvider<Spell_Koakuma>;
 
-public class Spell_Koakuma : SpellEx
+public class Spell_Koakuma : SpellBase, ISpellEx
 {
     public Spell_Koakuma()
     {

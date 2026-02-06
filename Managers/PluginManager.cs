@@ -1,12 +1,6 @@
 using System;
 using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
 using Common.UI;
-using GameData.Core.Collections;
-using GameData.CoreLanguage;
-using GameData.Profile;
-using GameData.Profile.SchedulerNodeCollection;
-using HarmonyLib;
 using Il2CppInterop.Runtime;
 using SgrYuki;
 using SgrYuki.Utils;
@@ -36,7 +30,8 @@ public partial class PluginManager : MonoBehaviour
     public static Debugger.WebDebugger Debugger = null;
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
-    public static bool DEBUG => Plugin.ConfigDebug.Value;
+    // public static bool DEBUG => Plugin.ConfigDebug.Value;
+    public static bool DEBUG => true;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {

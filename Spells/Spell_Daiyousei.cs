@@ -6,7 +6,7 @@ using NightScene.EventUtility;
 namespace MetaMystia;
 
 using Spell_Daiyousei_Info = SpellExProvider<Spell_Daiyousei>;
-public class Spell_Daiyousei : SpellEx
+public class Spell_Daiyousei : SpellBase, ISpellEx
 {
     public Spell_Daiyousei()
     {
