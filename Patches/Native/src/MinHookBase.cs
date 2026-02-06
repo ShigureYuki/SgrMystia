@@ -3,6 +3,7 @@ using System;
 using System.Runtime.InteropServices;
 
 namespace MetaMystia;
+
 public abstract class MinHookBase<TDelegate> where TDelegate : Delegate
 {
     protected readonly HookManager hookManager = new();
@@ -21,7 +22,7 @@ public abstract class MinHookBase<TDelegate> where TDelegate : Delegate
     public bool Install()
     {
         if (_hookDelegate != null) return false;
-
+        Plugin.Instance.Log.LogInfo($"installing {GetType().Name}");
         _hookDelegate = Marshal.GetDelegateForFunctionPointer<TDelegate>(HookImplPtr);
 
         var res = hookManager.InstallHookByAddress(

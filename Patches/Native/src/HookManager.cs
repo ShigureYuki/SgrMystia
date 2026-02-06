@@ -193,8 +193,32 @@ public class HookManager
         return GetRealMethodPtr(ptr);
     }
 
+    public static IntPtr GetPropertyGetterPtr(Type classType, string propertyName)
+    {
+        var il2cppType = Il2CppType.From(classType);
+        var il2cppProperty = il2cppType.GetProperty(propertyName);
+        var il2cppMethod = il2cppProperty.GetGetMethod();
+        var ptr = IL2CPP.il2cpp_method_get_from_reflection(il2cppMethod.Pointer);
+        return GetRealMethodPtr(ptr);
+    }
 
-    private static IntPtr GetRealMethodPtr(IntPtr methodInfoPtr)
+    public static IntPtr GetGenericClassInstancePropertyGetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
+    {
+        var classPtr = Il2CppClassPointerStore<ClassType>.NativeClassPtr;
+        var il2cppMethod = IL2CPP.GetIl2CppMethod(classPtr, true, $"get_{propertyName}", returnTypeName);
+        var il2cppVirtualMethod = IL2CPP.il2cpp_object_get_virtual_method(IL2CPP.Il2CppObjectBaseToPtr(instance), il2cppMethod);
+        return GetRealVirtualMethodPtr(il2cppVirtualMethod);
+    }
+
+    public static IntPtr GetGenericClassInstancePropertySetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
+    {
+        var classPtr = Il2CppClassPointerStore<ClassType>.NativeClassPtr;
+        var il2cppMethod = IL2CPP.GetIl2CppMethod(classPtr, true, $"set_{propertyName}", returnTypeName);
+        var il2cppVirtualMethod = IL2CPP.il2cpp_object_get_virtual_method(IL2CPP.Il2CppObjectBaseToPtr(instance), il2cppMethod);
+        return GetRealVirtualMethodPtr(il2cppVirtualMethod);
+    }
+
+    public static IntPtr GetRealMethodPtr(IntPtr methodInfoPtr)
     {
         unsafe
         {
