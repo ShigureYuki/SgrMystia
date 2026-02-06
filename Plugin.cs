@@ -61,18 +61,20 @@ public class Plugin : BasePlugin
         typeof(NightSceneEventManagerPatch),
         typeof(MystiaQTEBuffRewardPatch),
         typeof(GameTimeManagerPatch),
-        typeof(NightScene_SceneManager__c__DisplayClass62_0_Patch)
+        typeof(NightScene_SceneManager__c__DisplayClass62_0_Patch),
+        typeof(DataBaseNightPatch),
+        typeof(SpecialGuestsControllerPatch),
 
         // ResourceEx Patches
-        // typeof(DataBaseCharacterPatch),
-        // typeof(DataBaseDayPatch),
-        // typeof(DataBaseCorePatch),
-        // typeof(DataBaseLanguagePatch),
-        // typeof(NightSceneLanguagePatch),
-        // typeof(SpecialGuestDescriberPatch),
-        // typeof(DaySceneMapProfilePatch),
-        // typeof(DialogPannelPatch),
-        // typeof(DataBaseSchedulerPatch)
+        typeof(DataBaseCharacterPatch),
+        typeof(DataBaseDayPatch),
+        typeof(DataBaseCorePatch),
+        typeof(DataBaseLanguagePatch),
+        typeof(NightSceneLanguagePatch),
+        typeof(SpecialGuestDescriberPatch),
+        typeof(DaySceneMapProfilePatch),
+        typeof(DialogPannelPatch),
+        typeof(DataBaseSchedulerPatch)
 
 
         // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
@@ -105,7 +107,9 @@ public class Plugin : BasePlugin
         try
         {
             ClassInjector.RegisterTypeInIl2Cpp<PluginManager>();
-            // ClassInjector.RegisterTypeInIl2Cpp<EscModPanel>();
+
+            ClassInjector.RegisterTypeInIl2Cpp<Spell_Daiyousei>();
+            ClassInjector.RegisterTypeInIl2Cpp<Spell_Koakuma>();
             Log.LogInfo("Registered C# Types in Il2Cpp");
         }
         catch (Exception ex)
@@ -129,11 +133,12 @@ public class Plugin : BasePlugin
 
             NativeDllExtractor.Extract("MetaMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
             new MinHook_SpawnNormalGuestGroup().Install();
+            // new MinHook_IAssetHandle_AssetGetter().Install();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();
 
-            // ResourceExManager.Initialize();
+            ResourceExManager.Initialize();
         }
         catch (Exception ex)
         {
