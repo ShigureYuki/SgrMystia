@@ -9,7 +9,8 @@ namespace LogGenerator
     public sealed class LogGenerator : IIncrementalGenerator
     {
         private const string LogSource = "MetaMystia.Plugin.Instance.Log";
-        private const string LogSourceType = "BepInEx.Logging.ManualLogSource";
+        private const string LogWrapper = "SgrYuki.LogWrapper";
+        private const string AutoLogAttributeName = "MetaMystia.AutoLogAttribute";
         private const string TargetNamespace = "MetaMystia";
 
         public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -19,7 +20,7 @@ namespace LogGenerator
 
             var classProvider = context.SyntaxProvider
                 .ForAttributeWithMetadataName(
-                    "MetaMystia.AutoLogAttribute",
+                    AutoLogAttributeName,
                     predicate: (node, _) =>
                         node is ClassDeclarationSyntax cls &&
                         cls.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword),
@@ -30,7 +31,7 @@ namespace LogGenerator
 
             context.RegisterSourceOutput(classProvider, (spc, classInfo) =>
             {
-                var source = GeneratePartial(classInfo.Namespace, classInfo.ClassName);
+                var source = GeneratePartial(classInfo.Namespace, classInfo.ClassName, classInfo.Generic);
                 spc.AddSource(
                     $"{classInfo.ClassName}.bepinexlog.g.cs",
                     SourceText.From(source, Encoding.UTF8)
@@ -52,10 +53,10 @@ namespace LogGenerator
                 ? ""
                 : clsSymbol.ContainingNamespace.ToString();
 
-            return new ClassInfo(className, namespaceName);
+            return new ClassInfo(className, namespaceName, (clsSymbol as INamedTypeSymbol)?.IsGenericType);
         }
 
-        private static string GeneratePartial(string? ns, string className)
+        private static string GeneratePartial(string? ns, string className, bool isGeneric)
         {
             var sb = new StringBuilder();
 
@@ -64,11 +65,11 @@ namespace LogGenerator
                 sb.AppendLine($"namespace {ns}");
                 sb.AppendLine("{");
             }
-
-            sb.AppendLine($"public partial class {className}");
+            string classNameWithGeneric = $"{className}{(isGeneric ? "<T>" : "")}";
+            sb.AppendLine($"public partial class {classNameWithGeneric}");
             sb.AppendLine("{");
-            sb.AppendLine($"        [MemoryPack.MemoryPackIgnore]");
-            sb.AppendLine($"        private static SgrYuki.LogWrapper Log => new ({LogSource}, nameof({className}));");
+            sb.AppendLine($"\t[MemoryPack.MemoryPackIgnore]");
+            sb.AppendLine($"\tprivate static {LogWrapper} Log = new ({LogSource}, nameof({classNameWithGeneric}));");
             sb.AppendLine("}");
 
             if (ns != null)
@@ -77,10 +78,11 @@ namespace LogGenerator
             return sb.ToString();
         }
 
-        private readonly struct ClassInfo(string className, string @namespace)
+        private readonly struct ClassInfo(string className, string @namespace, bool? isGeneric)
         {
             public readonly string ClassName = className;
             public readonly string Namespace = @namespace;
+            public readonly bool Generic = isGeneric is true;
         }
     }
 }
