@@ -37,7 +37,7 @@ public static class SpellExProvider<T> where T : SpellBase, ISpellEx
 
     private static void RegisterSpell()
     {
-        SpellAsset = ShigureIAssetHandleHelper<SpellBase>.CreateAssetHandle(ScriptableObject.CreateInstance<T>());
+        SpellAsset = SpellExAssetHelper.CreateSpellAssetHandle<T>();
         DataBaseNight.SpecialGuestSpell[GuestId] = SpellAsset;
 
         GameData.Core.Collections.CharacterUtility.DataBaseCharacter.CharacterHasSpell[GuestId] = true;
