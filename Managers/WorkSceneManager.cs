@@ -5,7 +5,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
-using DEYU.AdpUISystem.Utils;
 using GameData.Core.Collections;
 using GameData.Core.Collections.NightSceneUtility;
 using GameData.CoreLanguage.Collections;
@@ -17,7 +16,6 @@ using NightScene.Tiles;
 using SgrYuki;
 using SgrYuki.Utils;
 using UnityEngine;
-using UnityEngine.InputSystem;
 namespace MetaMystia;
 
 [AutoLog]
