@@ -8,7 +8,8 @@ public static class ExtendedBuff
     {
         Null = 1000,
         Daiyousei,
-        Koakuma
+        Koakuma_Positive,
+        Koakuma_Negative
     }
     extension(Type t)
     {

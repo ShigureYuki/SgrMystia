@@ -135,7 +135,7 @@ public partial class SpecialGuestsControllerPatch
     [HarmonyPostfix]
     public static void GetOrderFoodTextPostfix(GuestsManager.SpecialOrder specialOrder, ref string __result)
     {
-        if (Spell_Koakuma.CheckBuff())
+        if (Spell_Koakuma.CheckPositiveBuff())
         {
             var ret = $"{__result} ({specialOrder.foodRequest.GetFoodTag()})";
             Log.InfoCaller($"id={specialOrder.foodRequest}, original={__result}, ret={ret}");

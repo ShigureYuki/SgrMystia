@@ -64,6 +64,7 @@ public class Plugin : BasePlugin
         typeof(NightScene_SceneManager__c__DisplayClass62_0_Patch),
         typeof(DataBaseNightPatch),
         typeof(SpecialGuestsControllerPatch),
+        typeof(WorkSceneSustainedPannelPatch),
 
         // ResourceEx Patches
         typeof(DataBaseCharacterPatch),
@@ -133,7 +134,7 @@ public class Plugin : BasePlugin
 
             NativeDllExtractor.Extract("MetaMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
             new MinHook_SpawnNormalGuestGroup().Install();
-            // new MinHook_IAssetHandle_AssetGetter().Install();
+            new MinHook_IAssetHandle_AssetGetter().Install();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();
