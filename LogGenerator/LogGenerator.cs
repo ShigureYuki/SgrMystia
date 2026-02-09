@@ -33,7 +33,7 @@ namespace LogGenerator
             {
                 var source = GeneratePartial(classInfo.Namespace, classInfo.ClassName, classInfo.Generic);
                 spc.AddSource(
-                    $"{classInfo.ClassName}.bepinexlog.g.cs",
+                    $"{classInfo.Namespace}.{classInfo.ClassName}.bepinexlog.g.cs",
                     SourceText.From(source, Encoding.UTF8)
                 );
             });
