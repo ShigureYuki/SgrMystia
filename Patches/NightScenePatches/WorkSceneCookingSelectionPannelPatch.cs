@@ -8,6 +8,15 @@ namespace MetaMystia;
 [AutoLog]
 public partial class WorkSceneCookingSelectionPannelPatch
 {
+    public static WorkSceneCookingSelectionPannel InstanceRef;
+
+    [HarmonyPatch(nameof(WorkSceneCookingSelectionPannel.OnPanelOpen))]
+    [HarmonyPrefix]
+    public static void OnPanelOpen_Prefix(ref WorkSceneCookingSelectionPannel __instance)
+    {
+        InstanceRef = __instance;
+    }
+
     [HarmonyPatch(nameof(WorkSceneCookingSelectionPannel.OnPanelOpen))]
     [HarmonyPostfix]
     public static void OnPanelOpen_Postfix(WorkSceneCookingSelectionPannel __instance)
@@ -20,5 +29,6 @@ public partial class WorkSceneCookingSelectionPannelPatch
     public static void OnPanelClose_Postfix(WorkSceneCookingSelectionPannel __instance)
     {
         GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Idle);
+        InstanceRef = null;
     }
 }

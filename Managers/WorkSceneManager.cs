@@ -13,6 +13,7 @@ using LibCpp2IL;
 using MemoryPack;
 using NightScene.GuestManagementUtility;
 using NightScene.Tiles;
+using NightScene.UI;
 using SgrYuki;
 using SgrYuki.Utils;
 using UnityEngine;
@@ -77,6 +78,7 @@ public static partial class WorkSceneManager
 
     private static ConcurrentDictionary<IntPtr, string> guestIds = new();
     private static ConcurrentDictionary<string, GuestFSM> guestFSMs = new();
+    public static readonly ConcurrentHashSet<IntPtr> SkippedOrders = new();
 
     public static ConcurrentQueue<int> normalGuestProfilePairIndexQueue = new();
 
@@ -90,6 +92,8 @@ public static partial class WorkSceneManager
     public static bool InChallenge => NightScene.NightSceneDirector.ChallengeMode != NightScene.NightSceneDirector.ChallengeType.NotChallenge;
 
     public static readonly ConcurrentDictionary<string, ConcurrentQueue<CommandScheduler.Command>> GuestCommandQueue = new();
+
+
     public static void ClearGuestCommandSchedulerQueue() => CommandScheduler.ClearKeyQueue(GuestCommandQueue);
     public static void EnqueueGuestCommand(
         string key,
@@ -253,6 +257,7 @@ public static partial class WorkSceneManager
         normalGuestProfilePairIndexQueue.Clear();
         PeerAvailableSpecialGuestPool = null;
         ClearGuestCommandSchedulerQueue();
+        SkippedOrders.Clear();
     }
 
     public static string StoreGuest(GuestGroupController guest)
@@ -378,7 +383,7 @@ public static partial class WorkSceneManager
     public static void MoveToDesk(GuestGroupController __instance, int deskCode, Il2CppSystem.Action onMovementFinishCallback, int deskSeat = -1)
     {
         if (__instance.queued) __instance.RemoveFromQueue();
-        var desk = NightScene.Tiles.TileManager.Instance.GuestTables[deskCode];
+        var desk = TileManager.Instance.GuestTables[deskCode];
         var seatDir = desk.seatPositions.ToList();
         __instance.DeskCode = deskCode;
         var characterInMotion = __instance.guestInstances.Length;
@@ -415,7 +420,7 @@ public static partial class WorkSceneManager
                 colliderCollections,
                 i * 0.2f,
                 onArrive,
-                NightScene.Tiles.TileManager.FindDirection(seatDir[deskSeat], desk.tablePosition),
+                TileManager.FindDirection(seatDir[deskSeat], desk.tablePosition),
                 new Il2CppSystem.Nullable<Vector3>()
             );
             seatDir.RemoveAt(deskSeat);
@@ -429,6 +434,21 @@ public static partial class WorkSceneManager
         return GuestsManager.Instance.occupiedDesks.Remove(deskcode);
     }
 
+    public static GuestsManager.OrderBase GetOrder(GuestGroupController guest)
+    {
+        if (IsGuestNotNull(guest))
+        {
+            if (guest.AllOrdersData.Count > 0)
+            {
+                var prevOrder = guest.PeekOrders();
+                if (prevOrder != null && !prevOrder.IsFullfilled)
+                {
+                    return prevOrder;
+                }
+            }
+        }
+        return null;
+    }
     private static void RemoveOrder(GuestGroupController guest)
     {
         if (IsGuestNotNull(guest))
@@ -498,7 +518,7 @@ public static partial class WorkSceneManager
             GuestsManager.Instance.occupiedDesks?.Remove(controller.DeskCode);
             GuestsManager.Instance.ManualDesksDic?.Remove(controller.DeskCode);
             TileManager.Instance.GuestTables[controller.DeskCode]?.tableDisplayer?.ResetValue();
-            NightScene.UI.UIManager.Instance.guestBuffMarkModule?.ClearBuffMarkWhenTargetDeskGuestLeave(controller.DeskCode);
+            UIManager.Instance.guestBuffMarkModule?.ClearBuffMarkWhenTargetDeskGuestLeave(controller.DeskCode);
             GuestsManager.Instance.SetGuestOutDesk(controller);
             GuestsManager.Instance.SetPlayerCanNotRepelGuest(controller);
             if (triggerOnLeaveCallback) controller.OnLeaveDeskCallback?.Invoke(controller);
@@ -606,6 +626,80 @@ public static partial class WorkSceneManager
         var onCharacterArrived = () => GuestsManager.Instance.ShowOrder(guestGroup);
         GuestsManager.Instance.registeredCharacterArrivedEvents.Add(guestGroup.DeskCode, onCharacterArrived);
     }
+
+    public static void RandomizeGuestOrderFood(GuestGroupController guest)
+    {
+        EditGuestOrderFood(guest, DataBaseCore.GetAllFoods().GetRandomOne());
+    }
+
+    public static void RandomizeGuestOrderBev(GuestGroupController guest)
+    {
+        EditGuestOrderBeverage(guest, DataBaseCore.GetAllBeverages().GetRandomOne());
+    }
+
+    // Will not work for any multiplayer. If use this in multiplayer, only your order will be changed, thus cause inconsistency.
+    public static void EditGuestOrderFood(GuestGroupController guest, int food)
+    {
+        if (guest == null) return;
+
+        var o = GetOrder(guest);
+        if (o == null) return;
+
+        o.ServFood = null;
+        o.ServedFoodInAir = null;
+        o.foodRequest = food;
+
+        TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetFoodVisual(null);
+        var match = (NightScene.UI.GuestManagementUtility.OrderingElement T) => T.ActiveOrder.DeskCode == guest.DeskCode;
+        var orderingElement = UIManager.Instance.m_OrderController.m_Orders.Find(match);
+        orderingElement.normalOrderElement_Food.Initialize(
+            DataBaseLanguage.Foods[food].Visual,
+            orderingElement.normalOrderElement_Food.indicatorPosition);
+
+        guest.RefreshCurrentFundAndOrder();
+
+        SkippedOrders.Add(o.Pointer);
+        Log.MessageCaller($"changed Desk {guest.DeskCode + 1} order food to {food.RefFood()?.Text?.Name}");
+    }
+
+    public static void EditGuestOrderBeverage(GuestGroupController guest, int bev)
+    {
+        if (guest == null) return;
+
+        var o = GetOrder(guest);
+        if (o == null) return;
+
+        o.ServBeverage = null;
+        o.ServedBeverageInAir = null;
+        o.beverageRequest = bev;
+
+        TileManager.Instance.GuestTables[guest.DeskCode].tableDisplayer.SetBeverageVisual(null);
+        var match = (NightScene.UI.GuestManagementUtility.OrderingElement T) => T.ActiveOrder.DeskCode == guest.DeskCode;
+        var orderingElement = UIManager.Instance.m_OrderController.m_Orders.Find(match);
+        orderingElement.normalOrderElement_Bev.Initialize(
+            DataBaseLanguage.Beverages[bev].Visual,
+            orderingElement.normalOrderElement_Bev.indicatorPosition);
+
+        guest.RefreshCurrentFundAndOrder();
+
+        SkippedOrders.Add(o.Pointer);
+        Log.MessageCaller($"changed Desk {guest.DeskCode + 1} order bev to {bev.RefBeverage()?.Text?.Name}");
+    }
+
+    public static GuestGroupController GetRandomGuestInDesk()
+    {
+        try
+        {
+            var desk = GuestsManager.Instance.occupiedDesks.ToArray().GetRandomOne();
+            return GuestsManager.Instance.GetInDeskGuest(desk);
+        }
+        catch
+        {
+            return null;
+        }
+
+    }
+    public static GuestGroupController[] GetAllGuestsInDesk() => GuestsManager.Instance.AllGuestInDeskController.ToArray();
 
 
     public class GuestInvalidatedException : Exception

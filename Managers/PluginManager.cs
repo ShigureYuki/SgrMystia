@@ -94,6 +94,13 @@ public partial class PluginManager : MonoBehaviour
 
         if (DEBUG)
         {
+            if (Input.GetKeyDown(KeyCode.F5))
+            {
+                var g = WorkSceneManager.GetRandomGuestInDesk();
+                WorkSceneManager.RandomizeGuestOrderFood(g);
+                WorkSceneManager.RandomizeGuestOrderBev(g);
+                Log.LogWarning($"F5 pressed");
+            }
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();

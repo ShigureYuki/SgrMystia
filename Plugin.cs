@@ -65,6 +65,8 @@ public class Plugin : BasePlugin
         typeof(DataBaseNightPatch),
         typeof(SpecialGuestsControllerPatch),
         typeof(WorkSceneSustainedPannelPatch),
+        typeof(PartnerCookBehaviourPatch),
+        typeof(PartnerWaitressBehaviourPatch),
 
         // ResourceEx Patches
         typeof(DataBaseCharacterPatch),
