@@ -20,7 +20,7 @@ public partial class MinHook_IAssetHandle_AssetGetter : MinHookBase<IAssetHandle
     public MinHook_IAssetHandle_AssetGetter() => _instance = this;
 
     // In fact you can change "GameData.Core.Collections.NightSceneUtility.SpellBase"(return type) to anything that is used as an Asset and instantiated in the original game
-    protected override IntPtr HookTargetPtr => HookManager.GetGenericClassInstancePropertyGetterPtr<IAssetHandle<SpellBase>>(
+    protected override IntPtr HookTargetPtr => HookManager.GetGenericClassInstanceVirtualPropertyGetterPtr<IAssetHandle<SpellBase>>(
         "Asset", "GameData.Core.Collections.NightSceneUtility.SpellBase", ShigureIAssetHandleHelper<SpellBase>.CreateAssetHandle(null));
 
     protected override IntPtr HookImplPtr => Marshal.GetFunctionPointerForDelegate((IAssetHandle_AssetGetter_Delegate)HookImpl);

@@ -202,7 +202,7 @@ public class HookManager
         return GetRealMethodPtr(ptr);
     }
 
-    public static IntPtr GetGenericClassInstancePropertyGetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
+    public static IntPtr GetGenericClassInstanceVirtualPropertyGetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
     {
         var classPtr = Il2CppClassPointerStore<ClassType>.NativeClassPtr;
         var il2cppMethod = IL2CPP.GetIl2CppMethod(classPtr, true, $"get_{propertyName}", returnTypeName);
@@ -210,12 +210,19 @@ public class HookManager
         return GetRealVirtualMethodPtr(il2cppVirtualMethod);
     }
 
-    public static IntPtr GetGenericClassInstancePropertySetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
+    public static IntPtr GetGenericClassInstanceVirtualPropertySetterPtr<ClassType>(string propertyName, string returnTypeName, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase instance)
     {
         var classPtr = Il2CppClassPointerStore<ClassType>.NativeClassPtr;
         var il2cppMethod = IL2CPP.GetIl2CppMethod(classPtr, true, $"set_{propertyName}", returnTypeName);
         var il2cppVirtualMethod = IL2CPP.il2cpp_object_get_virtual_method(IL2CPP.Il2CppObjectBaseToPtr(instance), il2cppMethod);
         return GetRealVirtualMethodPtr(il2cppVirtualMethod);
+    }
+
+    public static IntPtr GetGenericClassInstancePropertyGetterPtr<ClassType>(string propertyName, string returnTypeName)
+    {
+        var classPtr = Il2CppClassPointerStore<ClassType>.NativeClassPtr;
+        var il2cppMethod = IL2CPP.GetIl2CppMethod(classPtr, true, $"get_{propertyName}", returnTypeName);
+        return GetRealMethodPtr(il2cppMethod);
     }
 
     public static IntPtr GetRealMethodPtr(IntPtr methodInfoPtr)
@@ -258,12 +265,12 @@ public class HookManager
             Console.WriteLine($"MH_RemoveHook failed: {status}");
         }
 
-        // 3. 卸载 MinHook
-        status = MinHook.MH_Uninitialize();
-        if (status != MinHook.MH_STATUS.MH_OK)
-        {
-            Console.WriteLine($"MH_Uninitialize failed: {status}");
-        }
+        // // 3. 卸载 MinHook
+        // status = MinHook.MH_Uninitialize();
+        // if (status != MinHook.MH_STATUS.MH_OK)
+        // {
+        //     Console.WriteLine($"MH_Uninitialize failed: {status}");
+        // }
 
         _targetFunction = IntPtr.Zero;
         OriginalFunction = IntPtr.Zero;
