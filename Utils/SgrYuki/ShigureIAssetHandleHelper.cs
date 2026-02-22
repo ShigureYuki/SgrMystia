@@ -27,7 +27,7 @@ public partial class ShigureIAssetHandleHelper<T>(IntPtr pointer, T asset) : DEY
         if (this.Pointer == IntPtr.Zero) return;
         if (Registry.TryRemove(this.Pointer, out var asset))
         {
-            Log.Info($"Registry removed {this.Pointer} => {asset} ({asset?.name})");
+            Log.Info($"Registry removed {this.Pointer} => {asset}");
         }
     }
 }

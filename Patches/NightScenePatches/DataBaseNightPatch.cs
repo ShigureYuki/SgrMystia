@@ -19,16 +19,16 @@ public partial class DataBaseNightPatch
     {
         Log.InfoCaller("called");
         nightDataRef = nightData;
-        Spell_Daiyousei.Register(null, null);
-        Spell_Koakuma.Register(null, null);
+        // Spell_Daiyousei.Register(null, null);
+        // Spell_Koakuma.Register(null, null);
     }
 
     [HarmonyPatch(nameof(DataBaseNight.UnloadWorkSceneData))]
     [HarmonyPostfix]
     public static void UnloadWorkSceneData_Postfix()
     {
-        Spell_Daiyousei.DeRegister();
-        Spell_Koakuma.DeRegister();
+        // Spell_Daiyousei.DeRegister();
+        // Spell_Koakuma.DeRegister();
     }
 }
 
