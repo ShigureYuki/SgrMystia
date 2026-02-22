@@ -1,7 +1,7 @@
 using MemoryPack;
 using SgrYuki;
 
-namespace MetaMystia.Network;
+namespace SgrMystia.Network;
 
 [MemoryPackable]
 public partial class MessageAction : Action
@@ -38,7 +38,7 @@ public partial class MessageAction : Action
     public static void Send(string message)
     {
         FloatingTextHelper.ShowFloatingTextSelfOnMainThread(message);
-        Notify.ShowExternOnMainThread($"你: {message}");
+        Notify.ShowExternOnMainThread(TextId.ChatMessageSelf.Get(message));
         CreateMsgAction(message).SendToHostOrBroadcast();
     }
 }

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public static class PlayerCharacter
 {

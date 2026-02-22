@@ -2,7 +2,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public abstract class MinHookBase<TDelegate> where TDelegate : Delegate
 {

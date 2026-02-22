@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using MetaMystia.Network;
+using SgrMystia.Network;
 using SgrYuki;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [HarmonyPatch(typeof(Common.UI.IzakayaSelectorPanel_New))]
@@ -25,8 +25,6 @@ public partial class IzakayaSelectorPanelPatch
     [HarmonyPrefix]
     public static bool _OnGuideMapInitialize_b__21_0_Prefix(ref Common.UI.IzakayaSelectorPanel_New __instance)
     {
-        Log.LogInfo($"_OnGuideMapInitialize_b__21_0 called");
-
         if (!MpManager.IsConnected)
         {
             Log.LogWarning($"Not in multiplayer session, skipping patch");
@@ -75,7 +73,7 @@ public partial class IzakayaSelectorPanelPatch
     [HarmonyReversePatch]
     public static void _OnGuideMapInitialize_b__21_0_Original(Common.UI.IzakayaSelectorPanel_New __instance)
     {
-        throw new System.NotImplementedException("It's a stub");
+        throw new System.NotImplementedException();
     }
 
     [HarmonyPatch(nameof(Common.UI.IzakayaSelectorPanel_New.OnGuideMapSpotSelected))]

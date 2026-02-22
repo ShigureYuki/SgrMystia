@@ -3,7 +3,7 @@ using GameData.Core.Collections.NightSceneUtility;
 using HarmonyLib;
 using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(DataBaseNight))]
 [AutoLog]
@@ -19,16 +19,8 @@ public partial class DataBaseNightPatch
     {
         Log.InfoCaller("called");
         nightDataRef = nightData;
-
-        foreach (var charConfig in ResourceExManager.GetAllCharacterConfigs().Where(c => c.portraits != null && c.portraits.Count > 0 && c.id == 9000))
-        {
-            Spell_Daiyousei.Register(charConfig);
-        }
-
-        foreach (var charConfig in ResourceExManager.GetAllCharacterConfigs().Where(c => c.portraits != null && c.portraits.Count > 0 && c.id == 9001))
-        {
-            Spell_Koakuma.Register(charConfig);
-        }
+        Spell_Daiyousei.Register(null, null);
+        Spell_Koakuma.Register(null, null);
     }
 
     [HarmonyPatch(nameof(DataBaseNight.UnloadWorkSceneData))]

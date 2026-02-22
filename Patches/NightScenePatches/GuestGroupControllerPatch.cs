@@ -1,10 +1,10 @@
 using GameData.CoreLanguage.Collections;
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.GuestManagementUtility;
+using SgrMystia.Network;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch]
 [AutoLog]

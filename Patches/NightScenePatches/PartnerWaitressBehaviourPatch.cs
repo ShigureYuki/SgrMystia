@@ -1,7 +1,7 @@
 using GameData.Profile;
 using HarmonyLib;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(GameData.Profile.PartnerWaitressBehaviour))]
 [AutoLog]

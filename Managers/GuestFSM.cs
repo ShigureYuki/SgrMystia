@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NightScene.GuestManagementUtility;
 using static NightScene.GuestManagementUtility.GuestsManager;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [AutoLog]
 public partial class GuestFSM

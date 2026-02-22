@@ -1,8 +1,8 @@
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.UI.CookingUtility;
+using SgrMystia.Network;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(NightScene.UI.CookingUtility.WorkSceneCookingSelectionPannel))]
 [AutoLog]

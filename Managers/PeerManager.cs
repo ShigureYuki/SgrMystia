@@ -3,12 +3,12 @@ using Common.CharacterUtility;
 using DayScene.Interactables.Collections.ConditionComponents;
 
 using GameData.RunTime.DaySceneUtility;
-using MetaMystia.Network;
+using SgrMystia.Network;
 using SgrYuki;
 using UnityEngine;
 
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [AutoLog]
 public partial class PeerManager(PlayerCharacter.Type cha)
@@ -25,13 +25,14 @@ public partial class PeerManager(PlayerCharacter.Type cha)
     public string IPAddress;
     public string MachineId;
 
-    public string Identifier => $"{CharacterNameCHS}-{MachineId}";
+    // public string Identifier => $"{CharacterNameCHS}-{MachineId}";
+    public string Identifier => $"{CharacterNameCHS}";
     public long Latency;
 
     private Vector2 actualVelocity;
     private Vector2 positionOffset;
     private Vector2 currentVelocity;
-    public float MoveSpeed;
+    public float MoveSpeed = 1.48f;
 
     public GameObject FloatingText;
 
@@ -262,7 +263,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
                 如果 Kyouko 不在当前地图，则需更新 MapLabel 和 位置；直接更新 velocity 和 isSprinting 即可，无需进行位置修正
                 如果 Kyouko 在当前地图，更新 velocity, isSprinting，并进行位置修正
         */
-        Log.LogDebug($"SyncFromPeer, old MapLabel: {MapLabel}, new MapLabel: {mapLabel}, isSprinting: {isSprinting}, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
+        Log.Debug($"SyncFromPeer, old MapLabel: {MapLabel}, new MapLabel: {mapLabel}, isSprinting: {isSprinting}, inputDirection: ({inputDirection.x}, {inputDirection.y}), position: ({position.x}, {position.y})");
         if (mapLabel != MapLabel)
         {
             Log.LogMessage($"{CharacterName} map changed from {MapLabel} to {mapLabel}, teleporting to new position");
@@ -275,7 +276,7 @@ public partial class PeerManager(PlayerCharacter.Type cha)
         }
         else
         {
-            Log.LogDebug($"{CharacterName} is still in the same map {MapLabel}, updating position");
+            Log.Debug($"{CharacterName} is still in the same map {MapLabel}, updating position");
             UpdateInputDirection(inputDirection);
             UpdateSprintState(isSprinting);
             UpdateOffsetPosition(position);

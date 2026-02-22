@@ -1,8 +1,8 @@
 using Common.UI.QTEUtility;
 using HarmonyLib;
-using MetaMystia.Network;
+using SgrMystia.Network;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(Common.UI.QTEUtility.QTEPannel))]
 [AutoLog]

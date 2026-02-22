@@ -17,7 +17,7 @@ using NightScene.UI;
 using SgrYuki;
 using SgrYuki.Utils;
 using UnityEngine;
-namespace MetaMystia;
+namespace SgrMystia;
 
 [AutoLog]
 public static partial class WorkSceneManager

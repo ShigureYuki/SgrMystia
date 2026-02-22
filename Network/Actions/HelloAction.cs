@@ -1,7 +1,7 @@
 using Common.UI;
 using MemoryPack;
 
-namespace MetaMystia.Network;
+namespace SgrMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
@@ -37,14 +37,14 @@ public partial class HelloAction : Action
         if (Info.ModVersion != MpManager.ModVersion)
         {
             Log.LogError($"Mod version mismatch! Local: {MpManager.ModVersion}, Remote: {Info.ModVersion}");
-            Notify.ShowOnMainThread("Mod 版本不匹配，连接已断开！");
+            Notify.ShowOnMainThread(TextId.ModVersionMismatch.Get());
             return false;
         }
 
         if (Info.GameVersion != MpManager.GameVersion)
         {
             Log.LogError($"Game version mismatch! Local: {MpManager.GameVersion}, Remote: {Info.GameVersion}");
-            Notify.ShowOnMainThread("游戏版本不匹配，连接已断开！");
+            Notify.ShowOnMainThread(TextId.GameVersionMismatch.Get());
             return false;
         }
 
@@ -53,14 +53,14 @@ public partial class HelloAction : Action
         if (!bothInDay && !bothInMain)
         {
             Log.LogError($"Scene mismatch! Local: {MpManager.LocalScene}, Remote: {Info.CurrentGameScene}");
-            Notify.ShowOnMainThread("有玩家不处于白天或主界面，连接已断开");
+            Notify.ShowOnMainThread(TextId.SceneMismatchDisconnected.Get());
             return false;
         }
 
         if (MystiaManager.IsDayOver)
         {
             Log.LogError($"Already dayOver! Local: {MystiaManager.IsDayOver}");
-            Notify.ShowOnMainThread("你的日间场景已经结束，连接已断开");
+            Notify.ShowOnMainThread(TextId.SceneMismatchDisconnected.Get());
             return false;
         }
 

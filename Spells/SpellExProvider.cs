@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using GameData.Core.Collections.NightSceneUtility;
 using GameData.CoreLanguage.Collections;
-using MetaMiku;
 using SgrYuki.Utils;
 using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public static class SpellExProvider<T> where T : SpellBase, ISpellEx
 {
@@ -27,11 +26,11 @@ public static class SpellExProvider<T> where T : SpellBase, ISpellEx
     private static ShigureIAssetHandleHelper<Sprite> PositiveSpellPortrayal;
     private static ShigureIAssetHandleHelper<Sprite> NegativeSpellPortrayal;
 
-    public static void Register(ResourceEx.Models.CharacterConfig charConfig)
+    public static void Register(Sprite positive, Sprite negative)
     {
         RegisterSpell();
         RegisterSpellLang();
-        RegisterSpellPortrayal(charConfig);
+        RegisterSpellPortrayal(positive, negative);
         Registered = true;
     }
 
@@ -57,15 +56,13 @@ public static class SpellExProvider<T> where T : SpellBase, ISpellEx
         }
     }
 
-    private static void RegisterSpellPortrayal(ResourceEx.Models.CharacterConfig charConfig)
+    private static void RegisterSpellPortrayal(Sprite positive, Sprite negative)
     {
-        PositiveSpellPortrayal = ShigureIAssetHandleHelper<Sprite>.CreateAssetHandle(
-            ResourceExManager.GetSprite(charConfig.portraits[0].path, charConfig.PackageRoot, useCache: false));
-        NegativeSpellPortrayal = ShigureIAssetHandleHelper<Sprite>.CreateAssetHandle(
-            ResourceExManager.GetSprite(charConfig.portraits[1].path, charConfig.PackageRoot, useCache: false));
+        PositiveSpellPortrayal = ShigureIAssetHandleHelper<Sprite>.CreateAssetHandle(positive);
+        NegativeSpellPortrayal = ShigureIAssetHandleHelper<Sprite>.CreateAssetHandle(negative);
 
         Il2CppSystem.ValueTuple<DEYU.AssetHandleUtility.IAssetHandle<Sprite>, DEYU.AssetHandleUtility.IAssetHandle<Sprite>> mySprites = new(PositiveSpellPortrayal, NegativeSpellPortrayal);
-        DataBaseNight.SpecialGuestSpellPortrayal.ForceAddOrUpdateValueTuple(GuestId, mySprites);
+        DataBaseNight.SpecialGuestSpellPortrayal.System_Collections_IDictionary_Add(GuestId, mySprites);
     }
 
     public static void DeRegisterAssetHandle()

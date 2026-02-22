@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Common.UI;
 using MemoryPack;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [MemoryPackable]
 public partial class GameInfo

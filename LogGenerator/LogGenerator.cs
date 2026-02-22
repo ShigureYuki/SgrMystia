@@ -8,10 +8,10 @@ namespace LogGenerator
     [Generator]
     public sealed class LogGenerator : IIncrementalGenerator
     {
-        private const string LogSource = "MetaMystia.Plugin.Instance.Log";
+        private const string LogSource = "SgrMystia.Plugin.Instance.Log";
         private const string LogWrapper = "SgrYuki.LogWrapper";
-        private const string AutoLogAttributeName = "MetaMystia.AutoLogAttribute";
-        private const string TargetNamespace = "MetaMystia";
+        private const string AutoLogAttributeName = "SgrMystia.AutoLogAttribute";
+        private const string TargetNamespace = "SgrMystia";
 
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {

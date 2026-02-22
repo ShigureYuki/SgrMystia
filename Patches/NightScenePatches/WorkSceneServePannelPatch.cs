@@ -1,9 +1,9 @@
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.UI.GuestManagementUtility;
+using SgrMystia.Network;
 using SgrYuki;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(NightScene.UI.GuestManagementUtility.WorkSceneServePannel))]
 [AutoLog]

@@ -1,11 +1,11 @@
 
 using System;
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.EventUtility;
+using SgrMystia.Network;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(EventManager))]
 [AutoLog]

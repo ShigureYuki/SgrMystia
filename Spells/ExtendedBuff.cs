@@ -1,6 +1,6 @@
 using NightScene.EventUtility;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public static class ExtendedBuff
 {

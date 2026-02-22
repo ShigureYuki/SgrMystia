@@ -1,9 +1,7 @@
-using System;
 using GameData.Profile;
 using HarmonyLib;
-using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(GameData.Profile.PartnerCookBehaviour))]
 [AutoLog]

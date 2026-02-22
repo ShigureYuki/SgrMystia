@@ -1,11 +1,11 @@
 using System.Linq;
 using GameData.Core.Collections;
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.UI.CookingUtility;
+using SgrMystia.Network;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [HarmonyPatch(typeof(NightScene.UI.CookingUtility.WorkSceneStoragePannel))]

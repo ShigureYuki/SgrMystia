@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using GameData.Core.Collections.NightSceneUtility;
-using MetaMystia;
+using SgrMystia;
 
 namespace SgrYuki.Utils;
 

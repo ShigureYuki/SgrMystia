@@ -1,9 +1,9 @@
 using GameData.CoreLanguage.Collections;
 using GameData.RunTime.Common;
 using HarmonyLib;
-using MetaMystia.Network;
+using SgrMystia.Network;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(GameData.RunTime.Common.StatusTracker))]
 [AutoLog]

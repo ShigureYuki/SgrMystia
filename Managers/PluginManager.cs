@@ -5,17 +5,15 @@ using Il2CppInterop.Runtime;
 using SgrYuki;
 using SgrYuki.Utils;
 using UnityEngine;
+using static SgrYuki.Utils.ContainerExtensions;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [AutoLog]
 public partial class PluginManager : MonoBehaviour
 {
     public static PluginManager Instance { get; private set; }
 
-    private const string ChangePluginNameCommand = "ChangePluginNameCommand";
-    private const int ChangePluginNameCommandInterval = 120;
-    private readonly string[] PluginNames = [MyPluginInfo.PLUGIN_NAME, "ShigureMystia"];
     private static string PluginName = MyPluginInfo.PLUGIN_NAME;
     private static string LoadedLabel(string pluginName) => $"{pluginName} v{MpManager.ModVersion} loaded";
     public static string Label => LoadedLabel(PluginName);
@@ -57,11 +55,6 @@ public partial class PluginManager : MonoBehaviour
     private void Awake()
     {
         Console = new InGameConsole();
-        CommandScheduler.EnqueueInterval(
-            commandId: ChangePluginNameCommand,
-            intervalSeconds: ChangePluginNameCommandInterval,
-            execute: () => PluginName = PluginNames.GetRandomOne()
-        );
         // MpManager.Start();
     }
 
@@ -73,10 +66,10 @@ public partial class PluginManager : MonoBehaviour
         {
             var info = new System.Text.StringBuilder();
             info.AppendLine(Label);
-            info.AppendLine(MpManager.GetBriefStatus());
+            info.AppendLine(MpManager.BriefStatus);
             var text = info.ToString();
             float height = LabelStyle.CalcHeight(new GUIContent(text), 600);
-            GUI.Label(new Rect(10, Screen.height - height + FontSize, 600, height), text, LabelStyle);
+            GUI.Label(new Rect(10, Screen.height - height, 600, height), text, LabelStyle);
         }
     }
 

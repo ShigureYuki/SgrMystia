@@ -1,16 +1,16 @@
 using System;
 using System.Reflection;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.Events;
-using TMPro;
+using Common.UI.EscapeUtility;            // EscMainPannel
 using DEYU.AdpUISystem.LogicalCollection; // UIButtonToggle
 using DEYU.AdpUISystem.PanelCollection;   // UISubPanel<T>
-using Common.UI.EscapeUtility;            // EscMainPannel
 using HarmonyLib;
 using Il2CppInterop.Runtime;
 using SgrYuki.Utils;
-namespace MetaMystia;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+namespace SgrMystia;
 
 
 // 文件：ModEscTab_Clone.cs
@@ -35,7 +35,7 @@ public static partial class EscMainPannel_OnPostPanelInitialize_Patch
 
     [HarmonyPatch(nameof(EscMainPannel.GetData), MethodType.Getter)]
     [HarmonyPostfix]
-    public static void GetData_Postfix(EscMainPannel __instance, 
+    public static void GetData_Postfix(EscMainPannel __instance,
         Il2CppSystem.Collections.Generic.IEnumerable<Il2CppSystem.ValueTuple<
             EscMainPannel.GoToSpecificType, UIButtonToggle, UISubPanel<EscMainPannel>>> __result)
     {

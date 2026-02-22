@@ -5,7 +5,7 @@ using Common.CharacterUtility;
 using SgrYuki;
 using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [AutoLog]
@@ -203,7 +203,7 @@ public static partial class MystiaManager
         // var d = GameData.Core.Collections.CharacterUtility.DataBaseCharacter.SpecialGuestVisual[14].characterPortrayal.defaultPortrayal.m_VisualAssetAtlasReference[0];
         // var e = d.Asset.Cast<UnityEngine.Sprite>();
         // NightScene.UI.UIManager.Instance.characterPortrayal.activeSprite
-        // MetaMystia.PeerManager.SetWorkscenePortrayal(13)
+        // SgrMystia.PeerManager.SetWorkscenePortrayal(13)
         // NightScene.UI.UIManager.Instance.SetPortrayal(e, Vector2.zero);
     }
 }

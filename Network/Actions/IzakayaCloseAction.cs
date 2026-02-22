@@ -1,7 +1,7 @@
 using MemoryPack;
 using SgrYuki;
 
-namespace MetaMystia.Network;
+namespace SgrMystia.Network;
 
 [MemoryPackable]
 [AutoLog]
@@ -16,7 +16,7 @@ public partial class IzakayaCloseAction : Action
         {
             if (MpManager.IsConnected && !NightScene.GuestManagementUtility.GuestsManager.Instance.isIzakayaClosing)
             {
-                Notify.ShowOnMainThread($"{Sender.CharacterNameCHS} 已经打烊啦！");
+                Notify.ShowOnMainThread(TextId.PeerClosedIzakaya.Get(Sender.CharacterNameCHS));
                 CommandScheduler.EnqueueWithNoCondition(
                     execute: () =>
                     {

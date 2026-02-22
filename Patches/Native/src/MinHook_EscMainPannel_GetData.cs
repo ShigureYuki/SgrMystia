@@ -3,7 +3,7 @@
 // using Common.UI.EscapeUtility;
 // using DEYU.AdpUISystem.LogicalCollection;
 // using DEYU.AdpUISystem.PanelCollection;
-// namespace MetaMystia;
+// namespace SgrMystia;
 
 // [AutoLog]
 // public static partial class MinHook_EscMainPannel_GetData
@@ -14,13 +14,13 @@
 //     static Delegate _original;
 //     public static Il2CppSystem.Collections.Generic.IEnumerable<Il2CppSystem.ValueTuple<EscMainPannel.GoToSpecificType, UIButtonToggle, UISubPanel<EscMainPannel>>> cvt;
 
-//     // Il2CppSystem.Collections.Generic.IEnumerable<Il2CppSystem.ValueTuple<EscMainPannel.GoToSpecificType, UIButtonToggle, UISubPanel<EscMainPannel>>> EscMainPannel.GetData 
+//     // Il2CppSystem.Collections.Generic.IEnumerable<Il2CppSystem.ValueTuple<EscMainPannel.GoToSpecificType, UIButtonToggle, UISubPanel<EscMainPannel>>> EscMainPannel.GetData
 //     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 //     public delegate IntPtr Delegate(
 //         IntPtr @this,
 //         IntPtr method
 //     );
-    
+
 //     public static void InstallHook()
 //     {
 //         _hook = Hook;

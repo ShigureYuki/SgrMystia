@@ -1,9 +1,9 @@
 using HarmonyLib;
-using MetaMystia.Network;
 using PrepNightScene.UI;
+using SgrMystia.Network;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [HarmonyPatch(typeof(PrepNightScene.UI.IzakayaConfigPannel))]

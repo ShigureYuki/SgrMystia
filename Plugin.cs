@@ -8,15 +8,15 @@ using SgrYuki;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BasePlugin
 {
     public static Plugin Instance;
-    public static ConfigEntry<bool> ConfigDebug;
     public Action<Scene, LoadSceneMode> LoadAction;
-    public static bool FirstEnterMain = true;
+
+    public static ConfigEntry<bool> ConfigDebug;
 
     public static Type[] ToBePatched = [
         // SceneManager Patches
@@ -36,7 +36,6 @@ public class Plugin : BasePlugin
         typeof(CharacterControllerUnitPatch),
         typeof(CharacterInputPatch),
         typeof(DayScenePlayerInputPatch),
-        typeof(DaySceneMapPatch),
         typeof(GuideMapControllerPatch),
         // typeof(RunTimeSchedulerPatch),
 
@@ -70,17 +69,6 @@ public class Plugin : BasePlugin
 
         // ResourceEx Patches
         typeof(DataBaseCharacterPatch),
-        typeof(DataBaseDayPatch),
-        typeof(DataBaseCorePatch),
-        typeof(DataBaseLanguagePatch),
-        typeof(NightSceneLanguagePatch),
-        typeof(SpecialGuestDescriberPatch),
-        typeof(DaySceneMapProfilePatch),
-        typeof(DialogPannelPatch),
-        typeof(DataBaseSchedulerPatch)
-
-
-        // typeof(EscMainPannel_OnPostPanelInitialize_Patch)
     ];
 
     public static bool AllPatched => PatchedException == null;
@@ -106,7 +94,6 @@ public class Plugin : BasePlugin
         }
         catch { }
         Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} is loaded!");
-
         try
         {
             ClassInjector.RegisterTypeInIl2Cpp<PluginManager>();
@@ -119,6 +106,8 @@ public class Plugin : BasePlugin
         {
             Log.LogError($"FAILED to Register Il2Cpp Type! {ex.Message}");
         }
+
+        Log.LogInfo(MpManager.DebugText);
 
         try
         {
@@ -134,14 +123,13 @@ public class Plugin : BasePlugin
                 Log.LogInfo($"Applied {patch.Name}");
             }
 
-            NativeDllExtractor.Extract("MetaMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
+            NativeDllExtractor.Extract("SgrMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
             new MinHook_SpawnNormalGuestGroup().Install();
             new MinHook_IAssetHandle_AssetGetter().Install();
 
-            // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
+            ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();
 
-            ResourceExManager.Initialize();
         }
         catch (Exception ex)
         {
@@ -152,17 +140,9 @@ public class Plugin : BasePlugin
 
     public static void OnEnterMainScene()
     {
-        if (!FirstEnterMain)
-        {
-            return;
-        }
-
-        FirstEnterMain = false;
-        Instance.Log.LogInfo("First time entering Main Scene.");
-
         DLCManager.Initialize();
-
-        MetricsReporter.OnEnterMainScene();
+        // MetricsReporter.OnEnterMainScene();
+        Instance?.Log.LogInfo(MpManager.DebugText);
     }
 
     class BootstrapPatch

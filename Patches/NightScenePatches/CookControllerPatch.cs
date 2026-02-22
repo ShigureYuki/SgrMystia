@@ -2,10 +2,10 @@ using System;
 using System.Linq;
 using GameData.Core.Collections;
 using HarmonyLib;
-using MetaMystia.Network;
 using NightScene.CookingUtility;
+using SgrMystia.Network;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(NightScene.CookingUtility.CookController))]
 [AutoLog]

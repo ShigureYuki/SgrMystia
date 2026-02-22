@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Common.UI;
 using HarmonyLib;
-using MetaMystia.Network;
+using SgrMystia.Network;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [HarmonyPatch(typeof(Common.UI.UniversalGameManager))]
@@ -59,16 +59,6 @@ public partial class UniversalGameManagerPatch
             dialogPackage.dialogContext = Dialog.ExampleDialog.dialogContext;
             Log.Info($"Replaced dialogPackage.dialogContext with ExampleDialog.dialogContext");
         }
-        if (ResourceExManager.ExistsDialogPackage(dialogPackage.name) && overrideReplaceTextCallback == null)
-        {
-            UniversalGameManager.OpenDialogMenu(
-                dialogPackage,
-                onFinishCallback: onFinishCallback,
-                overrideReplaceTextCallback: ResourceExManager.GetOverrideReplaceTextCallback(dialogPackage),
-                previousPanelVisualMode: previousPanelVisualMode
-            );
-            return false;
-        }
 
         // MetaMiku 注:
         //     该 hook 用于在 多人模式 中跳过原有 单人模式 下结束白天时的 OnTransitionToNight 对话
@@ -101,7 +91,7 @@ public partial class UniversalGameManagerPatch
             Panel.CloseActivePanelsBeforeSceneTransit();
             if (MpManager.LocalScene == Scene.DayScene && scene == Scene.WorkScene)
             {
-                Notify.ShowOnMainThread("检测到可能在进行挑战，建议断开连接确保游戏体验!");
+                Notify.ShowOnMainThread(TextId.ChallengeWarning.Get());
             }
         }
         Log.LogInfo($"LoadScene called, {MpManager.LocalScene} -> {scene}");

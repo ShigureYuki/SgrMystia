@@ -2,7 +2,7 @@ using GameData.RunTime.Common;
 using HarmonyLib;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(GameData.RunTime.Common.RunTimeAlbum))]
 [AutoLog]

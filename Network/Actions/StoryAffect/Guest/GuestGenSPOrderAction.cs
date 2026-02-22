@@ -2,7 +2,7 @@ using System;
 using GameData.Core.Collections.NightSceneUtility;
 using MemoryPack;
 
-namespace MetaMystia.Network;
+namespace SgrMystia.Network;
 
 [MemoryPackable]
 [AutoLog]

@@ -1,6 +1,6 @@
 using GameData.Core.Collections.NightSceneUtility;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public interface ISpellEx
 {

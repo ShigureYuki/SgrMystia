@@ -4,7 +4,7 @@ using Il2CppInterop.Runtime;
 using UnityEngine;
 
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [AutoLog]
 public static partial class Utils
@@ -160,5 +160,14 @@ public static partial class Utils
         };
         return rect;
     }
-};
-
+    public static Sprite BuildEmptySprite(int width = 64, int height = 64)
+    {
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        var colors = new Color[width * height];
+        var transparent = new Color(0f, 0f, 0f, 0f);
+        for (int i = 0; i < colors.Length; i++) colors[i] = transparent;
+        texture.SetPixels(colors);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 48f);
+    }
+}

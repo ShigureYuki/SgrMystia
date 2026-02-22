@@ -5,13 +5,13 @@
     <LangVersion>14</LangVersion>
     <AssemblyName>SgrMystia</AssemblyName>
     <Product>SgrMystia</Product>
-    <Version>0.20.0</Version>
+    <Version>1.0.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestoreAdditionalProjectSources>
       https://api.nuget.org/v3/index.json;
       https://nuget.bepinex.dev/v3/index.json
     </RestoreAdditionalProjectSources>
-    <RootNamespace>MetaMystia</RootNamespace>
+    <RootNamespace>SgrMystia</RootNamespace>
     <GamePath>D:\SteamLibrary\steamapps\common\Touhou Mystia Izakaya</GamePath>
     <!-- <GamePath>E:\Desktop\Touhou Mystia Izakaya</GamePath> -->
     <OutputPath>$(GamePath)\BepInEx\plugins</OutputPath>
@@ -172,6 +172,10 @@
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GamePath)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.GridModule">
+      <HintPath>$(GamePath)\BepInEx\interop\UnityEngine.GridModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">

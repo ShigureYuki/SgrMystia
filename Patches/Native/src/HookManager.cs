@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 public class HookManager
 {

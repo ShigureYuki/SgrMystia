@@ -2,8 +2,9 @@ using System;
 using GameData.Core.Collections.NightSceneUtility;
 using GameData.CoreLanguage.Collections;
 using NightScene.EventUtility;
+using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 using Spell_Daiyousei_Info = SpellExProvider<Spell_Daiyousei>;
 public class Spell_Daiyousei : SpellBase, ISpellEx
@@ -47,7 +48,7 @@ public class Spell_Daiyousei : SpellBase, ISpellEx
         return null;
     }
 
-    public static void Register(ResourceEx.Models.CharacterConfig charConfig)
+    public static void Register(Sprite positive, Sprite negative)
     {
         Spell_Daiyousei_Info.GuestId = 9000;
         Spell_Daiyousei_Info.PositiveSpellLang = new("Sgr符「爆肝mod」", "Sgr太好了，会送你十四夜喝");
@@ -55,7 +56,7 @@ public class Spell_Daiyousei : SpellBase, ISpellEx
         Spell_Daiyousei_Info.PositiveBuffDescription = new("Sgr符「爆肝mod」", "Sgr太好了，会送你十四夜喝", EventManager.BuffType.Murasa_Positive.RefBuffLang().Visual);
         Spell_Daiyousei_Info.PositiveBuffType = ExtendedBuff.Type.Daiyousei;
 
-        Spell_Daiyousei_Info.Register(charConfig);
+        Spell_Daiyousei_Info.Register(positive, negative);
     }
 
     public static void DeRegister() => Spell_Daiyousei_Info.DeRegisterAssetHandle();

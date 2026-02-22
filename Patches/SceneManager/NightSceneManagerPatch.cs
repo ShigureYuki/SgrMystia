@@ -4,7 +4,7 @@ using NightScene;
 using NightScene.EventUtility;
 using SgrYuki;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [HarmonyPatch(typeof(NightScene.SceneManager))]
@@ -53,7 +53,7 @@ public static partial class NightSceneManagerPatch
                     executeWhen: () => WorkSceneManager.WorkTimeLeft > 0,
                     execute: () =>
                     {
-                        Notify.Show($"你今晚的营业时间为 {WorkSceneManager.WorkTimeLeft / 60} 分钟");
+                        Notify.ShowExtern(TextId.TodayBusinessHours.Get(WorkSceneManager.WorkTimeLeft / 60));
                     },
                     timeoutSeconds: 120
                 );

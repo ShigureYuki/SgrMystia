@@ -3,7 +3,7 @@ using Il2CppSystem.Linq;
 using NightScene.UI;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 [HarmonyPatch(typeof(NightScene.UI.WorkSceneSustainedPannel))]
 [AutoLog]

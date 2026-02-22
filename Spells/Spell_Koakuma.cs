@@ -3,8 +3,9 @@ using GameData.Core.Collections.NightSceneUtility;
 using GameData.CoreLanguage.Collections;
 using NightScene.EventUtility;
 using NightScene.GuestManagementUtility;
+using UnityEngine;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 using Spell_Koakuma_Info = SpellExProvider<Spell_Koakuma>;
 
@@ -54,7 +55,7 @@ public class Spell_Koakuma : SpellBase, ISpellEx
 
     public const int MaxNotifyCount = 3;
 
-    public static void Register(ResourceEx.Models.CharacterConfig charConfig)
+    public static void Register(Sprite positive, Sprite negative)
     {
         Spell_Koakuma_Info.GuestId = 9001;
         Spell_Koakuma_Info.PositiveSpellLang = new("灵符「遗失典籍的回响」", "小恶魔从图书馆搬来一本百科全书，接下来 3 次稀客点单会告诉你具体tag");
@@ -64,8 +65,7 @@ public class Spell_Koakuma : SpellBase, ISpellEx
         Spell_Koakuma_Info.PositiveBuffType = ExtendedBuff.Type.Koakuma_Positive;
         Spell_Koakuma_Info.NegativeBuffType = ExtendedBuff.Type.Koakuma_Negative;
 
-        Spell_Koakuma_Info.Register(charConfig);
-
+        Spell_Koakuma_Info.Register(positive, negative);
     }
 
     public static void DeRegister() => Spell_Koakuma_Info.DeRegisterAssetHandle();

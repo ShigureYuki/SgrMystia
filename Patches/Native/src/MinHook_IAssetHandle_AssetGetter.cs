@@ -4,7 +4,7 @@ using DEYU.AssetHandleUtility;
 using GameData.Core.Collections.NightSceneUtility;
 using SgrYuki.Utils;
 
-namespace MetaMystia;
+namespace SgrMystia;
 
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
