@@ -21,7 +21,7 @@ public partial class MessageAction : Action
         {
             FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[SenderId], Message);
         }
-        Notify.ShowExternOnMainThread($"{Sender.CharacterNameCHS}: {Message}");
+        Notify.ShowOnMainThread($"{Sender.CharacterNameCHS}: {Message}");
     }
     private static MessageAction CreateMsgAction(string msg)
     {
@@ -38,7 +38,7 @@ public partial class MessageAction : Action
     public static void Send(string message)
     {
         FloatingTextHelper.ShowFloatingTextSelfOnMainThread(message);
-        Notify.ShowExternOnMainThread(TextId.ChatMessageSelf.Get(message));
+        Notify.ShowOnMainThread(TextId.ChatMessageSelf.Get(message));
         CreateMsgAction(message).SendToHostOrBroadcast();
     }
 }

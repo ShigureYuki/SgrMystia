@@ -14,7 +14,7 @@ public partial class NotifyAction : Action
     protected override BepInEx.Logging.LogLevel OnSendLogLevel => BepInEx.Logging.LogLevel.Message;
     public override void OnReceivedDerived()
     {
-        Notify.ShowExternOnMainThread(Message);
+        Notify.ShowOnMainThread(Message);
     }
 
     private static NotifyAction CreateNotifyAction(string msg)

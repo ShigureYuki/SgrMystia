@@ -39,7 +39,7 @@ public partial class WorkSceneStoragePannelPatch
             if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerBeverageAvailable(toExtract.id)))
             {
                 var name = toExtract.Text?.Name;
-                Notify.ShowExternOnMainThread(TextId.DLCPeerBeverageNotAvailable.Get(name));
+                Notify.ShowOnMainThread(TextId.DLCPeerBeverageNotAvailable.Get(name));
                 return false;
             }
         }
@@ -48,7 +48,7 @@ public partial class WorkSceneStoragePannelPatch
             if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerFoodAvailable(toExtract.id)))
             {
                 var name = toExtract.Text?.Name;
-                Notify.ShowExternOnMainThread(TextId.DLCPeerFoodNotAvailable.Get(name));
+                Notify.ShowOnMainThread(TextId.DLCPeerFoodNotAvailable.Get(name));
                 return false;
             }
             SellableFood food = SellableFood.FromSellable(toExtract);

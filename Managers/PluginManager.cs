@@ -98,7 +98,7 @@ public partial class PluginManager : MonoBehaviour
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
                 FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid], "被丢进了锅里", Network.CookPartnerAction.StunDuration);
-                Notify.ShowExternOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
+                Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
                 Network.CookPartnerAction.Send(clientid);
             }
 

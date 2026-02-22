@@ -311,7 +311,7 @@ public static partial class MpManager
 
         SceneTransitAction.Send(LocalScene);
         CommandScheduler.EnqueueInterval(SyncActionCommandID, 0.5f, SyncAction.Send);
-        Notify.ShowExternOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
+        Notify.ShowOnMainThread($"联机系统：已连接到 {peer.Identifier}！");
 
         // Notify everyone already connected
         BroadcastExcept(peerId, NetPacket.FromSingleAction(new ClientJoinAction(GameInfo.FromPeerManager(peer), peerId)));
@@ -325,7 +325,7 @@ public static partial class MpManager
         if (Peers.IsEmpty) return;
         foreach (var (id, peer) in Peers)
         {
-            Notify.ShowExternOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+            Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
             CommandScheduler.Enqueue(
                 executeWhen: () => peer.GetCharacterUnit() != null,
                 execute: () =>
@@ -351,7 +351,7 @@ public static partial class MpManager
     {
         Log.MessageCaller($"called with id={id}");
 
-        Notify.ShowExternOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
+        Notify.ShowOnMainThread($"联机系统：与 {GetIdentifier(id)} 的连接已断开！");
         BroadcastExcept(id, NetPacket.FromSingleAction(new ClientLeftAction(id)));
         PeerCharacterSet.Remove(Peers[id].CharacterType);
         Peers.Remove(id, out _);

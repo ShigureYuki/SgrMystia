@@ -23,7 +23,7 @@ public partial class IzakayaConfigurePatch
         if (MpManager.IsConnected && !MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(id)))
         {
             var recipeName = id.RefRecipe()?.Text?.Name;
-            Notify.ShowExternOnMainThread(TextId.DLCPeerRecipeNotAvailable.Get(recipeName));
+            Notify.ShowOnMainThread(TextId.DLCPeerRecipeNotAvailable.Get(recipeName));
             return false;
         }
 

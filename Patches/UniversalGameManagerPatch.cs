@@ -46,7 +46,7 @@ public partial class UniversalGameManagerPatch
 
             if (ChallengeDialogs.Any((item) => item.Equals(dialogName)))
             {
-                Notify.ShowExternOnMainThread($"检测到正在进行白玉楼挑战，建议断开联机确保游戏体验");
+                Notify.ShowOnMainThread($"检测到正在进行白玉楼挑战，建议断开联机确保游戏体验");
             }
         }
 

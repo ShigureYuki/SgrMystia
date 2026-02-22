@@ -20,7 +20,7 @@ public partial class CookControllerPatch
         if (MpManager.IsConnected && (!MpManager.PeerList.All((peer) => peer.PeerRecipeAvailable(recipe.Id))) || !MpManager.PeerList.All((peer) => peer.PeerFoodAvailable(thisResult.id)))
         {
             var recipeName = recipe.Text?.Name;
-            Notify.ShowExternOnMainThread(TextId.DLCPeerRecipeNotAvailable.Get(recipeName));
+            Notify.ShowOnMainThread(TextId.DLCPeerRecipeNotAvailable.Get(recipeName));
             return false;
         }
         return true;
