@@ -28,8 +28,8 @@ public partial class PluginManager : MonoBehaviour
     public static Debugger.WebDebugger Debugger = null;
     private bool isTextVisible = true;
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
-    // public static bool DEBUG => Plugin.ConfigDebug.Value;
-    public static bool DEBUG => true;
+    public static bool DEBUG => Plugin.ConfigDebug.Value;
+    // public static bool DEBUG => false;
 
     public PluginManager(IntPtr ptr) : base(ptr)
     {
@@ -87,13 +87,13 @@ public partial class PluginManager : MonoBehaviour
 
         if (DEBUG)
         {
-            if (Input.GetKeyDown(KeyCode.F5))
-            {
-                var g = WorkSceneManager.GetRandomGuestInDesk();
-                WorkSceneManager.RandomizeGuestOrderFood(g);
-                WorkSceneManager.RandomizeGuestOrderBev(g);
-                Log.LogWarning($"F5 pressed");
-            }
+            // if (Input.GetKeyDown(KeyCode.F5))
+            // {
+            //     var g = WorkSceneManager.GetRandomGuestInDesk();
+            //     WorkSceneManager.RandomizeGuestOrderFood(g);
+            //     WorkSceneManager.RandomizeGuestOrderBev(g);
+            //     Log.LogWarning($"F5 pressed");
+            // }
             if (Input.GetKeyDown(KeyCode.F8))
             {
                 var clientid = MpManager.Peers.Keys.GetRandomOne();
@@ -112,14 +112,14 @@ public partial class PluginManager : MonoBehaviour
                 Debugger?.Start();
             }
 
-            if (Input.GetKeyDown(KeyCode.RightBracket) || Input.GetKeyDown(KeyCode.KeypadDivide))
-            {
-                _ = MpManager.ConnectToPeerAsync("192.168.1.39", 40815); // 这是 SgrYuki 的主机，测试用
-            }
-            if (Input.GetKeyDown(KeyCode.P))
-            {
-                _ = MpManager.ConnectToPeerAsync("101.70.156.105", 10716); // 这是 SgrYuki 的主机，测试用
-            }
+            // if (Input.GetKeyDown(KeyCode.RightBracket) || Input.GetKeyDown(KeyCode.KeypadDivide))
+            // {
+            //     _ = MpManager.ConnectToPeerAsync("192.168.1.39", 40815); // 这是 SgrYuki 的主机，测试用
+            // }
+            // if (Input.GetKeyDown(KeyCode.P))
+            // {
+            //     _ = MpManager.ConnectToPeerAsync("101.70.156.105", 10716); // 这是 SgrYuki 的主机，测试用
+            // }
             if (Input.GetKeyDown(KeyCode.KeypadMultiply))
             {
                 MpManager.Start(MpManager.ROLE.Host);

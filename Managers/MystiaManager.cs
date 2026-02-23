@@ -91,10 +91,10 @@ public static partial class MystiaManager
     public static Vector2 Position => GetRigidbody2D()?.position ?? Vector2.zero;
 
     [OnMainThread]
-    public static bool TeleportTo(string map, Vector2 position)
+    private static bool TeleportTo(string map, Vector2 position)
     {
-        // int? travelCount = GuideMapControllerPatch.GetTravelCount(MapLabel, map);
-        int? travelCount = 0;
+        int? travelCount = GuideMapControllerPatch.GetTravelCount(MapLabel, map);
+        // int? travelCount = 0;
         if (travelCount == null)
         {
             Notify.Show($"请先打开一次地图页面再进行传送！");

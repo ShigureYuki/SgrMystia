@@ -497,7 +497,7 @@ public partial class InGameConsole
 
     private void CallCommand(string[] args)
     {
-        var availableFields = "getmapsnpcs, movecharacter, try_close_izakaya";
+        var availableFields = "getmapsnpcs, movecharacter, try_close_izakaya, pot";
         if (args.Length == 0)
         {
             LogToConsole(TextId.CallUsage.Get());
@@ -586,17 +586,23 @@ public partial class InGameConsole
                 }
                 else
                 {
-                    string characterKey = args[1];
-                    foreach (var (clientid, item) in MpManager.Peers)
+                    if (args.Length < 2)
                     {
-                        if (item.CharacterName.ToLower().Equals(characterKey.ToLower()))
-                        {
-                            FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientid], "被丢进了锅里", CookPartnerAction.StunDuration);
-                            Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientid)} 丢进了锅里！");
-                            CookPartnerAction.Send(clientid);
-                            LogToConsole($"called cook partner");
-                            break;
-                        }
+                        LogToConsole($"please enter player id!");
+                        break;
+                    }
+                    if (int.TryParse(args[1], out var clientId) && MpManager.Peers.ContainsKey(clientId))
+                    {
+                        FloatingTextHelper.ShowFloatingTextOnMainThread(MpManager.Peers[clientId], "被丢进了锅里", CookPartnerAction.StunDuration);
+                        Notify.ShowOnMainThread($"你把 {MpManager.GetIdentifierCHS(clientId)} 丢进了锅里！");
+                        CookPartnerAction.Send(clientId);
+                        LogToConsole($"called cook partner");
+                        break;
+                    }
+                    else
+                    {
+                        LogToConsole($"cannot find player {args[1]}!");
+                        break;
                     }
                 }
                 break;
