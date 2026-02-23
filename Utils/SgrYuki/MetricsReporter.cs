@@ -14,7 +14,7 @@ public static partial class MetricsReporter
     private const string TrackingSiteId = "13";
     private const string TrackingServiceEndpoint = "https://track.izakaya.cc/api.php";
     private const string SgrMystiaVersionApiUrl = "https://api.izakaya.cc/version/meta-mystia";
-    public const string UserAgent = "SgrMystia/1.0 (+https://github.com/MetaMikuAI/SgrMystia)";
+    public const string UserAgent = "SgrMystia/1.0 (+https://github.com/ShigureYuki/SgrMystia)";
 
     private static string BuildTrackingUrl(string userId, Dictionary<string, string> parameters)
     {
@@ -166,7 +166,7 @@ public static partial class MetricsReporter
     {
         if (useGithub)
         {
-            return GetLatestReleaseTagUsingGithubAsync("MetaMikuAI", "SgrMystia");
+            return GetLatestReleaseTagUsingGithubAsync("ShigureYuki", "SgrMystia");
         }
         return GetLatestReleaseTagAsync();
     }

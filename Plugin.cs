@@ -127,7 +127,7 @@ public class Plugin : BasePlugin
             new MinHook_SpawnNormalGuestGroup().Install();
             new MinHook_IAssetHandle_AssetGetter().Install();
 
-            ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
+            // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();
 
         }
@@ -141,7 +141,7 @@ public class Plugin : BasePlugin
     public static void OnEnterMainScene()
     {
         DLCManager.Initialize();
-        // MetricsReporter.OnEnterMainScene();
+        MetricsReporter.OnEnterMainScene();
         Instance?.Log.LogInfo(MpManager.DebugText);
     }
 
