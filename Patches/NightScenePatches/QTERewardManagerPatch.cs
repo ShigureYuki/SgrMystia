@@ -15,6 +15,7 @@ public partial class QTERewardManagerPatch
     [HarmonyPrefix]
     public static bool OnQTESucceeded_Prefix(QTERewardManager __instance, int index, bool mustSuccess)
     {
+        if (MpManager.ShouldSkipAction) return true;
         CommandScheduler.Enqueue(
             executeWhen: () => !OnQTESucceededExecuting,
             executeInfo: "OnQTESucceededExecuting",

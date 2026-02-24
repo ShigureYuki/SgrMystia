@@ -63,7 +63,7 @@ public partial class GuestGroupControllerPatch
     [HarmonyPrefix]
     public static void EvaluateUnderSparrowTune_Prefix(GuestGroupController __instance, int oldEvaluate)
     {
-        Log.InfoCaller($"{__instance.GetGuestFSM()?.Identifier}, oldEvaluate {oldEvaluate}");
+        Log.InfoCaller($"{__instance.GetGuestFSM(LogError: false)?.Identifier}, oldEvaluate {oldEvaluate}");
     }
 
     [HarmonyPatch(typeof(GuestGroupController), nameof(GuestGroupController.MoveToSpawn))]

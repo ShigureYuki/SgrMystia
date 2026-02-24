@@ -13,6 +13,7 @@ namespace SgrMystia;
 [AutoLog]
 public static partial class DLCManager
 {
+    public static bool IsInitialized { get; private set; } = false;
     public static List<string> ActiveDLCLabel { get; private set; } = [];
     public static ExpandableGameDataPack CoreDataPack => Common.LoadingSceneManager.LoadedGameDataProfile.coreDataPack;
     public static Il2CppReferenceArray<DLCGameDataPack> DLCDataPacks => Common.LoadingSceneManager.LoadedGameDataProfile.dlcGameDataPacks;
@@ -61,6 +62,14 @@ public static partial class DLCManager
     public static bool SpecialGuestAvailable(int id) => CoreSpecialGuests.Contains(id) || SpecialGuests.Contains(id);
     public static bool CollectableAvailable(string id) => CoreCollectables.Contains(id) || Collectables.Contains(id);
 
+    public static void AddDLCRecipe(int id) => Recipes.Add(id);
+    public static void AddDLCCooker(int id) => Cookers.Add(id);
+    public static void AddDLCFoods(int id) => Foods.Add(id);
+    public static void AddDLCBeverages(int id) => Beverages.Add(id);
+    public static void AddDLCNormalGuests(int id) => NormalGuests.Add(id);
+    public static void AddDLCSpecialGuests(int id) => SpecialGuests.Add(id);
+    public static void AddDLCCollectables(string id) => Collectables.Add(id);
+
 
     public static void Initialize()
     {
@@ -95,6 +104,9 @@ public static partial class DLCManager
         foreach (var item in CoreDataPack.NormalGuestProfile.Asset?.Cast<NormalGuestProfile>().normalGuests) CoreNormalGuests.Add(item.Id);
         foreach (var item in CoreDataPack.SpecialGuestProfile.Asset?.Cast<SpecialGuestProfile>().specialGuests) CoreSpecialGuests.Add(item.Id);
         foreach (var item in CoreDataPack.CollectableProfile.Asset?.Cast<DayScene.Interactables.Collectable.CollectableProfile>().collectables) CoreCollectables.Add(item.key);
+
+        IsInitialized = true;
+        Log.Message($"DLCManager Initialized! Active DLCs: {string.Join(", ", ActiveDLCLabel)}");
     }
 
     private static Il2CppReferenceArray<Recipe> GetRecipesFromDLC(DLCGameDataPack pack)

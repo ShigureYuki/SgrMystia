@@ -145,6 +145,15 @@ public class Plugin : BasePlugin
         Instance?.Log.LogInfo(MpManager.DebugText);
     }
 
+    public void AddDLCRecipe(int id) => DLCManager.AddDLCRecipe(id);
+    public void AddDLCCooker(int id) => DLCManager.AddDLCCooker(id);
+    public void AddDLCFoods(int id) => DLCManager.AddDLCFoods(id);
+    public void AddDLCBeverages(int id) => DLCManager.AddDLCBeverages(id);
+    public void AddDLCNormalGuests(int id) => DLCManager.AddDLCNormalGuests(id);
+    public void AddDLCSpecialGuests(int id) => DLCManager.AddDLCSpecialGuests(id);
+    public void AddDLCCollectables(string id) => DLCManager.AddDLCCollectables(id);
+    public bool IsDLCInitialized => DLCManager.IsInitialized;
+
     class BootstrapPatch
     {
         [HarmonyPostfix]
