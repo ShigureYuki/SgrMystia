@@ -47,7 +47,7 @@ public partial class QTERewardManagerPatch
     public static void OnQTESucceededExtern(int index, bool mustSuccess)
     {
         CommandScheduler.Enqueue(
-           executeWhen: () => !OnQTESucceededExecuting,
+           executeWhen: () => !OnQTESucceededExecuting && !QTEPannelPatch.IsPanelOpen,
            executeInfo: "Extern OnQTESucceededExecuting",
            execute: () =>
            {
@@ -55,7 +55,7 @@ public partial class QTERewardManagerPatch
                OnQTESucceeded(QTERewardManager.Instance, index, mustSuccess);
                BuffLocalTrigger = true;
            },
-           timeoutSeconds: 10f
+           timeoutSeconds: 30f
        );
     }
 }

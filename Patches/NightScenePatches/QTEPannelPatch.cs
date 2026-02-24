@@ -8,11 +8,14 @@ namespace SgrMystia;
 [AutoLog]
 public partial class QTEPannelPatch
 {
+    public static volatile bool IsPanelOpen = false;
+
     [HarmonyPatch(nameof(QTEPannel.OnPanelOpen))]
     [HarmonyPostfix]
     public static void OnPanelOpen_Postfix(QTEPannel __instance)
     {
         GamePlayStatusTransitAction.Send(PlayerGameplayStatus.QTE);
+        IsPanelOpen = true;
     }
 
     [HarmonyPatch(nameof(QTEPannel.OnPanelClose))]
@@ -20,5 +23,6 @@ public partial class QTEPannelPatch
     public static void OnPanelClose_Postfix(QTEPannel __instance)
     {
         GamePlayStatusTransitAction.Send(PlayerGameplayStatus.Idle);
+        IsPanelOpen = false;
     }
 }

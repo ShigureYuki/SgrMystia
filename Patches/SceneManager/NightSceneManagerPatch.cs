@@ -25,6 +25,7 @@ public static partial class NightSceneManagerPatch
         }
         PrepSceneManager.ClearPrepTable();
         WorkSceneManager.Clear();
+        QTEPannelPatch.IsPanelOpen = false;
         MpManager.Initialize();
         Network.Action.RemoveExecuteAfterStoryOver();
         CommandScheduler.Enqueue(
