@@ -13,7 +13,7 @@ public partial class QTERewardManagerPatch
 
     [HarmonyPatch(nameof(QTERewardManager.OnQTESucceeded))]
     [HarmonyPrefix]
-    public static void OnQTESucceeded_Prefix(QTERewardManager __instance, int index, bool mustSuccess)
+    public static bool OnQTESucceeded_Prefix(QTERewardManager __instance, int index, bool mustSuccess)
     {
         Log.Debug($"OnQTESucceeded Prefix, index {index}, mustSuccess {mustSuccess}");
         CommandScheduler.Enqueue(
@@ -25,6 +25,7 @@ public partial class QTERewardManagerPatch
             },
             timeoutSeconds: 10f
         );
+        return false;
     }
 
     [HarmonyPatch(nameof(QTERewardManager.OnQTESucceeded))]
@@ -35,10 +36,25 @@ public partial class QTERewardManagerPatch
     }
 
     [OnMainThread]
-    public static void OnQTESucceeded(QTERewardManager __instance, int index, bool mustSuccess)
+    private static void OnQTESucceeded(QTERewardManager __instance, int index, bool mustSuccess)
     {
         OnQTESucceededExecuting = true;
         OnQTESucceeded_Original(__instance, index, mustSuccess);
         OnQTESucceededExecuting = false;
+    }
+
+    public static void OnQTESucceededExtern(int index, bool mustSuccess)
+    {
+        CommandScheduler.Enqueue(
+           executeWhen: () => !OnQTESucceededExecuting,
+           executeInfo: "Extern OnQTESucceededExecuting",
+           execute: () =>
+           {
+               BuffLocalTrigger = false;
+               OnQTESucceeded(QTERewardManager.Instance, index, mustSuccess);
+               BuffLocalTrigger = true;
+           },
+           timeoutSeconds: 10f
+       );
     }
 }

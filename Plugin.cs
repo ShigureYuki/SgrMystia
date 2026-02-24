@@ -98,8 +98,8 @@ public class Plugin : BasePlugin
         {
             ClassInjector.RegisterTypeInIl2Cpp<PluginManager>();
 
-            ClassInjector.RegisterTypeInIl2Cpp<Spell_Daiyousei>();
-            ClassInjector.RegisterTypeInIl2Cpp<Spell_Koakuma>();
+            // ClassInjector.RegisterTypeInIl2Cpp<Spell_Daiyousei>();
+            // ClassInjector.RegisterTypeInIl2Cpp<Spell_Koakuma>();
             Log.LogInfo("Registered C# Types in Il2Cpp");
         }
         catch (Exception ex)
@@ -125,7 +125,7 @@ public class Plugin : BasePlugin
 
             NativeDllExtractor.Extract("SgrMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
             new MinHook_SpawnNormalGuestGroup().Install();
-            new MinHook_IAssetHandle_AssetGetter().Install();
+            // new MinHook_IAssetHandle_AssetGetter().Install();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();

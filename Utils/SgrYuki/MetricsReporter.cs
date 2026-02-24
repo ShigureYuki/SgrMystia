@@ -277,7 +277,7 @@ public static partial class MetricsReporter
 
                     if (!PluginManager.DEBUG)
                     {
-                        _ = ReportEvent("Client", "Run", currentVer);
+                        _ = ReportEvent("Client", "Run-Sgr", currentVer);
                     }
                 }
                 catch (Exception ex)

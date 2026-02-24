@@ -42,18 +42,7 @@ public partial class BuffAction : AffectStoryAction
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        CommandScheduler.Enqueue(
-            executeWhen: () => !QTERewardManagerPatch.OnQTESucceededExecuting,
-            executeInfo: "BuffAction OnQTESucceededExecuting",
-            execute: () =>
-            {
-                QTERewardManagerPatch.BuffLocalTrigger = false;
-                QTERewardManagerPatch.OnQTESucceeded(NightScene.CookingUtility.QTERewardManager.Instance, Buff.ID, true);
-                QTERewardManagerPatch.BuffLocalTrigger = true;
-                Log.Message($"triggered buff {Buff}");
-            },
-            timeoutSeconds: 10f
-        );
+        QTERewardManagerPatch.OnQTESucceededExtern(Buff.ID, true);
     }
 
     public static void Send(QTEBuff buff)
