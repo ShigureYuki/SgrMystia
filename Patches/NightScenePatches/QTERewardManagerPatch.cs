@@ -15,7 +15,6 @@ public partial class QTERewardManagerPatch
     [HarmonyPrefix]
     public static bool OnQTESucceeded_Prefix(QTERewardManager __instance, int index, bool mustSuccess)
     {
-        Log.Debug($"OnQTESucceeded Prefix, index {index}, mustSuccess {mustSuccess}");
         CommandScheduler.Enqueue(
             executeWhen: () => !OnQTESucceededExecuting,
             executeInfo: "OnQTESucceededExecuting",
@@ -39,7 +38,9 @@ public partial class QTERewardManagerPatch
     private static void OnQTESucceeded(QTERewardManager __instance, int index, bool mustSuccess)
     {
         OnQTESucceededExecuting = true;
+        Log.InfoCaller($"index {index}, mustSuccess {mustSuccess}, OnQTESucceededExecuting set to true");
         OnQTESucceeded_Original(__instance, index, mustSuccess);
+        Log.InfoCaller($"index {index}, mustSuccess {mustSuccess}, OnQTESucceededExecuting set to false");
         OnQTESucceededExecuting = false;
     }
 
