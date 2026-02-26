@@ -62,8 +62,6 @@ public class Plugin : BasePlugin
         typeof(GameTimeManagerPatch),
         typeof(NightScene_SceneManager__c__DisplayClass62_0_Patch),
         typeof(DataBaseNightPatch),
-        typeof(SpecialGuestsControllerPatch),
-        typeof(WorkSceneSustainedPannelPatch),
         typeof(PartnerCookBehaviourPatch),
         typeof(PartnerWaitressBehaviourPatch),
 
@@ -125,11 +123,9 @@ public class Plugin : BasePlugin
 
             NativeDllExtractor.Extract("SgrMystia.Patches.Native.Runtime.MinHook.x64.dll", MinHook.DLLFilename);
             new MinHook_SpawnNormalGuestGroup().Install();
-            // new MinHook_IAssetHandle_AssetGetter().Install();
 
             // ShigureYuki.DebugClassPatcher.PatchAllInnerClass(ref harmony, typeof(ShigureYuki.DebugConsolePatch));
             Network.Action.RegisterAllFormatter();
-
         }
         catch (Exception ex)
         {
