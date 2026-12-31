@@ -1,0 +1,114 @@
+using MemoryPack;
+using System.Linq;
+
+using SgrMystia.Patch;
+using SgrMystia.UI;
+using NightScene.EventUtility;
+using NightScene.GuestManagementUtility;
+
+namespace SgrMystia.Multiplayer.Messages;
+
+/// <summary>
+/// 主机 → 所有客机：广播打烊
+/// </summary>
+[MemoryPackable]
+public partial class IzakayaCloseMessage : MultiplayerMessage
+{
+    /// <summary>房主强制打烊：不等客人离场，客机同样清空占桌。</summary>
+    public bool Force { get; set; }
+
+    /// <summary>
+    /// 客机收到主机广播的打烊命令 → 设置允许打烊标志并直接触发打烊流程
+    /// </summary>
+    [RequireHostSender, ClientOnlyReceive]
+    [CheckScene(Common.UI.Scene.WorkScene)]
+    public override void OnReceivedDerived()
+    {
+        if (!Force && GuestsManager.Instance?.isIzakayaClosing == true) return;
+        Log.Message("Received close command from host");
+        InGameConsole.ShowPassive(TextId.PeerClosedIzakaya.Get(PlayerManager.GetPeerName(SenderUid)));
+        var eventManager = EventManager.Instance;
+        if (eventManager == null)
+        {
+            Log.Warning("EventManager is null when replaying host close.");
+            return;
+        }
+
+        using (Bypass.Enter(eventManager))
+        {
+            NightSceneEventManagerPatch.StopInstantiationLoopAndCloseIzakaya_ReversePatch(eventManager);
+            // 收到关店命令后不再等待客机本地计时。QTE、符卡演出会造成数秒偏差。
+            eventManager.extraCountDown = 0;
+            eventManager.TotalCountDown = 0;
+            UnblockClientCloseWait(eventManager, Force);
+        }
+    }
+
+    /// <summary>
+    /// 主机 → 所有客机：广播打烊命令
+    /// </summary>
+    public static void Send(bool force = false)
+    {
+        if (!GameSession.IsRoomHost) return;
+        new IzakayaCloseMessage { Force = force }.Enqueue();
+    }
+
+    /// <summary>
+    /// 控制台强制打烊：走完整 StopInstantiationLoop 路径，并清空可能卡住
+    /// <see cref="GuestsManager.OnWaitForAllGuestToLeave"/> 的 occupiedDesks。
+    /// </summary>
+    public static bool TryForceLocalClose()
+    {
+        if (GameFlow.LocalScene != Common.UI.Scene.WorkScene) return false;
+
+        var eventManager = EventManager.Instance;
+        if (eventManager == null) return false;
+
+        using (Bypass.Enter(eventManager))
+        {
+            NightSceneEventManagerPatch.StopInstantiationLoopAndCloseIzakaya_ReversePatch(eventManager);
+            PrepareClientCloseWait(eventManager, forceClearOccupiedDesks: true);
+            Send(force: true);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 客机 <see cref="GuestsManager.OnWaitForAllGuestToLeave"/> 依赖 occupiedDesks 清空且 CanCloseIzakaya 为真。
+    /// 联机下 occupiedDesks 由 ReplayTrySendToSeat 写入，但 LeaveFromDesk 平时被 Prefix 跳过，desync 后会残留幽灵占桌。
+    /// </summary>
+    private static void UnblockClientCloseWait(EventManager eventManager, bool force)
+    {
+        if (!GameSession.IsRoomClient) return;
+        PrepareClientCloseWait(eventManager, forceClearOccupiedDesks: force);
+    }
+
+    private static void PrepareClientCloseWait(EventManager eventManager, bool forceClearOccupiedDesks)
+    {
+        eventManager.RegisteredDoNotCloseIzakayaStatus = 0;
+
+        var guestsManager = GuestsManager.Instance;
+        if (guestsManager == null) return;
+
+        guestsManager.TryRepellAllQueuedGuestControllers();
+
+        var occupiedDesks = guestsManager.occupiedDesks;
+        if (occupiedDesks == null) return;
+
+        if (forceClearOccupiedDesks)
+        {
+            occupiedDesks.Clear();
+            return;
+        }
+
+        foreach (var deskCode in occupiedDesks.ToArray())
+        {
+            var guest = guestsManager.GetInDeskGuest(deskCode);
+            if (guest == null || !guest.HaveNotLeft())
+            {
+                occupiedDesks.Remove(deskCode);
+            }
+        }
+    }
+}

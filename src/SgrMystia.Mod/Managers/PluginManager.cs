@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Concurrent;
+using GameData.Profile;
+using SgrMystia.Multiplayer;
+using SgrMystia.Patch;
+using UnityEngine;
+
+using SgrMystia.UI;
+
+namespace SgrMystia;
+
+/// <summary>
+/// 模组静态业务入口（与其他 Manager 一致）。帧循环驱动见 <see cref="PluginHost"/>。
+/// </summary>
+public static class PluginManager
+{
+    private static Debugger.WebDebugger debugger;
+    public static void OpenDebugger() => (debugger ??= new Debugger.WebDebugger()).Start();
+    internal static void CloseDebugger()
+    {
+        debugger?.Dispose();
+        debugger = null;
+    }
+
+    public static string Label => $"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION}";
+    public static bool IsStatusVisible { get; private set; } = true;
+    private static readonly ConcurrentQueue<Action> _mainThreadQueue = new();
+    public static bool DEBUG => ConfigManager.Debug.Value;
+
+    /// <summary>
+    /// 跨线程入队到主线程执行（由 <see cref="PluginHost"/> 每帧泵出）。
+    /// </summary>
+    public static void RunOnMainThread(Action action) => _mainThreadQueue.Enqueue(action);
+
+    /// <summary>
+    /// 泵出主线程队列，由 <see cref="PluginHost"/>.Update 每帧调用。
+    /// </summary>
+    public static void TickMainThreadQueue()
+    {
+        while (_mainThreadQueue.TryDequeue(out var action))
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Error executing on main thread: {e}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 每帧快捷键处理，由 <see cref="PluginHost"/>.Update 调用。
+    /// </summary>
+    public static void HandleShortcuts()
+    {
+        if (InGameConsole.HasKeyboardFocus) return;
+        if (Hotkeys.LogBreak.WasPressedThisFrame())
+        {
+            Log.Info("\n");
+        }
+        if (Hotkeys.ToggleStatus.WasPressedThisFrame())
+        {
+            ToggleStatusVisibility();
+        }
+
+        if (DEBUG)
+        {
+            if (Input.GetKeyDown(KeyCode.F8)) Multiplayer.Messages.CookPartnerMessage.SendRandom();
+            if (Input.GetKeyDown(KeyCode.F9)) Multiplayer.Messages.IzakayaCloseMessage.TryForceLocalClose();
+            if (Input.GetKeyDown(KeyCode.F10)) OpenDebugger();
+            if (Input.GetKeyDown(KeyCode.KeypadMinus)) GameSession.Stop();
+            if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.KeypadMultiply))
+            {
+                GameSession.StartHost();
+                InGameConsole.ShowPassive("[DEBUG] Started as Host");
+            }
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                GameSession.Connect("127.0.0.1");
+                InGameConsole.ShowPassive("[DEBUG] Connecting to Self");
+            }
+
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                MystiaQTEBuffRewardPatch.Player_Fever_Infinite_Reverse(NightScene.CookingUtility.QTERewardManager.Instance?.CurrentBuffReward?.TryCast<MystiaQTEBuffReward>());
+                InGameConsole.ShowPassive("触发永续热火朝天");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 绘制状态条，由 <see cref="PluginHost"/>.OnGUI 调用。
+    /// </summary>
+    public static void DrawStatusOverlay()
+    {
+        if (!IsStatusVisible) return;
+
+        var info = new System.Text.StringBuilder();
+        info.AppendLine(Label);
+        info.AppendLine(SgrMystia.UI.MultiplayerStatus.BriefStatus);
+        GUI.Label(new Rect(10, Screen.height - 50, 600, 50), info.ToString());
+    }
+
+    private static void ToggleStatusVisibility()
+    {
+        IsStatusVisible = !IsStatusVisible;
+        Log.Info($"Status text visible: {IsStatusVisible}");
+        FloatingTextHelper.SetLabelsVisible(IsStatusVisible && GameSession.IsOnline);
+    }
+}

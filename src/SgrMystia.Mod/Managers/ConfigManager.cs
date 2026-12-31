@@ -1,0 +1,162 @@
+using System;
+
+using BepInEx.Configuration;
+
+namespace SgrMystia;
+
+/// <summary>
+/// 直播模式：全关、半开（遮 ID + 不可信区提示）、全开（遮 ID + 消息星号）
+/// </summary>
+public enum LiveMode
+{
+    Off,
+    Partial,
+    Full
+}
+
+
+
+public static class ConfigManager
+{
+    public static ConfigFile Config => Plugin.Instance?.Config;
+    public static ConfigEntry<bool> Debug;
+    public static ConfigEntry<string> MetricsEndpoint;
+    public static ConfigEntry<bool> CheatFever;
+    public static ConfigEntry<float> CheatFlowRate;
+    public static ConfigEntry<bool> NoPanelPause;
+    public static ConfigEntry<string> PlayerId;
+    public static ConfigEntry<int> ConsoleHistorySize;
+    public static ConfigEntry<string> ConsoleHistoryFile;
+    public static ConfigEntry<int> MaxPlayers;
+    public static ConfigEntry<int> DefaultPort;
+    public static ConfigEntry<bool> EnableIPv6;
+    public static ConfigEntry<string> LocaleOverride;
+    public static ConfigEntry<bool> NoteBookSkinPortrait;
+    public static ConfigEntry<string> SkinServerUrl;
+    public static ConfigEntry<string> SkinServerToken;
+
+    // Console layout
+    public static ConfigEntry<float> ConsoleX;
+    public static ConfigEntry<float> ConsoleY;
+    public static ConfigEntry<float> ConsoleWidth;
+    public static ConfigEntry<float> ConsoleHeight;
+    public static ConfigEntry<int> ConsoleFontSize;
+    public static ConfigEntry<float> ConsolePassiveLingerTime;
+    public static ConfigEntry<float> ConsolePassiveFadeTime;
+
+    // Player list layout
+    public static ConfigEntry<float> PlayerListX;
+    public static ConfigEntry<float> PlayerListY;
+    public static ConfigEntry<int> PlayerListFontSize;
+
+    public static ConfigEntry<LiveMode> LiveStreamingMode;
+
+    public static void InitConfigs()
+    {
+        MetricsEndpoint = Config.Bind("General", "MetricsEndpoint", "",
+            "Optional HTTPS Matomo endpoint for Run-Sgr events (site 13, version and random session ID). Empty disables reporting.\n启动统计地址，留空关闭。");
+        Debug = Config.Bind("General", "Debug", false, "Enable debug features and hotkeys\n启用调试功能和热键");
+
+        CheatFever = Config.Bind("Cheat", "CheatFever", false,
+            "Automatically enable Infinite Fever each night. May affect multiplayer gameplay.\n" +
+            "每次营业自动启用永续热火朝天，可能影响联机。");
+
+        CheatFlowRate = Config.Bind("Cheat", "FlowRate", 1f,
+            "Guest flow rate multiplier (0 = stop natural guests, 1 = vanilla). Takes effect on the next business night. Range: 0 <= value < 16\n" +
+            "客流量倍率（0 = 不刷客，1 = 原版），在下一次夜间营业生效。范围：0 <= 数值 < 16");
+
+        NoPanelPause = Config.Bind("Cheat", "NoPanelPause", false,
+            "Keep night time running while cooking, serving and other panels or QTE are open (single player). ESC still pauses.\n" +
+            "单机营业时打开烹饪、上菜等面板或 QTE 不暂停，ESC 照常暂停。");
+
+        PlayerId = Config.Bind("General", "PlayerId", "", "Player ID for multiplayer, empty to device name\n联机用玩家 ID，为空则默认为设备名称");
+
+        ConsoleHistorySize = Config.Bind("General", "ConsoleHistorySize", 200,
+            "Max number of console commands to persist across sessions\n控制台命令历史记录最大保存条数");
+
+        ConsoleHistoryFile = Config.Bind("General", "ConsoleHistoryFile", "SgrMystia_console_history.txt",
+            "Filename for console command history (stored in BepInEx/config/)\n控制台命令历史文件名(存储于 BepInEx/config/)");
+
+        MaxPlayers = Config.Bind("Multiplayer", "MaxPlayers", 2,
+            new BepInEx.Configuration.ConfigDescription(
+                "Maximum number of players allowed (including host)\n最大玩家数（含主机）",
+                new BepInEx.Configuration.AcceptableValueRange<int>(1, 256)));
+
+        DefaultPort = Config.Bind("Multiplayer", "DefaultPort", 40815,
+            new BepInEx.Configuration.ConfigDescription(
+                "Default TCP port for hosting a server\n主机默认 TCP 端口",
+                new BepInEx.Configuration.AcceptableValueRange<int>(1, 65535)));
+
+        EnableIPv6 = Config.Bind("Multiplayer", "EnableIPv6", false,
+            "Enable IPv6 dual-stack listening (IPv4 always works)\n" +
+            "启用 IPv6 双栈监听（IPv4 始终可用）");
+
+        LocaleOverride = Config.Bind("General", "LocaleOverride", "",
+            "Locale override: a single .json file (merged into current game language, missing keys fall back to built-in),\n" +
+            "or a directory with zh-CN.json / zh-TW.json / en.json / ja.json / ko.json. Supports absolute or relative path (relative to BepInEx/plugins/).\n" +
+            "翻译覆盖：单个 .json 文件（按当前游戏语言覆盖，未覆盖项回退内置翻译），或含 zh-CN.json/zh-TW.json/en.json/ja.json/ko.json 的目录。");
+
+        NoteBookSkinPortrait = Config.Bind("Experimental", "NoteBookSkinPortrait", false,
+            "(Experimental) Enable portrait replacement for Skin System in NoteBook\n" +
+            "(实验性)是否在笔记本中为皮肤系统启用立绘替换功能");
+
+        SkinServerUrl = Config.Bind("Skin", "SkinServerUrl", "",
+            "Base URL of the skin distribution server. Skins are fetched from <url>/skins/<name>.png\n" +
+            "皮肤分发服务器地址，皮肤会从 <url>/skins/<name>.png 拉取");
+
+        SkinServerToken = Config.Bind("Skin", "SkinServerToken", "",
+            "Static bearer token sent as `Authorization: Bearer <token>` to the skin server. Leave empty to disable.\n" +
+            "发送给皮肤服务器的静态令牌（`Authorization: Bearer <token>`）。留空则不发送");
+
+        // Console layout
+        ConsoleX = Config.Bind("Console", "X", 8f,
+            "Console panel distance from the left edge (1080p units)\n控制台面板距左边缘的距离（按 1080p 计）");
+        ConsoleY = Config.Bind("Console", "Y", -1f,
+            "Console panel distance from the bottom edge (1080p units, -1 = default)\n控制台面板距下边缘的距离（按 1080p 计，-1=默认）");
+        ConsoleWidth = Config.Bind("Console", "Width", 800f,
+            "Console panel width (1080p units)\n控制台面板宽度（按 1080p 计）");
+        ConsoleHeight = Config.Bind("Console", "Height", 350f,
+            "Console log area height (1080p units)\n控制台日志区域高度（按 1080p 计）");
+
+        ConsoleFontSize = Config.Bind("Console", "FontSize", 0,
+            "Console font size (1080p units, 0 = 20)\n控制台字体大小（按 1080p 计，0=20）");
+
+        ConsolePassiveLingerTime = Config.Bind("Console", "PassiveLingerTime", 4f,
+            "Seconds before passive chat messages start fading out\n被动聊天消息开始淡出前的停留时间（秒）");
+
+        ConsolePassiveFadeTime = Config.Bind("Console", "PassiveFadeTime", 1f,
+            "Passive chat message fade-out duration in seconds\n被动聊天消息淡出动画时长（秒）");
+
+        // Player list
+        PlayerListX = Config.Bind("PlayerList", "X", 8f,
+            "Player list distance from the right edge (1080p units)\n玩家列表距右边缘的距离（按 1080p 计）");
+        PlayerListY = Config.Bind("PlayerList", "Y", 8f,
+            "Player list distance from the top edge (1080p units)\n玩家列表距上边缘的距离（按 1080p 计）");
+        PlayerListFontSize = Config.Bind("PlayerList", "FontSize", 0,
+            "Player list font size (1080p units, 0 = 17)\n玩家列表字体大小（按 1080p 计，0=17）");
+
+        LiveStreamingMode = Config.Bind("General", "LiveMode", LiveMode.Off,
+            "Live streaming privacy mode\n直播隐私模式\n" +
+            "Off: disabled | Partial: mask player IDs, show untrusted zone outline | Full: mask IDs and chat text");
+    }
+
+    public static string GetPlayerId()
+    {
+        if (string.IsNullOrEmpty(PlayerId.Value))
+        {
+            return PlayerIdentity.Sanitize(Environment.MachineName);
+        }
+        if (!PlayerIdentity.IsValid(PlayerId.Value))
+        {
+            var sanitized = PlayerIdentity.Sanitize(PlayerId.Value);
+            Log.Warning($"PlayerId '{PlayerId.Value}' contains illegal characters, sanitized to '{sanitized}'");
+            PlayerId.Value = sanitized;
+        }
+        return PlayerId.Value;
+    }
+    public static void SetPlayerId(string id)
+    {
+        Log.Info($"Player ID {PlayerId.Value} set to: {id}");
+        PlayerId.Value = id;
+    }
+}

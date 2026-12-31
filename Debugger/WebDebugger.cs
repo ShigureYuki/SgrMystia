@@ -40,8 +40,7 @@ namespace SgrMystia.Debugger
                 _token = GenerateToken();
                 _listener.Start();
                 _isRunning = true;
-                string url = $"http://127.0.0.1:21101/?token={_token}";
-                _log.LogInfo($"Web Debugger started on {url}");
+                _log.LogInfo("Web Debugger started on loopback.");
                 OpenInBrowser();
                 Task.Run(ListenLoop);
             }
@@ -126,10 +125,10 @@ namespace SgrMystia.Debugger
                         string expression = reader.ReadToEnd();
 
                         InspectionResult result;
-                        if (PluginManager.Instance != null)
+                        if (PluginHost.Instance != null)
                         {
                             var tcs = new TaskCompletionSource<InspectionResult>();
-                            PluginManager.Instance.RunOnMainThread(() =>
+                            PluginManager.RunOnMainThread(() =>
                             {
                                 try
                                 {
@@ -165,7 +164,7 @@ namespace SgrMystia.Debugger
                         if (LuaDebugger.LuaVm != null)
                         {
                             var tcs = new TaskCompletionSource<string>();
-                            PluginManager.Instance.RunOnMainThread(() =>
+                            PluginManager.RunOnMainThread(() =>
                             {
                                 try
                                 {
@@ -217,10 +216,10 @@ namespace SgrMystia.Debugger
                 else if (request.Url.AbsolutePath == "/scene-hierarchy")
                 {
                     object result = null;
-                    if (PluginManager.Instance != null)
+                    if (PluginHost.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<object>();
-                        PluginManager.Instance.RunOnMainThread(() =>
+                        PluginManager.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -295,10 +294,10 @@ namespace SgrMystia.Debugger
                     string className = request.QueryString["className"];
                     string json = "[]";
 
-                    if (PluginManager.Instance != null)
+                    if (PluginHost.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<string>();
-                        PluginManager.Instance.RunOnMainThread(() =>
+                        PluginManager.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -324,10 +323,10 @@ namespace SgrMystia.Debugger
                     int index = int.Parse(request.QueryString["index"]);
                     string result = "";
 
-                    if (PluginManager.Instance != null)
+                    if (PluginHost.Instance != null)
                     {
                         var tcs = new TaskCompletionSource<string>();
-                        PluginManager.Instance.RunOnMainThread(() =>
+                        PluginManager.RunOnMainThread(() =>
                         {
                             try
                             {
@@ -356,10 +355,10 @@ namespace SgrMystia.Debugger
                         byte[] pngData = null;
                         string error = null;
 
-                        if (PluginManager.Instance != null)
+                        if (PluginHost.Instance != null)
                         {
                             var tcs = new TaskCompletionSource<(byte[], string)>();
-                            PluginManager.Instance.RunOnMainThread(() =>
+                            PluginManager.RunOnMainThread(() =>
                             {
                                 try
                                 {

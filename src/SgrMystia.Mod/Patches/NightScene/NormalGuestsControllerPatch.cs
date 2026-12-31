@@ -1,0 +1,17 @@
+using HarmonyLib;
+
+using NightScene.GuestManagementUtility;
+
+using SgrMystia.Multiplayer.Messages;
+
+namespace SgrMystia.Patch;
+
+[HarmonyPatch(typeof(NightScene.GuestManagementUtility.NormalGuestsController))]
+public class NormalGuestsControllerPatch
+{
+    [HarmonyPatch(nameof(NormalGuestsController.PostEvaluation))]
+    [HarmonyPrefix]
+    public static void PostEvaluation_Prefix(NormalGuestsController __instance,
+        ref GuestGroupController.EvaluationResult evaluationType) =>
+        EvaluateOrderMessage.BeforePostEvaluation(__instance, ref evaluationType);
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../src/SgrMystia.Network/Network.props" />
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SgrMystia.Server/SgrMystia.Server.csproj" />
+    <ProjectReference Include="../../src/SgrMystia.Gateway/SgrMystia.Gateway.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

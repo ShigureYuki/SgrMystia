@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../src/SgrMystia.Network/Network.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Update="Assembly-CSharp" Aliases="GameInterop" />
+    <ProjectReference Include="../../src/SgrMystia.Network/SgrMystia.Network.csproj" />
+    <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Core/Scopes.cs" Link="Scopes.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Core/RoomBallot.cs" Link="RoomBallot.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Patches/Bypass.cs" Link="Bypass.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Managers/DayDestinationManager.cs" Link="DayDestinationManager.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Managers/BusinessStart.cs" Link="BusinessStart.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Managers/PrepSceneManager.Yuyuko.cs" Link="PrepSceneManager.Yuyuko.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Managers/RoomTimeStop.cs" Link="RoomTimeStop.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Managers/GameFlow.Transitions.cs" Link="GameFlow.Transitions.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Patches/Common/IzakayaSelectorPanelPatch.cs" Link="IzakayaSelectorPanelPatch.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Patches/HarmonyPrefixFlow.cs" Link="HarmonyPrefixFlow.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Console/CompletionFilter.cs" Link="CompletionFilter.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Console/CompletionEngine.cs" Link="CompletionEngine.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Console/ConsoleHistory.cs" Link="ConsoleHistory.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/UI/PlayerPresenceNotice.cs" Link="PlayerPresenceNotice.cs" />
+  </ItemGroup>
+</Project>

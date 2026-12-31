@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../src/SgrMystia.Network/Network.props" />
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/SgrMystia.Network/SgrMystia.Network.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/SgrMystia.Mod/Multiplayer/GameMessages.cs" Link="GameMessages.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/SgrMystia.Server/ServerCommands.cs" Link="ServerCommands.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/SgrMystia.Server/ServerConfiguration.cs" Link="ServerConfiguration.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SgrMystia.Mod/Managers/BusinessRules.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Players/DlcStandardTable.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Players/ResourceCompression.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Players/DLCManager.cs" />
+  </ItemGroup>
+</Project>

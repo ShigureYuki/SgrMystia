@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Weavers xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="FodyWeavers.xsd">
+  <Costura
+    CreateTemporaryAssemblies="false"
+    DisableCompression="false"
+    IncludeDebugSymbols="true">
+    <IncludeAssemblies>
+      SgrMystia.Common
+      SgrMystia.Network
+      MemoryPack.Core
+      System.CommandLine
+      NLua
+      KeraLua
+    </IncludeAssemblies>
+    <Unmanaged64Assemblies>lua54</Unmanaged64Assemblies>
+  </Costura>
+</Weavers>

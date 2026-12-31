@@ -1,0 +1,25 @@
+using HarmonyLib;
+
+using GameData.Core.Collections;
+
+using static SgrMystia.Patch.HarmonyPrefixFlow;
+
+using SgrMystia.Multiplayer;
+
+namespace SgrMystia.Patch;
+
+[HarmonyPatch(typeof(GameData.Core.Collections.Sellable))]
+public class SellablePatch
+{
+    [HarmonyPatch(nameof(Sellable.GetPopTag))]
+    [HarmonyPrefix]
+    public static bool GetPopTag_Prefix(Il2CppSystem.Collections.Generic.IEnumerable<int> sourceTag, ref Il2CppSystem.Collections.Generic.IEnumerable<int> __result)
+    {
+        if (GameSession.HasRoomPeers)
+        {
+            __result = sourceTag;
+            return SkipOriginal;
+        }
+        return RunOriginal;
+    }
+}
