@@ -36,6 +36,7 @@ public partial record Motion
 [MemoryPackable]
 public partial record Player
 {
+    [MemoryPackIgnore] public PlayerProgress Progress { get; init; }
     public int Uid { get; init; }
     public string Name { get; init; } = "";
     public Skin Skin { get; init; } = new();

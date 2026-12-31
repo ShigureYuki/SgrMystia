@@ -18,7 +18,7 @@ public class AdpPlayerInputWrapperPatch
     [HarmonyPrefix]
     public static bool OnActionTriggered_Prefix(InputAction.CallbackContext callbackContext)
     {
-        if (!InGameConsole.IsOpen || callbackContext.phase == InputActionPhase.Canceled
+        if (!(InGameConsole.IsOpen || RoomMenu.BlocksInput) || callbackContext.phase == InputActionPhase.Canceled
             || callbackContext.action.name == InputNames.Action.Shared.Point)
             return RunOriginal;
         return SkipOriginal;

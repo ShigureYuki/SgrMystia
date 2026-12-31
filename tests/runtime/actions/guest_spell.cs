@@ -17,9 +17,11 @@ public static class Program {
         info += $" {id}={em.CheckTimedBuffExists((EventManager.BuffType)id)}";
       return info;
     }
-    if (special == null || special.GuestSpellBase == null) return "no spell";
-    if (mode == "positive") special.TriggerPositiveBuff(null, true);
-    else if (mode == "negative") special.TriggerNegativeBuff(null, true);
+    if (special == null || special.GuestSpellBase is null) return "no spell";
+    var done = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
+      () => UnityEngine.Debug.Log($"Guest spell {mode} completed at desk {@@DESK@@}"));
+    if (mode == "positive") special.TriggerPositiveBuff(done, true);
+    else if (mode == "negative") special.TriggerNegativeBuff(done, true);
     else return "unknown mode";
     return mode + " requested";
   }

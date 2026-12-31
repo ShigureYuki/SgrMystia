@@ -12,22 +12,6 @@ namespace SgrMystia.Multiplayer.Guests;
 
 public enum GuestMode { Vanilla, Scripted, Host, Client }
 
-public enum GuestTrack { Replicated, Scripted }
-
-public enum GuestPhase
-{
-    Constructed,    // 已生成，尚未入座或排队
-    Queued,
-    Seating,        // 已分配桌位，正在走向座位
-    Seated,         // 已到座，等待首单
-    WaitingServe,
-    Evaluating,     // 已评价，正在吃
-    Eaten,          // 吃完，进入续单判定
-    Leaving,        // 等待离场（点单失败或本地离桌被截住）
-    Left,
-    Manual,         // 脚本顾客空闲，由剧情驱动
-}
-
 public enum LeaveReason : byte { Desk, PatientDepleted, Repel, Unseated, Force }
 
 public enum RepelBranch : byte { Normal, Counted, Kisume }
@@ -40,18 +24,11 @@ public interface IGuestEvent
 }
 
 /// <summary>一位联机顾客的同步状态。原版对象的状态以原版为准，这里只记录同步所需的部分。</summary>
-public sealed class GuestRecord
+public sealed partial class GuestRecord
 {
     public int RuntimeId { get; init; }
-    public GuestTrack Track { get; init; }
-    /// <summary>客机按主机编号建立的记录。</summary>
-    public bool Replica { get; init; }
     public GuestSpawnInfo SpawnInfo { get; init; }
     public GuestGroupController Controller { get; internal set; }
-    public GuestPhase State { get; set; }
-
-    /// <summary>主机每次点单递增，随点单、上菜和评价消息下发。脚本顾客由剧情序号赋值。</summary>
-    public int OrderSeq { get; set; }
     public Sellable WillServeFood { get; set; }
     public Sellable WillServeBeverage { get; set; }
 
@@ -72,8 +49,7 @@ public sealed class GuestRecord
     public Sellable ClaimFood { get; set; }
     public Sellable ClaimBeverage { get; set; }
     /// <summary>本端已确认上桌、等待主机结果的物品；主机拒绝时退回。</summary>
-    public Sellable ConfirmedFood { get; set; }
-    public Sellable ConfirmedBeverage { get; set; }
+    internal readonly Dictionary<(int Seq, bool Food), Sellable> PendingServes = new();
 
     internal readonly List<IGuestEvent> Inbox = new();
     internal float Waited = -1;
@@ -83,9 +59,6 @@ public sealed class GuestRecord
 
     internal int SentMood = -1, SentFund = -1, SentRemain = -1, SentPatient = -1, SentMaxPatient = -1;
 
-    public bool IsLeft => State == GuestPhase.Left;
-    public bool IsSeated => State is GuestPhase.Seating or GuestPhase.Seated or GuestPhase.WaitingServe
-        or GuestPhase.Evaluating or GuestPhase.Eaten or GuestPhase.Leaving or GuestPhase.Manual;
     public int DeskCode => Controller?.DeskCode ?? -1;
     public GuestsManager.OrderBase CurrentOrder => Controller?.AllOrdersCount > 0 ? Controller.PeekOrders() : null;
 

@@ -54,13 +54,7 @@ public static class MpCommands
         id.AddArgument(name);
         id.SetHandler(ctx =>
         {
-            var value = ctx.ParseResult.GetValueForArgument(name);
-            if (!PlayerIdentity.IsValid(value)) { ctx.Log(TextId.MpPlayerIdInvalid.Get()); return; }
-            if (GameSession.State.Players.Any(p => p.Uid != GameSession.Client?.Uid && string.Equals(p.Name, value, StringComparison.OrdinalIgnoreCase)))
-            { ctx.Log(TextId.DuplicatePeerId.Get(value)); return; }
-            PlayerIdentity.Name = value;
-            PlayerProfile.SendProfile();
-            ctx.Log(TextId.MpPlayerIdSet.Get(value));
+            ctx.Log(ChangeName(ctx.ParseResult.GetValueForArgument(name)));
         });
         mp.AddCommand(id);
 
@@ -143,16 +137,37 @@ public static class MpCommands
         root.AddCommand(mp);
     }
 
+    internal static string ChangeName(string value)
+    {
+        if (!PlayerIdentity.IsValid(value)) return TextId.MpPlayerIdInvalid.Get();
+        if (GameSession.State.Players.Any(p => p.Uid != GameSession.Client?.Uid && string.Equals(p.Name, value, StringComparison.OrdinalIgnoreCase)))
+            return TextId.DuplicatePeerId.Get(value);
+        PlayerIdentity.Name = value;
+        PlayerProfile.SendProfile();
+        return TextId.MpPlayerIdSet.Get(value);
+    }
+
+    internal static bool TryEndpoint(string address, int? port, out string host, out int number)
+    {
+        host = "";
+        number = 0;
+        if (!Uri.TryCreate("tcp://" + address.Trim(), UriKind.Absolute, out var endpoint)
+            || string.IsNullOrEmpty(endpoint.Host) || endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0
+            || endpoint.Fragment.Length != 0 || endpoint.AbsolutePath is not ("" or "/") || endpoint.Port == 0)
+            return false;
+        host = endpoint.Host;
+        number = port ?? (endpoint.Port > 0 ? endpoint.Port : GameSession.ConfigPort);
+        return number is >= 1 and <= 65535;
+    }
+
     private static void Connect(InvocationContext ctx, string address, int? port)
     {
         if (GameSession.IsConnecting) { ctx.Log(TextId.MpConnectInProgress.Get()); return; }
         if (GameSession.IsOnline) { ctx.Log(TextId.MpAlreadyConnected.Get()); return; }
-        if (!Uri.TryCreate("tcp://" + address, UriKind.Absolute, out var endpoint))
+        if (!TryEndpoint(address, port, out var host, out var number))
         { ctx.Log(TextId.ConnectCommandFail.Get(address)); return; }
-        int number = port ?? (endpoint.Port > 0 ? endpoint.Port : GameSession.ConfigPort);
-        if (!ValidPort(number)) return;
-        ctx.Log(TextId.MpConnecting.Get(endpoint.Host, number));
-        GameSession.Connect(endpoint.Host, number);
+        ctx.Log(TextId.MpConnecting.Get(host, number));
+        GameSession.Connect(host, number);
     }
 
     private static bool ValidPort(int port)

@@ -17,6 +17,7 @@ public static class PatchRegistry
         typeof(ResultSceneManagerPatch),
         typeof(StaffSceneManagerPatch),
         typeof(UniversalGameManagerPatch),
+        typeof(EscRoomTabPatch),
         typeof(SaveManagementPatch),
 
         // Input Patches

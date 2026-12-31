@@ -50,7 +50,7 @@ public static class PlayerListPanel
         if (!InGameConsole.HasKeyboardFocus && Hotkeys.PlayerList.WasPressedThisFrame())
             _visible = !_visible;
 
-        bool show = GameSession.IsConnectingOrOnline && (_visible || InGameConsole.IsOpen);
+        bool show = !RoomMenu.Visible && GameSession.IsConnectingOrOnline && (_visible || InGameConsole.IsOpen);
         if (_root == null)
         {
             if (!show || !OverlayUi.EnsureCreated(loadFont: true)) return;

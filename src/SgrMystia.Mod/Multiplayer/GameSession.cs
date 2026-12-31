@@ -36,6 +36,14 @@ public static class GameSession
     private static Task joinability = Task.CompletedTask;
     private static long nextMotion;
     private static GameStage publishedStage;
+    private static PlayerProgress? publishedProgress;
+    private static long nextProgress;
+    public static string Address { get; private set; }
+    public static string LastNotice { get; private set; } = "";
+    private static PlayerProgress Progress => new(
+        GameFlow.CharactersReady && GameFlow.LocalScene == Common.UI.Scene.DayScene
+            ? GameData.RunTime.Common.RunTimePlayerData.GetDay().CorrectedDay : 0,
+        GameFlow.InStory, PlayerManager.LocalIsPrepOver);
 
     public static void StartHost(int port = -1)
     {
@@ -45,6 +53,7 @@ public static class GameSession
         CurrentPort = port < 0 ? ConfigPort : port;
         lan = new(CurrentPort, ConfigManager.MaxPlayers.Value,
             new(Versions.Current.Protocol, Plugin.GameVersion, Plugin.ModVersion), EnableIPv6);
+        Address = null;
         var session = lan;
         Attach(session.Client);
         var player = PlayerProfile.Capture();
@@ -66,6 +75,7 @@ public static class GameSession
         if (IsConnectingOrOnline || !CanStart()) return;
         Stop();
         CurrentPort = port < 0 ? ConfigPort : port;
+        Address = host;
         var client = new Client(new(Versions.Current.Protocol, Plugin.GameVersion, Plugin.ModVersion));
         Attach(client);
         var player = PlayerProfile.Capture();
@@ -75,6 +85,7 @@ public static class GameSession
         Run(Connect(), () =>
         {
             CurrentPort = targetPort;
+            RoomMenu.Remember(host, targetPort);
             InGameConsole.ShowPassive(TextId.MultiplayerConnected.Get());
         }, connecting: true);
         async Task Connect()
@@ -102,6 +113,8 @@ public static class GameSession
 
     private static void Attach(Client client)
     {
+        LastNotice = "";
+        publishedProgress = null;
         Client = client;
         cancellation = new();
         IsConnecting = true;
@@ -127,6 +140,7 @@ public static class GameSession
         client.ConnectionEnded += reason =>
         {
             if (Client != client) return;
+            LastNotice = NetworkNotice.Describe(reason);
             Log.Info($"Connection ended: {reason}");
             if (reason.Code is NetworkErrorCode.ServerFull or NetworkErrorCode.RoomFull)
                 InGameConsole.LogError(NetworkNotice.Describe(reason));
@@ -155,7 +169,10 @@ public static class GameSession
 
     internal static void SetLocalProfile(Skin skin)
     {
-        Client.SetProfile(PlayerIdentity.Name, skin, GameFlow.LocalScene, GameFlow.Stage);
+        var current = Progress;
+        Client.SetProfile(PlayerIdentity.Name, skin, GameFlow.LocalScene, GameFlow.Stage, current);
+        publishedStage = GameFlow.Stage;
+        publishedProgress = current;
         State = Client.State;
     }
 
@@ -163,10 +180,11 @@ public static class GameSession
     {
         Client?.DispatchPending();
         if (!IsOnline) return;
-        if (publishedStage != GameFlow.Stage)
+        if (publishedStage != GameFlow.Stage || publishedProgress == null || Environment.TickCount64 >= nextProgress)
         {
-            publishedStage = GameFlow.Stage;
-            PlayerProfile.SendProfile();
+            nextProgress = Environment.TickCount64 + 250;
+            if (publishedStage != GameFlow.Stage || publishedProgress != Progress)
+                PlayerProfile.SendProfile();
         }
         DayDestinationManager.TryConfirm();
         BusinessStart.TryStart();
@@ -250,7 +268,8 @@ public static class GameSession
         if (!operation.IsCompletedSuccessfully)
         {
             Log.Error($"Network operation failed: {error?.Message ?? "Cancelled"}");
-            InGameConsole.LogError(NetworkNotice.Describe(error));
+            LastNotice = NetworkNotice.Describe(error);
+            InGameConsole.LogError(LastNotice);
             failed?.Invoke();
             if (!client.IsConnected) Stop();
             yield break;

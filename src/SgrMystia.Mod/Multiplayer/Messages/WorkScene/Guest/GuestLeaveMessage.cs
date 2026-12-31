@@ -35,7 +35,7 @@ public partial class GuestLeaveMessage : MultiplayerMessage, IGuestEvent
         if (guest.State == GuestPhase.Evaluating && Reason != LeaveReason.Force && !force) return false;
         var controller = guest.Controller;
         var previous = guest.State;
-        guest.State = GuestPhase.Left;
+        guest.Leave();
         if (controller == null) return true;
         if (Reason == LeaveReason.Force)
         {
@@ -89,7 +89,7 @@ public partial class GuestLeaveMessage : MultiplayerMessage, IGuestEvent
 
     public static void Send(GuestRecord guest, LeaveReason reason, GuestGroupController.LeaveType leaveType, bool fly = false, bool fade = false)
     {
-        guest.State = GuestPhase.Left;
+        if (!guest.Leave()) return;
         guest.EvalPending = false;
         new GuestLeaveMessage
         {

@@ -106,12 +106,10 @@ public class IzakayaConfigurePatch
     public static void LogoffFromDailyBeverages_Prefix(int id) =>
         new UpdatePrepMessage { RemovedBeverages = [id] }.Submit();
 
-    private static bool _skipPatchStoreFood = false;
     public static void StoreFood_Original(Sellable sellable, int messageSender = -1)
     {
-        _skipPatchStoreFood = true;
-        IzakayaConfigure.Instance.StoreFood(sellable, messageSender);
-        _skipPatchStoreFood = false;
+        using (Bypass.Enter(sellable))
+            IzakayaConfigure.Instance.StoreFood(sellable, messageSender);
     }
 
     [HarmonyPatch(nameof(IzakayaConfigure.StoreFood))]
@@ -119,7 +117,7 @@ public class IzakayaConfigurePatch
     public static void StoreFood_Prefix(Sellable sellable)
     {
         Log.Debug($"StoreFood: {sellable.Text.Name}");
-        if (_skipPatchStoreFood) return;
+        if (Bypass.Active(sellable)) return;
         if (!GameSession.HasRoomPeers) return;
 
         var food = SellableFood.FromSellable(sellable);

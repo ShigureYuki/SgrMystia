@@ -79,7 +79,7 @@ public partial class PlayerRepellMessage : MultiplayerMessage
     /// <summary>客机本端赶客进入离桌：上报主机，此后忽略该顾客的主机事件。</summary>
     public static void Report(GuestRecord guest)
     {
-        guest.State = GuestPhase.Left;
+        if (!guest.Leave()) return;
         guest.Inbox.Clear();
         ServeSlots.ClosePanel(guest.DeskCode, guest, returnLocal: true);
         new PlayerRepellMessage

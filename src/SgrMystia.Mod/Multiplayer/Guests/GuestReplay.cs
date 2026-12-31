@@ -87,7 +87,7 @@ public static class GuestReplay
         };
         controller.MoveToQueue(onMoveFinish, tryToJumpQueue);
         manager.SpawnGuest(controller);
-        guest.State = GuestPhase.Queued;
+        guest.Queue();
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public static class GuestReplay
         var controller = guest.Controller;
         if (guest.State == GuestPhase.Constructed) manager.SpawnGuest(controller);
         manager.occupiedDesks.Add(deskCode);
-        guest.State = GuestPhase.Seating;
+        guest.Seat();
         guest.Arrived = false;
         controller.MoveToDesk(deskCode, (System.Action)(() => Arrive(guest)));
         manager.Register(manager.AllGuestsControllersInDesk, controller);
@@ -125,7 +125,7 @@ public static class GuestReplay
         controller.OnSitCallback?.Invoke(controller);
         NightScene.UI.UIManager.Instance.guestBuffMarkModule.TryShowTargetDeskBuffMarkCanvasGroup(controller.DeskCode);
         GuestsManager.Instance.guestIconManager.SwitchState(controller, GuestState.Await);
-        if (guest.State == GuestPhase.Seating) guest.State = GuestPhase.Seated;
+        guest.Arrive();
         if (!GameSession.HasRoomPeers)
             GuestsManager.Instance.StartCoroutine(GuestRegistry.DelayFirstOrder(controller).WrapToIl2Cpp());
     }
@@ -155,7 +155,7 @@ public static class GuestReplay
         }
         var stale = GuestRegistry.Current.Find(occupant);
         Log.Warning($"Desk {deskCode} still held by {stale?.ToString() ?? "untracked guest"}, clearing");
-        if (stale != null) stale.State = GuestPhase.Left;
+        stale?.Leave();
         ForceCleanup(occupant);
     }
 

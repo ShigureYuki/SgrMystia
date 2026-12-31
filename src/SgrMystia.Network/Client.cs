@@ -161,14 +161,14 @@ public sealed class Client : IDisposable
             Invoke(() => MotionChanged?.Invoke(uid, motion));
         }
     }
-    public void SetProfile(string name, Skin skin, Scene scene, GameStage stage)
+    public void SetProfile(string name, Skin skin, Scene scene, GameStage stage, PlayerProgress progress = default)
     {
-        var profile = new Player { Name = name, Skin = skin, Scene = scene, Stage = stage };
+        var profile = new Player { Name = name, Skin = skin, Scene = scene, Stage = stage, Progress = progress };
         Protocol.Validate(profile, false);
         lock (gate)
         {
-            Require().Send(new(Kind.Profile, Protocol.Pack(profile)));
-            UpdatePlayer(uid, p => p with { Name = name, Skin = skin, Scene = scene, Stage = stage,
+            Require().Send(new(Kind.Profile, PlayerProgress.Profile(profile)));
+            UpdatePlayer(uid, p => p with { Name = name, Skin = skin, Scene = scene, Stage = stage, Progress = progress,
                 Map = p.Scene == scene ? p.Map : MapLabel.Unknown,
                 Motion = p.Scene == scene ? p.Motion : new(), HasMotion = p.Scene == scene && p.HasMotion });
             FilterMotion();
@@ -247,7 +247,7 @@ public sealed class Client : IDisposable
             case Kind.Snapshot:
                 var local = f.Kind == Kind.Welcome ? null : state.Players.FirstOrDefault(p => p.Uid == uid);
                 var previousPlayers = state.Players.ToDictionary(p => p.Uid);
-                var snapshot = Protocol.Read<Snapshot>(f.Body);
+                var snapshot = PlayerProgress.Roster(f.Body);
                 var membership = snapshot.Room?.Members.FirstOrDefault(p => p.Uid == uid)?.Membership ?? 0;
                 if (membership == 0) throw new InvalidDataException("Missing session membership");
                 if (snapshot.Room is { } nextRoom)
@@ -274,7 +274,7 @@ public sealed class Client : IDisposable
                 };
                 state = snapshot;
                 // 自己的资料与运动不回送；旧快照只更新服务器拥有的成员关系。
-                if (local != null) UpdatePlayer(uid, p => p with { Name = local.Name, Skin = local.Skin, Motion = local.Motion, HasMotion = local.HasMotion, Scene = local.Scene, Stage = local.Stage, Map = local.Map });
+                if (local != null) UpdatePlayer(uid, p => p with { Name = local.Name, Progress = local.Progress, Skin = local.Skin, Motion = local.Motion, HasMotion = local.HasMotion, Scene = local.Scene, Stage = local.Stage, Map = local.Map });
                 FilterMotion();
                 Invoke(() => RosterChanged?.Invoke());
                 Invoke(() => StateChanged?.Invoke());
@@ -293,8 +293,8 @@ public sealed class Client : IDisposable
                 if (movingPlayer != null) Invoke(() => MotionChanged?.Invoke(f.Sender, motion));
                 Invoke(() => StateChanged?.Invoke()); break;
             case Kind.Profile:
-                var profile = Protocol.Read<Player>(f.Body);
-                UpdatePlayer(f.Sender, p => p with { Name = profile.Name, Skin = profile.Skin, Scene = profile.Scene, Stage = profile.Stage, Map = profile.Map,
+                var profile = PlayerProgress.Profile(f.Body);
+                UpdatePlayer(f.Sender, p => p with { Name = profile.Name, Progress = profile.Progress, Skin = profile.Skin, Scene = profile.Scene, Stage = profile.Stage, Map = profile.Map,
                     Motion = p.Scene == profile.Scene && p.Map == profile.Map ? p.Motion : new(),
                     HasMotion = p.Scene == profile.Scene && p.Map == profile.Map && p.HasMotion });
                 Invoke(() => RosterChanged?.Invoke());

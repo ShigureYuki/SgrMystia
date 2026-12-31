@@ -40,8 +40,8 @@ public partial class GuestGroupControllerPatch
     [HarmonyPrefix]
     public static void RefreshCurrentFundAndOrder_Prefix(GuestGroupController __instance)
     {
-        if (GuestRegistry.Mode(__instance) == GuestMode.Host && GuestRegistry.Of(__instance) is { State: GuestPhase.Seating } guest)
-            guest.State = GuestPhase.Seated;
+        if (GuestRegistry.Mode(__instance) == GuestMode.Host)
+            GuestRegistry.Of(__instance)?.Arrive();
     }
 
     /// <summary>主机入队收口。</summary>

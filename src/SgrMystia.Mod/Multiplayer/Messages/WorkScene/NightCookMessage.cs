@@ -21,9 +21,9 @@ public partial class NightCookMessage : MultiplayerMessage
     public override void OnReceivedDerived()
     {
         if (YuyukoGuestSync.IsSwallowedCooker(GridIndex)) return;
-        if (!PlayerManager.RecipeAvailable(RecipeId))
+        if (Food == null || !PlayerManager.RecipeAvailable(RecipeId) || !PlayerManager.FoodAvailable(Food.Id))
         {
-            Log.Error($"RecipeId {RecipeId} not available!");
+            Log.Error($"Recipe {RecipeId} or food {Food?.Id} not available!");
             return;
         }
         var recipe = RecipeId.RefRecipe();
@@ -33,8 +33,6 @@ public partial class NightCookMessage : MultiplayerMessage
             return;
         }
 
-        var food = Food.ToSellable();
-
         var cookerController = CookManager.GetCookerControllerByIndex(GridIndex);
         if (cookerController == null)
         {
@@ -42,7 +40,7 @@ public partial class NightCookMessage : MultiplayerMessage
             return;
         }
 
-        CookControllerPatch.SetCook_ReversePatch(cookerController, food, recipe, false);
+        CookControllerPatch.SetCook_ReversePatch(cookerController, Food.ToSellable(), recipe, false);
     }
 
     public static void Send(int gridIndex, SellableFood food, int recipeId) =>

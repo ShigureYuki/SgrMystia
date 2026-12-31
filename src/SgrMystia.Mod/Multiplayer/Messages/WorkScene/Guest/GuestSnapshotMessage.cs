@@ -27,12 +27,17 @@ public partial class GuestSnapshotMessage : MultiplayerMessage
     {
         var registry = GuestRegistry.Current;
         var guest = registry.Find(RuntimeId);
+        guest?.ObserveOrder(OrderSeq);
         if (SpawnInfo == null)
         {
             if (guest != null) new GuestLeaveMessage { RuntimeId = RuntimeId, Reason = LeaveReason.Force }.Apply(guest, true);
             return;
         }
-        guest ??= registry.Add(RuntimeId, GuestTrack.Replicated, SpawnInfo);
+        if (guest == null)
+        {
+            guest = registry.Add(RuntimeId, GuestTrack.Replicated, SpawnInfo);
+            guest.ObserveOrder(OrderSeq);
+        }
         if (guest.IsLeft) return;
         guest.Inbox.Clear();
         guest.Waited = -1;
@@ -53,8 +58,7 @@ public partial class GuestSnapshotMessage : MultiplayerMessage
         }
         else if (OrderSeq > guest.OrderSeq)
         {
-            guest.OrderSeq = OrderSeq;
-            guest.State = Phase == GuestPhase.Leaving ? GuestPhase.Leaving : GuestPhase.Eaten;
+            guest.RestoreAfterOrder(OrderSeq, Phase);
         }
     }
 

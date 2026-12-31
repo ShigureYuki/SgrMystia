@@ -97,6 +97,8 @@ public sealed class GuestRegistry : IScopeEnd
             Query(message.RuntimeId);
             return;
         }
+        if (message is GenerateOrderMessage order) guest.ObserveOrder(order.OrderSeq);
+        if (guest.IsLeft) return;
         if (message is GuestLeaveMessage)
         {
             guest.Inbox.Clear();

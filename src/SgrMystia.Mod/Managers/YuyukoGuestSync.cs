@@ -137,15 +137,14 @@ public static partial class YuyukoGuestSync
     private static GuestRecord Bind(int runtimeId)
     {
         var bound = GuestRegistry.Current.Add(runtimeId, GuestTrack.Scripted, null, body);
-        bound.State = GuestPhase.Manual;
+        bound.ResetScript(0);
         return bound;
     }
 
-    private static void SetState(GuestPhase state)
+    private static void ClearSlots()
     {
         guest.WillServeFood = null;
         guest.WillServeBeverage = null;
-        guest.State = state;
     }
 
     /// <summary>
@@ -227,12 +226,12 @@ public static partial class YuyukoGuestSync
                     if (pendingClear.OrderSeq >= guest.OrderSeq)
                     {
                         CancelOrder();
-                        guest.OrderSeq = pendingClear.OrderSeq;
+                        guest.ResetScript(pendingClear.OrderSeq);
                         if (body.AllOrdersCount > 0) GuestsManager.Instance.CleanOrderInfo(body);
                     }
                     pendingClear = null;
                 }
-                if (GameSession.IsRoomHost && pendingOrder != null
+                if (GameSession.IsRoomHost && pendingOrder != null && guest.State == GuestPhase.Manual
                     && PlayerManager.Peers.Keys.All(boundPeers.Contains))
                 {
                     var order = pendingOrder;
@@ -286,7 +285,7 @@ public static partial class YuyukoGuestSync
             case YuyukoGuestEvent.Order:
                 if (message.OrderSeq <= guest.OrderSeq) return true;
                 if (pendingOrder == null || body.DeskCode != message.DeskCode) return false;
-                if (message.OrderSeq != guest.OrderSeq + 1) return false;
+                if (guest.State != GuestPhase.Manual || message.OrderSeq != guest.OrderSeq + 1) return false;
                 OrderBase order = message.OrderType == OrderBase.OrderType.Normal
                     ? new GuestsManager.NormalOrder(body.GetAllGuests().ToArray().First(), message.FoodRequest,
                         message.BeverageRequest, message.DeskCode, message.NotShowInUI, message.FreeOrder)
@@ -324,7 +323,6 @@ public static partial class YuyukoGuestSync
         pendingCallback = null;
         localCompleted = null;
         hostCompleted = null;
-        guest.OrderSeq = seq;
         int generation = lifetime;
         int version = ++orderVersion;
         wrappedCallback = (System.Action<EvaluationResult>)(result => OnCompleted(generation, version, seq, result));
@@ -334,7 +332,8 @@ public static partial class YuyukoGuestSync
             GuestsManager.Instance.SetManualControllerOrderInternal(body, wrappedCallback, order);
         }
         finally { installing = false; }
-        SetState(GuestPhase.WaitingServe);
+        guest.ScriptOrder(seq);
+        ClearSlots();
         Log.Info($"Yuyuko order #{guest.RuntimeId}/{seq}: {order.Type}");
     }
 
@@ -401,7 +400,7 @@ public static partial class YuyukoGuestSync
     /// </summary>
     internal static void BeforePostEvaluation(GuestGroupController controller, EvaluationResult result)
     {
-        if (!IsBody(controller) || guest == null) return;
+        if (!IsBody(controller) || guest == null || !guest.Evaluate(guest.OrderSeq)) return;
         if (replayEvaluation != null) body.Mood = replayEvaluation.Mood;
         if (GameSession.IsRoomHost)
         {
@@ -416,7 +415,7 @@ public static partial class YuyukoGuestSync
             message.DamageMultiplier = YuyukoBossDataPatch.CurrentContext.dmgMultiplier;
             YuyukoGuestMessage.Send(message);
         }
-        SetState(GuestPhase.Evaluating);
+        ClearSlots();
     }
 
     /// <summary>
@@ -426,8 +425,8 @@ public static partial class YuyukoGuestSync
     private static void ReplayEvaluation(YuyukoGuestMessage message)
     {
         var order = body.PeekOrders();
-        var food = message.Food.ToSellable();
-        var beverage = message.Beverage.ToSellable();
+        var food = message.Food?.Resolve(order.ServFood ?? order.ServedFoodInAir);
+        var beverage = message.Beverage?.Resolve(order.ServBeverage ?? order.ServedBeverageInAir);
         ServeSlots.SettleOnEvaluate(guest, food, beverage);
         ServeSlots.ClosePanel(body.DeskCode, guest, returnLocal: false);
         order.ServFood = food;
@@ -483,7 +482,8 @@ public static partial class YuyukoGuestSync
     {
         var callback = orderCallback;
         orderCallback = null;
-        SetState(GuestPhase.Manual);
+        guest.ResetScript(guest.OrderSeq);
+        ClearSlots();
         callback?.Invoke(result);
     }
 
@@ -509,7 +509,8 @@ public static partial class YuyukoGuestSync
         {
             guest.Inbox.Clear();
             if (body != null) ServeSlots.ClosePanel(body.DeskCode, guest, returnLocal: true);
-            SetState(GuestPhase.Manual);
+            guest.ResetScript(guest.OrderSeq);
+            ClearSlots();
         }
         pendingOrder = null;
         pendingCallback = null;

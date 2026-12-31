@@ -96,6 +96,7 @@ static partial class Checks
         await Stages();
         await StationaryHostSnapshot();
         await PlayerLocations();
+        await RoomMenuChecks();
         await Lan();
         await LargeSnapshots();
         await Isolation();

@@ -184,7 +184,7 @@ public sealed partial class Server : IAsyncDisposable
                 };
                 p.Room = activeRoom.Id;
                 p.Player = p.Player with { Membership = checked(++nextMembership) };
-                p.Wire.Send(new(Kind.Welcome, Protocol.Pack(CaptureUpdate(p)), newUid));
+                p.Wire.Send(new(Kind.Welcome, PlayerProgress.Roster(CaptureUpdate(p)), newUid));
                 foreach (var body in welcomeMessages)
                     p.Wire.Send(new(Kind.Data, body, Type: (ushort)GameMessageType.Chat, Route: Route.Session));
                 Publish(p);
@@ -204,7 +204,7 @@ public sealed partial class Server : IAsyncDisposable
                     p.Player = p.Player with { Motion = motion, HasMotion = true,
                         Map = p.Player.Scene == Scene.DayScene ? motion.Map : MapLabel.Unknown };
                     if (mapChanged)
-                        Broadcast(new(Kind.Profile, Protocol.Pack(p.Player with { Resources = null, Motion = new(), HasMotion = false }), p.Player.Uid), p);
+                        Broadcast(new(Kind.Profile, PlayerProgress.Profile(p.Player with { Resources = null, Motion = new(), HasMotion = false }), p.Player.Uid), p);
                     byte[]? dayMotionBytes = null;
                     foreach (var target in peers.Where(x => x != p && x.Player != null && CanSeeMotion(p, x)))
                     {
@@ -215,17 +215,17 @@ public sealed partial class Server : IAsyncDisposable
                     }
                     break;
                 case Kind.Profile:
-                    var profile = Protocol.Read<Player>(f.Body); Protocol.Validate(profile, false);
+                    var profile = PlayerProgress.Profile(f.Body); Protocol.Validate(profile, false);
                     if (peers.Any(x => x != p && x.Player != null && string.Equals(x.Player.Name, profile.Name, StringComparison.OrdinalIgnoreCase))) throw new NetworkException(NetworkErrorCode.DuplicateName);
                     bool changedScene = p.Player.Scene != profile.Scene;
-                    var updated = p.Player with { Name = profile.Name, Skin = profile.Skin, Scene = profile.Scene, Stage = profile.Stage };
+                    var updated = p.Player with { Name = profile.Name, Progress = profile.Progress, Skin = profile.Skin, Scene = profile.Scene, Stage = profile.Stage };
                     if (changedScene) updated = updated with { Map = MapLabel.Unknown, Motion = new(), HasMotion = false };
                     if (!CanStore(p, updated)) throw new NetworkException(NetworkErrorCode.SessionDataBudgetExceeded);
                     if (p.Player.Name != updated.Name)
                         Log(ServerLogLevel.Info, $"[玩家] {ServerLogEntry.Player(p.Player.Uid, p.Player.Name)}将名字改为{ServerLogEntry.Quote(updated.Name)}。");
                     p.Player = updated;
                     if (changedScene) Publish();
-                    else Broadcast(new(Kind.Profile, Protocol.Pack(p.Player with { Resources = null, Motion = new(), HasMotion = false }), p.Player.Uid), p);
+                    else Broadcast(new(Kind.Profile, PlayerProgress.Profile(p.Player with { Resources = null, Motion = new(), HasMotion = false }), p.Player.Uid), p);
                     break;
                 case Kind.Data: RouteMessage(p, f); break;
                 default: throw new InvalidDataException("Unexpected message");
@@ -386,7 +386,7 @@ public sealed partial class Server : IAsyncDisposable
 
     private Snapshot Capture(Peer? viewer) => new()
     {
-        MaxPlayers = activeRoom?.MaxPlayers ?? maxPlayers,
+        MaxPlayers = maxPlayers,
         Room = activeRoom is { } room
             ? room with { Members = peers.Where(p => p.Player != null).Select(p => VisiblePlayer(p, viewer)).ToArray() }
             : null
@@ -402,7 +402,7 @@ public sealed partial class Server : IAsyncDisposable
     private void Publish(Peer? except = null)
     {
         if (Volatile.Read(ref stopping) != 0) return;
-        foreach (var p in peers.Where(p => p.Player != null && p != except)) p.Wire.Send(new(Kind.Snapshot, Protocol.Pack(CaptureUpdate(p))));
+        foreach (var p in peers.Where(p => p.Player != null && p != except)) p.Wire.Send(new(Kind.Snapshot, PlayerProgress.Roster(CaptureUpdate(p))));
     }
 
     private Snapshot CaptureUpdate(Peer viewer)

@@ -62,8 +62,8 @@ public partial class SellableFood
             Type = Sellable.SellableType.Food,
             Id = sellable.Id,
             Level = sellable.level,
-            ModifierIds = sellable.modifier,
-            AdditiveTags = sellable.additiveTags.ToArray()
+            ModifierIds = sellable.modifier ?? System.Array.Empty<int>(),
+            AdditiveTags = sellable.additiveTags == null ? [] : sellable.additiveTags.ToArray()
         };
         if (NightScene.CookingUtility.CookSystemManager.Instance?.GetCooker(sellable, out var cooker) is true)
         {
@@ -88,16 +88,12 @@ public partial class SellableFood
             && (a.AdditiveTags ?? []).SequenceEqual(b.AdditiveTags ?? []);
     }
 
-    public Sellable GetFromLocal()
-    {
-        var storedFoods = GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance.GetStoredFoods();
-        var matchingFood = from food in storedFoods.ToArray()
-                           where food.Id == Id &&
-                                 food.level == Level &&
-                                 food.modifier.SequenceEqual(ModifierIds) &&
-                                 food.additiveTags.ToArray().SequenceEqual(AdditiveTags.ToArray())
-                           select food;
+    // ToSellable 会创建 GUID 并登记厨具。比对、拒绝和重复回放都不能重新登记。
+    public bool Matches(Sellable item) => item != null && ContentEquals(this, FromSellable(item));
 
-        return matchingFood.FirstOrDefault();
-    }
+    public Sellable Resolve(Sellable existing) => Matches(existing) ? existing : ToSellable();
+
+    public Sellable GetFromLocal() =>
+        GameData.RunTime.NightSceneUtility.IzakayaConfigure.Instance?.GetStoredFoods()
+            ?.ToArray().FirstOrDefault(Matches);
 }

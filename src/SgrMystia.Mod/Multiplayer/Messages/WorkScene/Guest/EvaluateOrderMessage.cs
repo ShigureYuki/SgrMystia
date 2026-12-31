@@ -29,12 +29,12 @@ public partial class EvaluateOrderMessage : MultiplayerMessage, IGuestEvent
     public bool Apply(GuestRecord guest, bool force)
     {
         if (OrderSeq < guest.OrderSeq || guest.State is GuestPhase.Evaluating or GuestPhase.Eaten or GuestPhase.Left) return true;
-        if (OrderSeq > guest.OrderSeq || guest.State != GuestPhase.WaitingServe) return force;
+        if (!guest.CanServe(OrderSeq)) return force;
         var controller = guest.Controller;
         var order = guest.CurrentOrder;
         if (order == null) return true;
-        var food = Food?.ToSellable();
-        var beverage = Beverage?.ToSellable();
+        var food = Food?.Resolve(order.ServFood ?? order.ServedFoodInAir);
+        var beverage = Beverage?.Resolve(order.ServBeverage ?? order.ServedBeverageInAir);
         ServeSlots.SettleOnEvaluate(guest, food, beverage);
         ServeSlots.ClosePanel(guest.DeskCode, guest, returnLocal: false);
         guest.WillServeFood = null;
@@ -46,8 +46,7 @@ public partial class EvaluateOrderMessage : MultiplayerMessage, IGuestEvent
         ServeSlots.UpdateDesk(guest.DeskCode, food, GameData.Core.Collections.Sellable.SellableType.Food);
         ServeSlots.UpdateDesk(guest.DeskCode, beverage, GameData.Core.Collections.Sellable.SellableType.Beverage);
         guest.FinalEval = EvalResult;
-        guest.State = GuestPhase.Evaluating;
-        GuestsManager.Instance.EvaluateOrder(controller, false);
+        if (guest.Evaluate(OrderSeq)) GuestsManager.Instance.EvaluateOrder(controller, false);
         return true;
     }
 
@@ -81,12 +80,11 @@ public partial class EvaluateOrderMessage : MultiplayerMessage, IGuestEvent
         var guest = GuestRegistry.Of(controller);
         if (guest is not { EvalPending: true }) return;
         guest.EvalPending = false;
+        if (!guest.Evaluate(guest.OrderSeq)) return;
         var order = controller.PeekOrders();
         guest.WillServeFood = null;
         guest.WillServeBeverage = null;
         ServeSlots.SettleOnEvaluate(guest, order.ServFood, order.ServBeverage);
-        if (guest.State != GuestPhase.WaitingServe) Log.Warning($"Guest {guest} evaluated from unexpected phase");
-        guest.State = GuestPhase.Evaluating;
         new EvaluateOrderMessage
         {
             RuntimeId = guest.RuntimeId,

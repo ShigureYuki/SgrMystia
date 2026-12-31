@@ -13,8 +13,8 @@ namespace SgrMystia.Multiplayer.Guests;
 /// </summary>
 public static class ServeSlots
 {
-    public static bool Same(Sellable a, Sellable b) =>
-        a != null && b != null && SellableFood.ContentEquals(SellableFood.FromSellable(a), SellableFood.FromSellable(b));
+    // 本端物品归属看原版实例。内容相同的两份菜可以分别属于两名玩家。
+    public static bool Same(Sellable a, Sellable b) => a != null && b != null && a.Pointer == b.Pointer;
 
     public static void UpdateDesk(int deskCode, Sellable sellable, Sellable.SellableType type)
     {
@@ -68,58 +68,61 @@ public static class ServeSlots
     }
 
     /// <summary>
-    /// 评价时：已上桌的本端物品视为交出，其余放入的退回。已确认但未上桌的仍在等主机拒绝，保留以便退回。
+    /// 评价时：已上桌的本端物品视为交出，其余放入的退回。待裁定的物品只由对应订单的回执结算。
     /// </summary>
     public static void SettleOnEvaluate(GuestRecord guest, Sellable food, Sellable beverage)
     {
         if (Same(guest.ClaimFood, food)) guest.ClaimFood = null;
         if (Same(guest.ClaimBeverage, beverage)) guest.ClaimBeverage = null;
         ReturnClaims(guest);
-        if (Same(guest.ConfirmedFood, food)) guest.ConfirmedFood = null;
-        if (Same(guest.ConfirmedBeverage, beverage)) guest.ConfirmedBeverage = null;
     }
 
     /// <summary>他人的上菜变更以本端物品为基准（替换或取消），本端物品已转到对方托盘。</summary>
-    public static void OnRemoteChange(GuestRecord guest, Sellable.SellableType type, Sellable basedOn)
+    public static void OnRemoteChange(GuestRecord guest, Sellable.SellableType type, SellableFood basedOn)
     {
-        if (Same(guest.Claim(type), basedOn)) guest.SetClaim(type, null);
+        if (Same(guest.Slot(type), guest.Claim(type)) && basedOn?.Matches(guest.Claim(type)) == true) guest.SetClaim(type, null);
     }
 
     /// <summary>
     /// 主机拒绝本端的放入或确认：仍记在本端名下的物品退回托盘，避免重复退回。
     /// 被拒的确认属于当前订单时，撤下原版已写入本地订单（含投掷中）的该物品。
     /// </summary>
-    public static void OnRejected(GuestRecord guest, Sellable.SellableType type, Sellable item, bool confirm, bool currentOrder)
+    public static void OnRejected(GuestRecord guest, Sellable.SellableType type, SellableFood item, bool confirm, int seq)
     {
         var food = type == Sellable.SellableType.Food;
+        var currentOrder = seq == guest.OrderSeq;
+        var order = guest.CurrentOrder;
+        var delivered = food ? guest.FoodDelivered : guest.BeverageDelivered;
         Sellable owned = null;
-        if (Same(guest.Claim(type), item))
+        if (guest.PendingServes.TryGetValue((seq, food), out var pending) && item.Matches(pending))
+        {
+            // 放入失败会先收到放入拒绝。若仅确认被拒且房主已有结果，
+            // 该物品已被另一玩家代为确认，不能再退一份。
+            if (!confirm || (currentOrder && !delivered))
+                owned = pending;
+            guest.PendingServes.Remove((seq, food));
+        }
+        else if (currentOrder && !confirm && item.Matches(guest.Claim(type)))
         {
             owned = guest.Claim(type);
             guest.SetClaim(type, null);
+            // 同菜可能是别人放入的。只撤下本机从托盘取走的那个实例。
+            if (Same(guest.Slot(type), owned))
+            {
+                guest.SetSlot(type, null);
+                UpdatePanel(guest.DeskCode, null, type, true);
+                UpdateDesk(guest.DeskCode, order == null ? null : food ? order.ServFood : order.ServBeverage, type);
+            }
         }
-        else if (Same(food ? guest.ConfirmedFood : guest.ConfirmedBeverage, item))
+        if (currentOrder && confirm && order != null && !delivered)
         {
-            owned = food ? guest.ConfirmedFood : guest.ConfirmedBeverage;
-            if (food) guest.ConfirmedFood = null;
-            else guest.ConfirmedBeverage = null;
-        }
-        var order = guest.CurrentOrder;
-        if (currentOrder && !confirm && Same(guest.Slot(type), item))
-        {
-            guest.SetSlot(type, null);
-            UpdatePanel(guest.DeskCode, null, type, true);
-            UpdateDesk(guest.DeskCode, order == null ? null : food ? order.ServFood : order.ServBeverage, type);
-        }
-        if (currentOrder && confirm && order != null)
-        {
-            if (food && (Same(order.ServFood, item) || Same(order.ServedFoodInAir, item)))
+            if (food && (item.Matches(order.ServFood) || item.Matches(order.ServedFoodInAir)))
             {
                 order.ServFood = null;
                 order.ServedFoodInAir = null;
                 UpdateDesk(guest.DeskCode, guest.Slot(type), type);
             }
-            else if (!food && (Same(order.ServBeverage, item) || Same(order.ServedBeverageInAir, item)))
+            else if (!food && (item.Matches(order.ServBeverage) || item.Matches(order.ServedBeverageInAir)))
             {
                 order.ServBeverage = null;
                 order.ServedBeverageInAir = null;

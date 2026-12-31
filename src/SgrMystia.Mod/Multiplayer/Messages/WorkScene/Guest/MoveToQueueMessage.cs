@@ -23,7 +23,7 @@ public partial class MoveToQueueMessage : MultiplayerMessage, IGuestEvent
     /// </summary>
     public bool Apply(GuestRecord guest, bool force)
     {
-        if (guest.State != GuestPhase.Constructed || guest.Controller == null) return true;
+        if (!guest.CanQueue || guest.Controller == null) return true;
         if (!GuestGroupController.CanQueue(guest.Controller.guestInstances.Length))
         {
             if (!force) return false;
@@ -38,8 +38,7 @@ public partial class MoveToQueueMessage : MultiplayerMessage, IGuestEvent
     {
         var guest = GuestRegistry.Of(controller);
         if (guest == null) return;
-        if (guest.State != GuestPhase.Constructed) Log.Warning($"Guest {guest} queued from unexpected phase");
-        guest.State = GuestPhase.Queued;
+        if (!guest.Queue()) return;
         new MoveToQueueMessage { RuntimeId = guest.RuntimeId, TryToJumpQueue = tryToJumpQueue }.Enqueue();
     }
 }

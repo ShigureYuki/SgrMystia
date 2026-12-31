@@ -31,7 +31,7 @@ public static class DebugCommands
             }
             ctx.Log($"Killing guest {guest}");
             if (GameSession.IsRoomHost) GuestLeaveMessage.Send(guest, LeaveReason.Force, GuestGroupController.LeaveType.Fading);
-            guest.State = GuestPhase.Left;
+            else guest.Leave();
             GuestReplay.ForceCleanup(guest.Controller);
         });
         debugCmd.AddCommand(killCmd);

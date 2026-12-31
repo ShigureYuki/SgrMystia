@@ -85,7 +85,7 @@ public class Plugin : BasePlugin
     {
         if (GameFlow.ShouldSkipAction || !Multiplayer.GameSession.IsRoomHost) return;
         var beverage = Multiplayer.Guests.GuestRegistry.Of(controller)?.CurrentOrder?.ServBeverage;
-        if (beverage != null) Multiplayer.Messages.ConfirmServeMessage.Local(controller, null, beverage);
+        if (beverage != null) Multiplayer.Messages.ConfirmServeMessage.Local(controller, null, beverage, automatic: true);
     }
 
     public int ServeDesk => Patch.WorkSceneServePannelPatch.PanelDeskCode;

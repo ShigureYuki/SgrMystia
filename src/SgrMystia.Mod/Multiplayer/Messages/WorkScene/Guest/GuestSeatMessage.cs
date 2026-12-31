@@ -24,7 +24,7 @@ public partial class GuestSeatMessage : MultiplayerMessage, IGuestEvent
     /// </summary>
     public bool Apply(GuestRecord guest, bool force)
     {
-        if (guest.State is not (GuestPhase.Constructed or GuestPhase.Queued)) return true;
+        if (!guest.CanSeat) return true;
         if (guest.Controller == null) return force;
         if (!DeskAvailable(guest.Controller))
         {
@@ -46,9 +46,7 @@ public partial class GuestSeatMessage : MultiplayerMessage, IGuestEvent
         var guest = GuestRegistry.Of(controller);
         if (guest == null) return;
         var fromQueue = guest.State == GuestPhase.Queued;
-        if (guest.State is not (GuestPhase.Constructed or GuestPhase.Queued))
-            Log.Warning($"Guest {guest} seated from unexpected phase");
-        guest.State = GuestPhase.Seating;
+        if (!guest.Seat()) return;
         new GuestSeatMessage { RuntimeId = guest.RuntimeId, DeskCode = controller.DeskCode, FromQueue = fromQueue }.Enqueue();
     }
 }

@@ -27,8 +27,16 @@ public partial class StoreSellableMessage : MultiplayerMessage
     protected override bool OnSendLogOnlyMessage => true;
     protected override bool OnReceiveLogOnlyMessage => true;
 
+    [DiscardOnStory]
+    [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
+        var cookerController = CookManager.GetCookerControllerByIndex(GridIndex);
+        if (cookerController == null)
+        {
+            Log.Warning($"Failed to find CookerController with GridIndex={GridIndex}");
+            return;
+        }
         Sellable sellable;
         switch (FoodType)
         {
@@ -41,12 +49,6 @@ public partial class StoreSellableMessage : MultiplayerMessage
             default:
                 Log.Error($"StoreSellableMessage.OnReceived called with unsupported FoodType: {FoodType}");
                 return;
-        }
-        var cookerController = CookManager.GetCookerControllerByIndex(GridIndex);
-        if (cookerController == null)
-        {
-            Log.Warning($"Failed to find CookerController with GridIndex={GridIndex}");
-            return;
         }
         CookControllerPatch.Store_ReversePatch(cookerController, sellable);
     }

@@ -234,6 +234,10 @@
       <HintPath>$(BepInExPath)\interop\DEYU.AdaptiveUISystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="DEYU.AlignedList">
+      <HintPath>$(BepInExPath)\interop\DEYU.AlignedList.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="MemoryPack.Core">
       <HintPath>$(NuGetPackageRoot)memorypack\1.21.4\lib\netstandard2.0\MemoryPack.Core.dll</HintPath>
       <Private>False</Private>

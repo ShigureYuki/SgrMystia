@@ -64,7 +64,7 @@ public static partial class InGameConsole
         _pager.Open(pages, showPage, showBoundary);
 
     /// <summary>控制台打开，或在本帧刚关闭（提交的回车不应再触发其他快捷键）。</summary>
-    public static bool HasKeyboardFocus => _open || _closedFrame == Time.frameCount;
+    public static bool HasKeyboardFocus => RoomMenu.BlocksInput || _open || _closedFrame == Time.frameCount;
     private static int _closedFrame = -1;
 
     private static string HistoryFilePath => Path.Combine(BepInEx.Paths.ConfigPath, ConfigManager.ConsoleHistoryFile.Value);
@@ -223,6 +223,7 @@ public static partial class InGameConsole
 
     private static string? OpenKeyText()
     {
+        if (RoomMenu.BlocksInput) return null;
         if (Hotkeys.OpenCommand.WasPressedThisFrame()) return "/";
         if (Hotkeys.OpenChat.WasPressedThisFrame()) return "";
         return null;

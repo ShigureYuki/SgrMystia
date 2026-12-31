@@ -1,6 +1,8 @@
 using HarmonyLib;
 
 using GameData.Core.Collections;
+using GameData.RunTime.Common;
+using SgrMystia.Multiplayer;
 using GameData.RunTime.NightSceneUtility;
 using NightScene.UI.GuestManagementUtility;
 
@@ -44,11 +46,38 @@ public partial class WorkSceneServePannelPatch
     /// <summary>关闭面板即确认上桌。强制关闭（顾客离开、评价重放）经 <see cref="Bypass"/> 放行。</summary>
     [HarmonyPatch(nameof(WorkSceneServePannel.OnPanelClose))]
     [HarmonyPrefix]
-    public static void OnPanelClose_Prefix(WorkSceneServePannel __instance)
+    public static void OnPanelClose_Prefix(WorkSceneServePannel __instance, out PendingConsumption __state)
     {
         instanceRef = null;
+        __state = null;
         if (Bypass.Active(__instance)) return;
-        ConfirmServeMessage.Local(__instance.currentGuestController, __instance.willServeFood, __instance.willServeBeverage);
+        var food = __instance.willServeFood;
+        var beverage = __instance.willServeBeverage;
+        if (ConfirmServeMessage.Local(__instance.currentGuestController, food, beverage) && GameSession.IsRoomClient)
+        {
+            var tracker = StatusTracker.Instance;
+            __state = new(tracker.bussinessFoodConsumes.Count, food?.Id,
+                tracker.bussinessBeverageConsumes.Count, beverage?.Id);
+        }
+    }
+
+    public sealed record PendingConsumption(int Foods, int? Food, int Beverages, int? Beverage);
+
+    // 原版关面板会立即写入本机消耗表。客机只撤销本次新增的这两项，等房主逐槽确认再记入。
+    // 房主本地上菜、单机、剧情和强制关窗均保留原版行为。
+    [HarmonyPatch(nameof(WorkSceneServePannel.OnPanelClose))]
+    [HarmonyPostfix]
+    public static void OnPanelClose_Postfix(PendingConsumption __state)
+    {
+        if (__state == null) return;
+        var tracker = StatusTracker.Instance;
+        Undo(tracker.bussinessFoodConsumes, __state.Foods, __state.Food);
+        Undo(tracker.bussinessBeverageConsumes, __state.Beverages, __state.Beverage);
+
+        static void Undo(Il2CppSystem.Collections.Generic.List<int> items, int start, int? id)
+        {
+            if (id.HasValue && items.Count > start && items[start] == id.Value) items.RemoveAt(start);
+        }
     }
 
     /// <summary>

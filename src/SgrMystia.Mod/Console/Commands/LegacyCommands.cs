@@ -57,15 +57,17 @@ internal static class LegacyCommands
         return point;
     }
 
-    private static void Teleport(InvocationContext ctx, string name)
+    private static void Teleport(InvocationContext ctx, string name) => Teleport(name, text => ctx.Log(text));
+
+    internal static void Teleport(string name, Action<string> report)
     {
-        if (!GameFlow.IsPureDay) { ctx.Log("仅限白天自由行动时传送"); return; }
+        if (!GameFlow.IsPureDay) { report("仅限白天自由行动时传送"); return; }
         var peers = PlayerManager.Peers.Values;
         var matches = peers.Where(p => p.Uid.ToString() == name).ToArray();
         if (matches.Length == 0) matches = peers.Where(p => p.Id == name).ToArray();
         if (matches.Length == 0) matches = peers.Where(p => p.Skin?.MatchesName(name) == true).ToArray();
         if (matches.Length != 1 || !matches[0].HasMotion || matches[0].Scene != Common.UI.Scene.DayScene)
-        { ctx.Log("请指定白天在线队友的 UID"); return; }
+        { report("请指定白天在线队友的 UID"); return; }
         var peer = matches[0];
         var target = peer.NetworkState.Motion.Map;
         if (target == MapLabel.Unknown) return;
@@ -80,7 +82,7 @@ internal static class LegacyCommands
         if (PlayerManager.LocalMapLabel == target) { Finish(); return; }
         var map = target.ToMapKey();
         var travel = GuideMapControllerPatch.GetTravelCount(PlayerManager.LocalMapLabel.ToMapKey(), map);
-        if (travel == null) { ctx.Log("请先打开一次地图页面"); return; }
+        if (travel == null) { report("请先打开一次地图页面"); return; }
         DayScene.SceneManager.Instance.SwapMap(map, map, travel.Value, false, false, onSwapFinish: (Action)Finish);
     }
 }

@@ -38,9 +38,9 @@ public class CookControllerPatch
 
     [HarmonyPatch(nameof(CookController.SetCook))]
     [HarmonyPostfix]
-    public static void SetCook_Postfix(CookController __instance, Sellable thisResult, Recipe recipe, bool thisCouldReturnIngredients)
+    public static void SetCook_Postfix(CookController __instance, Sellable thisResult, Recipe recipe, bool __runOriginal)
     {
-        if (YuyukoGuestSync.IsSwallowedCooker(__instance.GridIndex)) return;
+        if (!__runOriginal) return;
         if (GameFlow.ShouldSkipAction) return;
         var gridIndex = __instance.GridIndex;
         var recipeId = recipe.Id;

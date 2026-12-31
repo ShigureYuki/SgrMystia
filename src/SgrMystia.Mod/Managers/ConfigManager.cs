@@ -28,6 +28,8 @@ public static class ConfigManager
     public static ConfigEntry<int> ConsoleHistorySize;
     public static ConfigEntry<string> ConsoleHistoryFile;
     public static ConfigEntry<int> MaxPlayers;
+    public static ConfigEntry<string> RecentHosts;
+    public static ConfigEntry<bool> Advertise;
     public static ConfigEntry<int> DefaultPort;
     public static ConfigEntry<bool> EnableIPv6;
     public static ConfigEntry<string> LocaleOverride;
@@ -82,6 +84,8 @@ public static class ConfigManager
                 "Maximum number of players allowed (including host)\n最大玩家数（含主机）",
                 new BepInEx.Configuration.AcceptableValueRange<int>(1, 256)));
 
+        RecentHosts = Config.Bind("Multiplayer", "RecentHosts", "", "Recently joined servers");
+        Advertise = Config.Bind("Multiplayer", "Advertise", true, "Respond to LAN discovery on UDP 40816");
         DefaultPort = Config.Bind("Multiplayer", "DefaultPort", 40815,
             new BepInEx.Configuration.ConfigDescription(
                 "Default TCP port for hosting a server\n主机默认 TCP 端口",

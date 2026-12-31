@@ -31,9 +31,9 @@ public partial class ServeSellableMessage : MultiplayerMessage, IGuestEvent
     public bool Apply(GuestRecord guest, bool force)
     {
         if (OrderSeq > guest.OrderSeq) return force && guest.Track != GuestTrack.Scripted;
-        if (OrderSeq < guest.OrderSeq || guest.State != GuestPhase.WaitingServe) return true;
+        if (!guest.CanServe(OrderSeq)) return true;
         var requested = Requested?.ToSellable();
-        ServeSlots.OnRemoteChange(guest, SellableType, BasedOn?.ToSellable());
+        ServeSlots.OnRemoteChange(guest, SellableType, BasedOn);
         guest.SetSlot(SellableType, requested);
         ServeSlots.UpdatePanel(guest.DeskCode, requested, SellableType, canCancel: true);
         ServeSlots.UpdateDesk(guest.DeskCode, requested, SellableType);
@@ -43,26 +43,21 @@ public partial class ServeSellableMessage : MultiplayerMessage, IGuestEvent
     private void Arbitrate()
     {
         var guest = GuestRegistry.Current.Find(RuntimeId);
-        var requested = Requested?.ToSellable();
-        var basedOn = BasedOn?.ToSellable();
         var order = guest?.CurrentOrder;
         var food = SellableType == Sellable.SellableType.Food;
         var slot = guest?.Slot(SellableType);
         // 已确认上桌、正在投掷，或请求所依据的内容与当前槽位不同（被他人抢先），均拒绝。
-        bool accepted = guest != null && order != null && guest.State == GuestPhase.WaitingServe && OrderSeq == guest.OrderSeq
+        bool accepted = guest != null && order != null && guest.CanServe(OrderSeq)
             && (food ? order.ServFood ?? order.ServedFoodInAir : order.ServBeverage ?? order.ServedBeverageInAir) == null
-            && (slot == null || ServeSlots.Same(slot, requested) || ServeSlots.Same(slot, basedOn));
+            && SellableFood.ContentEquals(SellableFood.FromSellable(slot), BasedOn);
         if (!accepted)
         {
-            Log.Warning($"Serve #{RuntimeId}/{OrderSeq} {requested?.Text?.BriefName ?? "cancel"} from {SenderUid} rejected, slot has {slot?.Text?.BriefName}");
-            if (requested != null)
-                ServeRejectMessage.Send(SenderUid, RuntimeId, OrderSeq, false, food ? requested : null, food ? null : requested);
+            Log.Warning($"Serve #{RuntimeId}/{OrderSeq} {Requested?.Id.ToString() ?? "cancel"} from {SenderUid} rejected, slot has {slot?.Text?.BriefName}");
+            if (Requested != null)
+                ServeRejectMessage.Send(SenderUid, RuntimeId, OrderSeq, false, food ? Requested : null, food ? null : Requested);
             return;
         }
-        ServeSlots.OnRemoteChange(guest, SellableType, basedOn);
-        guest.SetSlot(SellableType, requested);
-        ServeSlots.UpdatePanel(guest.DeskCode, requested, SellableType, canCancel: true);
-        ServeSlots.UpdateDesk(guest.DeskCode, requested, SellableType);
+        Apply(guest, false);
         new ServeSellableMessage
         {
             RuntimeId = RuntimeId,

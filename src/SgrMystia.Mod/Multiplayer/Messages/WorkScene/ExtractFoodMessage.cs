@@ -20,7 +20,9 @@ public partial class ExtractFoodMessage : MultiplayerMessage
     [CheckScene(Common.UI.Scene.WorkScene)]
     public override void OnReceivedDerived()
     {
-        IzakayaConfigure.Instance?.RemoveStoredFood(Food.GetFromLocal());
+        var stored = Food?.GetFromLocal();
+        if (stored == null) return;
+        IzakayaConfigure.Instance.RemoveStoredFood(stored);
         WorkSceneStoragePannelPatch.instanceRef?.UpdateFoodField();
         WorkSceneStoragePannelPatch.instanceRef?.m_FoodsGroup?.UpdateElements();
     }

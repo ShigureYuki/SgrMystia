@@ -410,8 +410,8 @@ public partial class GuestsManagerPatch
     public static bool MainOrderCycle_Prefix(GuestGroupController toCycle)
     {
         var mode = GuestRegistry.Mode(toCycle);
-        if (mode is GuestMode.Host or GuestMode.Client && GuestRegistry.Of(toCycle) is { State: GuestPhase.Evaluating } guest)
-            guest.State = GuestPhase.Eaten;
+        if (mode is GuestMode.Host or GuestMode.Client)
+            GuestRegistry.Of(toCycle)?.FinishEating();
         return mode == GuestMode.Client ? SkipOriginal : RunOriginal;
     }
 
@@ -528,8 +528,7 @@ public partial class GuestsManagerPatch
                 return RunOriginal;
             case GuestMode.Client:
                 // 吃完付款离开被截住：断线时据此补上离桌。
-                if (GuestRegistry.Of(toLeave) is { State: GuestPhase.Evaluating or GuestPhase.Eaten } guest)
-                    guest.State = GuestPhase.Leaving;
+                GuestRegistry.Of(toLeave)?.AwaitDeparture();
                 return SkipOriginal;
             default:
                 return RunOriginal;

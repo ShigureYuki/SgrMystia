@@ -19,12 +19,12 @@ public partial class GuestQueryMessage : MultiplayerMessage
         var guest = GuestRegistry.Current.Find(RuntimeId);
         var controller = guest?.Controller;
         var snapshot = new GuestSnapshotMessage { RuntimeId = RuntimeId, Phase = GuestPhase.Left, WireTargetUid = SenderUid };
+        snapshot.OrderSeq = guest?.OrderSeq ?? 0;
         if (controller != null && guest.Track == GuestTrack.Replicated && !guest.IsLeft && controller.HaveNotLeft())
         {
             snapshot.SpawnInfo = guest.SpawnInfo;
             snapshot.Phase = guest.State;
             snapshot.DeskCode = controller.DeskCode;
-            snapshot.OrderSeq = guest.OrderSeq;
             if (guest.State == GuestPhase.WaitingServe && guest.CurrentOrder is { } order)
             {
                 snapshot.Order = GenerateOrderMessage.From(guest, GuestsManager.OrderGenerationResult.Succeed, null, order);

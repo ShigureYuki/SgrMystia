@@ -49,8 +49,8 @@ public partial class GenerateOrderMessage : MultiplayerMessage, IGuestEvent
             GuestRegistry.Current.Query(RuntimeId);
             return true;
         }
-        if (guest.State is GuestPhase.Seating or GuestPhase.Evaluating or GuestPhase.WaitingServe && !force) return false;
-        if (guest.State == GuestPhase.Seating) GuestReplay.Arrive(guest);
+        if (guest.State == GuestPhase.Seating && force) GuestReplay.Arrive(guest);
+        if (!guest.CanOrder(OrderSeq, force)) return force || guest.IsLeft;
         var manager = GuestsManager.Instance;
         guest.FinalEval = GuestGroupController.EvaluationResult.Null;
         guest.PendingOrder = new GeneratedOrderInfo
@@ -61,18 +61,29 @@ public partial class GenerateOrderMessage : MultiplayerMessage, IGuestEvent
             Fund = Fund,
             RemainOrderCount = RemainOrderCount,
         };
-        if (guest.State == GuestPhase.Seated) manager.FirstOrder(controller);
-        else
+        try
         {
-            manager.Register(manager.CanPlayerRepellGuest, controller);
-            manager.GenerateOrderSession(controller, true);
+            if (guest.State == GuestPhase.Seated) manager.FirstOrder(controller);
+            else
+            {
+                manager.Register(manager.CanPlayerRepellGuest, controller);
+                manager.GenerateOrderSession(controller, true);
+            }
         }
-        guest.PendingOrder = null;
-        guest.OrderSeq = OrderSeq;
+        finally { guest.PendingOrder = null; }
+        Commit(guest, OrderSeq, OverrideResult ?? Result, force);
+        return true;
+    }
+
+    private static bool Commit(GuestRecord guest, int seq, GuestsManager.OrderGenerationResult result, bool catchUp)
+    {
+        if (!guest.Order(seq, result == GuestsManager.OrderGenerationResult.Succeed, catchUp))
+        {
+            Log.Warning($"Guest {guest} ignored order {seq}");
+            return false;
+        }
         guest.WillServeFood = null;
         guest.WillServeBeverage = null;
-        guest.State = (OverrideResult ?? Result) == GuestsManager.OrderGenerationResult.Succeed
-            ? GuestPhase.WaitingServe : GuestPhase.Leaving;
         return true;
     }
 
@@ -96,16 +107,10 @@ public partial class GenerateOrderMessage : MultiplayerMessage, IGuestEvent
     {
         var guest = GuestRegistry.Of(controller);
         if (guest == null || guest.Track != GuestTrack.Replicated) return;
-        if (guest.State is not (GuestPhase.Seated or GuestPhase.Eaten))
-            Log.Warning($"Guest {guest} ordered from unexpected phase");
         // 稀客的资金不足判定在内部订单生成之后，这里用无副作用的同等计算预测。
         GuestsManager.OrderGenerationResult? overrideResult = controller.ControllType == GuestsManager.GuestType.Special
             ? CheckRemainingFund(result, controller) : null;
-        guest.OrderSeq++;
-        guest.WillServeFood = null;
-        guest.WillServeBeverage = null;
-        guest.State = (overrideResult ?? result) == GuestsManager.OrderGenerationResult.Succeed
-            ? GuestPhase.WaitingServe : GuestPhase.Leaving;
+        if (!Commit(guest, guest.OrderSeq + 1, overrideResult ?? result, false)) return;
         From(guest, result, overrideResult, orderData).Enqueue();
     }
 

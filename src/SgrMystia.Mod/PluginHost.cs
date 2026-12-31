@@ -58,6 +58,7 @@ public class PluginHost : MonoBehaviour
         GameSession.Tick();
         Multiplayer.Guests.GuestRegistry.Current.Tick();
 
+        RoomMenu.Update();
         InGameConsole.Update();
         PlayerListPanel.Update();
         EmoteWheel.Update();
@@ -90,6 +91,7 @@ public class PluginHost : MonoBehaviour
 
     private void OnDestroy()
     {
+        RoomMenu.Dispose();
         PluginManager.CloseDebugger();
         GameSession.Stop();
         StopAllCoroutines();

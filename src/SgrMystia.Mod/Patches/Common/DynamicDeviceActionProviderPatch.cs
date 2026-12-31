@@ -16,6 +16,6 @@ public class DynamicDeviceActionProviderPatch
     [HarmonyPrefix]
     public static bool UpdateCurrentMouseState_Prefix(bool isMouse)
     {
-        return InGameConsole.IsOpen && !isMouse ? SkipOriginal : RunOriginal;
+        return (InGameConsole.IsOpen || RoomMenu.BlocksInput) && !isMouse ? SkipOriginal : RunOriginal;
     }
 }

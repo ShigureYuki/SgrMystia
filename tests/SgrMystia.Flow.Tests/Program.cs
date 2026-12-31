@@ -13,6 +13,8 @@ void Check(bool condition, string message)
     checks++;
     Console.WriteLine("PASS " + message);
 }
+GuestFsmChecks.Run(Check);
+
 void Setup(bool host = true)
 {
     PluginHost.Instance.Clear();

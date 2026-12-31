@@ -1,7 +1,9 @@
 using MemoryPack;
 
 using GameData.Core.Collections;
+using GameData.RunTime.Common;
 using NightScene.GuestManagementUtility;
+using NightScene.PartnerUtility;
 
 using SgrMystia.Multiplayer.Guests;
 
@@ -24,34 +26,67 @@ public partial class ConfirmServeMessage : MultiplayerMessage, IGuestEvent
     public override void OnReceivedDerived()
     {
         if (GameSession.IsRoomHost) Arbitrate();
-        else if (ActorUid != PlayerManager.Local.Uid) GuestRegistry.Current.Post(this);
+        else
+        {
+            // 房主的确认也会发回操作者。记账独立于动画队列，快照重放 Apply 不记第二次。
+            RecordConsumption();
+            if (ActorUid == PlayerManager.Local.Uid)
+            {
+                var guest = GuestRegistry.Current.Find(RuntimeId);
+                if (guest == null) return;
+                if (Food != null) guest.PendingServes.Remove((OrderSeq, true));
+                if (Beverage != null) guest.PendingServes.Remove((OrderSeq, false));
+                if (guest.OrderSeq != OrderSeq) return;
+                guest.FoodDelivered |= Food != null;
+                guest.BeverageDelivered |= Beverage != null;
+            }
+            else GuestRegistry.Current.Post(this);
+        }
+    }
+
+    private void RecordConsumption()
+    {
+        var accepted = Scopes.Scene.Get<ServingHistory>().Confirm(RuntimeId, OrderSeq, ActorUid, Food?.Id, Beverage?.Id);
+        var tracker = StatusTracker.Instance;
+        if (accepted.Food is int food) tracker.bussinessFoodConsumes.Add(food);
+        if (accepted.Beverage is int beverage) tracker.bussinessBeverageConsumes.Add(beverage);
     }
 
     public bool Apply(GuestRecord guest, bool force)
     {
         if (OrderSeq > guest.OrderSeq) return force && guest.Track != GuestTrack.Scripted;
-        if (OrderSeq < guest.OrderSeq || guest.State != GuestPhase.WaitingServe) return true;
+        if (!guest.CanServe(OrderSeq)) return true;
         var order = guest.CurrentOrder;
         if (order == null) return true;
-        Serve(guest, order, Food?.ToSellable(), Sellable.SellableType.Food);
-        Serve(guest, order, Beverage?.ToSellable(), Sellable.SellableType.Beverage);
+        Serve(guest, order, Food, Sellable.SellableType.Food);
+        Serve(guest, order, Beverage, Sellable.SellableType.Beverage);
         if (order.IsFullfilled) ServeSlots.ClosePanel(guest.DeskCode, guest, returnLocal: true);
         return true;
     }
 
-    private static void Serve(GuestRecord guest, GuestsManager.OrderBase order, Sellable item, Sellable.SellableType type)
+    private static void Serve(GuestRecord guest, GuestsManager.OrderBase order, SellableFood wire, Sellable.SellableType type)
     {
-        if (item == null) return;
-        if (type == Sellable.SellableType.Food)
+        if (wire == null) return;
+        bool food = type == Sellable.SellableType.Food;
+        var existing = food ? order.ServFood ?? order.ServedFoodInAir : order.ServBeverage ?? order.ServedBeverageInAir;
+        var item = wire.Resolve(guest.Slot(type) ?? existing);
+        if (food)
         {
             order.ServedFoodInAir = null;
             order.ServFood = item;
+            guest.FoodDelivered = true;
         }
         else
         {
             order.ServedBeverageInAir = null;
             order.ServBeverage = item;
+            guest.BeverageDelivered = true;
         }
+        // 原版玩家投掷时就会通知伙伴停止送同一槽。快照和本地投掷已有通知。
+        if (existing == null)
+            PartnerManager.Instance?.OnOrderBaseStatusUpdate(order, food
+                ? PartnerManager.OrderChangeContext.FoodDelivered
+                : PartnerManager.OrderChangeContext.BeverageDelivered, -1);
         guest.SetSlot(type, null);
         if (ServeSlots.Same(guest.Claim(type), item)) guest.SetClaim(type, null);
         ServeSlots.UpdateDesk(guest.DeskCode, item, type);
@@ -62,32 +97,32 @@ public partial class ConfirmServeMessage : MultiplayerMessage, IGuestEvent
     {
         var guest = GuestRegistry.Current.Find(RuntimeId);
         var order = guest?.CurrentOrder;
-        bool open = guest != null && order != null && guest.State == GuestPhase.WaitingServe && OrderSeq == guest.OrderSeq;
-        var food = Food?.ToSellable();
-        var beverage = Beverage?.ToSellable();
-        // 槽位须仍是确认者所见的物品，且尚未上桌或投掷中。
-        bool acceptFood = food != null && open && order.ServFood == null && order.ServedFoodInAir == null
-            && ServeSlots.Same(guest.WillServeFood, food);
-        bool acceptBeverage = beverage != null && open && order.ServBeverage == null && order.ServedBeverageInAir == null
-            && ServeSlots.Same(guest.WillServeBeverage, beverage);
-        var rejectFood = food != null && !acceptFood ? food : null;
-        var rejectBeverage = beverage != null && !acceptBeverage ? beverage : null;
+        bool open = guest != null && order != null && guest.CanServe(OrderSeq);
+        // 只比较消息内容，确认时沿用已经放入槽位的原版对象。
+        bool acceptFood = open && order.ServFood == null && order.ServedFoodInAir == null
+            && Food?.Matches(guest.WillServeFood) == true;
+        bool acceptBeverage = open && order.ServBeverage == null && order.ServedBeverageInAir == null
+            && Beverage?.Matches(guest.WillServeBeverage) == true;
+        var rejectFood = acceptFood ? null : Food;
+        var rejectBeverage = acceptBeverage ? null : Beverage;
         if (rejectFood != null || rejectBeverage != null)
         {
-            Log.Warning($"Confirm #{RuntimeId}/{OrderSeq} from {SenderUid} rejected: food={rejectFood?.Text?.BriefName}, beverage={rejectBeverage?.Text?.BriefName}");
+            Log.Warning($"Confirm #{RuntimeId}/{OrderSeq} from {SenderUid} rejected: food={rejectFood?.Id}, beverage={rejectBeverage?.Id}");
             ServeRejectMessage.Send(SenderUid, RuntimeId, OrderSeq, true, rejectFood, rejectBeverage);
         }
         if (!acceptFood && !acceptBeverage) return;
-        if (acceptFood) Serve(guest, order, food, Sellable.SellableType.Food);
-        if (acceptBeverage) Serve(guest, order, beverage, Sellable.SellableType.Beverage);
-        new ConfirmServeMessage
+        if (acceptFood) Serve(guest, order, Food, Sellable.SellableType.Food);
+        if (acceptBeverage) Serve(guest, order, Beverage, Sellable.SellableType.Beverage);
+        var accepted = new ConfirmServeMessage
         {
             RuntimeId = RuntimeId,
             OrderSeq = OrderSeq,
             Food = acceptFood ? Food : null,
             Beverage = acceptBeverage ? Beverage : null,
             ActorUid = SenderUid,
-        }.Enqueue();
+        };
+        accepted.RecordConsumption();
+        accepted.Enqueue();
         if (!order.IsFullfilled) return;
         ServeSlots.ClosePanel(guest.DeskCode, guest, returnLocal: true);
         if (guest.Track == GuestTrack.Scripted) YuyukoGuestSync.EvaluateConfirmed();
@@ -98,15 +133,15 @@ public partial class ConfirmServeMessage : MultiplayerMessage, IGuestEvent
     /// 本端关闭面板确认上桌，原版已写入本地订单。确认的是本端放入的物品时转为待主机结果；
     /// 否则本端放入的物品仍在等主机拒绝，保留以便退回。
     /// </summary>
-    public static void Local(GuestGroupController controller, Sellable food, Sellable beverage)
+    public static bool Local(GuestGroupController controller, Sellable food, Sellable beverage, bool automatic = false)
     {
         var guest = GuestRegistry.Of(controller);
-        if (guest == null || guest.State != GuestPhase.WaitingServe || (food == null && beverage == null)) return;
+        if (guest == null || guest.State != GuestPhase.WaitingServe || (food == null && beverage == null)) return false;
         if (food != null)
         {
             if (ServeSlots.Same(guest.ClaimFood, food))
             {
-                if (GameSession.IsRoomClient) guest.ConfirmedFood = guest.ClaimFood;
+                if (GameSession.IsRoomClient) guest.PendingServes[(guest.OrderSeq, true)] = guest.ClaimFood;
                 guest.ClaimFood = null;
             }
             guest.WillServeFood = null;
@@ -115,7 +150,7 @@ public partial class ConfirmServeMessage : MultiplayerMessage, IGuestEvent
         {
             if (ServeSlots.Same(guest.ClaimBeverage, beverage))
             {
-                if (GameSession.IsRoomClient) guest.ConfirmedBeverage = guest.ClaimBeverage;
+                if (GameSession.IsRoomClient) guest.PendingServes[(guest.OrderSeq, false)] = guest.ClaimBeverage;
                 guest.ClaimBeverage = null;
             }
             guest.WillServeBeverage = null;
@@ -126,7 +161,8 @@ public partial class ConfirmServeMessage : MultiplayerMessage, IGuestEvent
             OrderSeq = guest.OrderSeq,
             Food = SellableFood.FromSellable(food),
             Beverage = SellableFood.FromSellable(beverage),
-            ActorUid = PlayerManager.Local.Uid,
+            ActorUid = automatic ? 0 : PlayerManager.Local.Uid,
         }.Enqueue();
+        return true;
     }
 }

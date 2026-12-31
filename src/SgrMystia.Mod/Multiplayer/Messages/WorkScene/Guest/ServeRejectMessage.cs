@@ -24,19 +24,18 @@ public partial class ServeRejectMessage : MultiplayerMessage
     {
         var guest = GuestRegistry.Current.Find(RuntimeId);
         if (guest == null) return;
-        var current = OrderSeq == guest.OrderSeq;
-        if (Food != null) ServeSlots.OnRejected(guest, Sellable.SellableType.Food, Food.ToSellable(), Confirm, current);
-        if (Beverage != null) ServeSlots.OnRejected(guest, Sellable.SellableType.Beverage, Beverage.ToSellable(), Confirm, current);
+        if (Food != null) ServeSlots.OnRejected(guest, Sellable.SellableType.Food, Food, Confirm, OrderSeq);
+        if (Beverage != null) ServeSlots.OnRejected(guest, Sellable.SellableType.Beverage, Beverage, Confirm, OrderSeq);
     }
 
-    public static void Send(int uid, int runtimeId, int orderSeq, bool confirm, Sellable food, Sellable beverage) =>
+    public static void Send(int uid, int runtimeId, int orderSeq, bool confirm, SellableFood food, SellableFood beverage) =>
         new ServeRejectMessage
         {
             RuntimeId = runtimeId,
             OrderSeq = orderSeq,
             Confirm = confirm,
-            Food = SellableFood.FromSellable(food),
-            Beverage = SellableFood.FromSellable(beverage),
+            Food = food,
+            Beverage = beverage,
             WireTargetUid = uid,
         }.Enqueue();
 }

@@ -7,6 +7,8 @@
   <ItemGroup>
     <Reference Update="Assembly-CSharp" Aliases="GameInterop" />
     <ProjectReference Include="../../src/SgrMystia.Network/SgrMystia.Network.csproj" />
+    <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Guests/ServingHistory.cs" Link="ServingHistory.cs" />
+    <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Guests/GuestFsm.cs" Link="GuestFsm.cs" />
     <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Core/Scopes.cs" Link="Scopes.cs" />
     <Compile Include="../../src/SgrMystia.Mod/Multiplayer/Core/RoomBallot.cs" Link="RoomBallot.cs" />
     <Compile Include="../../src/SgrMystia.Mod/Patches/Bypass.cs" Link="Bypass.cs" />
