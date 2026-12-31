@@ -15,7 +15,6 @@
     <OutputPath Condition="'$(DeployToGame)' != 'false'">$(BepInExPath)\plugins</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
   </PropertyGroup>
 
@@ -31,7 +30,7 @@
   <Target Name="RenameBuildOutput" AfterTargets="Build">
     <PropertyGroup>
       <RenamedAssembly>$(AssemblyName)-v$(Version)</RenamedAssembly>
-      <RenamedAssemblyPath>$(OutputPath)$(RenamedAssembly)</RenamedAssemblyPath>
+      <RenamedAssemblyPath>$(TargetDir)$(RenamedAssembly)</RenamedAssemblyPath>
     </PropertyGroup>
     <Move SourceFiles="$(TargetPath)" DestinationFiles="$(RenamedAssemblyPath)$(TargetExt)" />
     <Message Text="Renamed $(TargetPath) to $(RenamedAssemblyPath)$(TargetExt)" Importance="High" />
@@ -86,6 +85,7 @@
     <Reference Include="0Harmony" HintPath="$(BepInExPath)/core/0Harmony.dll" Private="false" />
     <Reference Include="Il2CppInterop.Runtime" HintPath="$(BepInExPath)/core/Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="Il2CppInterop.Common" HintPath="$(BepInExPath)/core/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="SemanticVersioning" HintPath="$(BepInExPath)/core/SemanticVersioning.dll" Private="false" />
     <Reference Include="BepInEx.Core">
       <HintPath>$(BepInExPath)\core\BepInEx.Core.dll</HintPath>
       <Private>False</Private>

@@ -1,7 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Version>1.0.3</Version>
+    <Version>2.0.0-rc.1</Version>
     <TargetGameVersion>RELEASE 4.4.0e</TargetGameVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <NetworkProtocolVersion>2</NetworkProtocolVersion>
   </PropertyGroup>
 </Project>

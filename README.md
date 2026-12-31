@@ -14,7 +14,7 @@
 
 - 目标游戏为 RELEASE 4.4.0e，使用 BepInEx Unity IL2CPP x64 6.0.0-be.788。安装后需要对应版本的 `core` 和 `interop`。将 `SgrMystia.local.props.example` 复制为 `SgrMystia.local.props`，填写本机 BepInEx 路径。
 - 使用 .NET 10 SDK 和 .NET 6 运行时。打开 `SgrMystia.sln`，或执行 `dotnet build SgrMystia.sln -c Release`。主项目位于 `src/SgrMystia.Mod`，根目录旧版源码不参与编译。默认只输出到各项目的 bin 目录。
-- 游戏关闭后使用 `src/SgrMystia.Mod/bin/Release/SgrMystia-v1.0.3.dll`，同一插件只保留一份。版本号沿用旧版，联机协议已改为 2。所有参与者和独立服务端须使用同一套新构建。
+- 游戏关闭后使用 `src/SgrMystia.Mod/bin/Release/SgrMystia-v2.0.0-rc.1.dll`，同一插件只保留一份。联机协议已改为 2。所有参与者和独立服务端须使用同一套新构建。
 - 在游戏控制台用 `/mp start` 启动联机，其他玩家用 `/mp connect <地址> [端口]` 连接。默认端口为 40815。`/mp play` 连接本机。也可以用 `dotnet run --project src/SgrMystia.Server -c Release` 启动独立服务端。
 - 夜间营业时用 `/call pot <UID>` 让指定队友眩晕 10 秒。DLC 扩展在连接前完成注册，连接中新增的资源会在下次连接时同步。
 
@@ -22,7 +22,9 @@
 
 局域网由一人执行 `/mp start`。公网可在有公网地址的机器上运行独立服务端，所有玩家从游戏主动连接服务器，无需为玩家的家庭网络做端口转发。
 
-1. 在装有 .NET 6 运行时的服务器上使用服务端构建目录，运行 `dotnet SgrMystia.Server.dll 40815 16`。参数分别为 TCP 端口和人数上限。默认监听所有 IPv4 地址，可用 `MM_GAME_ADDRESS` 调整。按需放行游戏端口，管理接口无需对公网开放。
+独立服务端可直接解压 Release 中的 Server ZIP，无需游戏文件。自行构建使用 `dotnet publish src/SgrMystia.Server -c Release -p:StandaloneServer=true -p:UseAppHost=false --artifacts-path .tmp/standalone`，发布目录与客户端分开。
+
+1. 在装有 ASP.NET Core 6 运行时的服务器上进入解压目录，运行 `dotnet SgrMystia.Server.dll 40815 16`。参数分别为 TCP 端口和人数上限。默认监听所有 IPv4 地址，可用 `MM_GAME_ADDRESS` 调整。按需放行游戏端口，管理接口无需对公网开放。
 2. 房主先执行 `/mp connect <服务器地址> 40815`，其他人执行同一命令。首位加入者为房主，建议在服务器防火墙限制可加入的来源。主菜单和自由白天允许加入，加载、备菜、营业及结算期间等待下一次开放。
 3. `/mp status` 查看成员，`/mp leave` 或 `/mp disconnect` 退出。房主离开时全员断开，独立服务端继续等待下一组连接。服务端控制台输入 `stop` 停止。
 4. 白天用 `/tp <UID、玩家名或角色名>` 传送，跨图需先开过地图。普通营业按 2、3、4、5 人及以上分别为 9、11、13、15 分钟。调试热键 F8 向随机队友扔锅，F9 尝试关店，F10 打开本机 Web 调试器。启动统计配置 `MetricsEndpoint` 默认留空关闭，启用时使用随机会话 ID。

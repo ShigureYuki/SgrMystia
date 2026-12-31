@@ -44,7 +44,8 @@ public static class IzakayaReporter
                 latest = null;
             }
 
-            var message = !Version.TryParse(latest, out var published) || !Version.TryParse(current, out var local)
+            var message = !SemanticVersioning.Version.TryParse(latest, out var published)
+                || !SemanticVersioning.Version.TryParse(current, out var local)
                 ? TextId.ModVersionUnavailable.Get(current)
                 : published > local ? TextId.ModVersionOutdated.Get(current, latest) : TextId.ModVersionLatest.Get(current);
             InGameConsole.ShowPassiveFromAnyThread(message);

@@ -1,5 +1,5 @@
 <Project>
-  <Import Project="../../SgrMystia.local.props" />
+  <Import Project="../../SgrMystia.local.props" Condition="'$(StandaloneServer)' != 'true'" />
   <Import Project="../../Versions.props" />
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -9,7 +9,10 @@
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
-  <ItemGroup>
+  <PropertyGroup Condition="'$(StandaloneServer)' == 'true'">
+    <DefineConstants>$(DefineConstants);STANDALONE_SERVER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(StandaloneServer)' != 'true'">
     <Reference Include="Assembly-CSharp" HintPath="$(BepInExPath)/interop/Assembly-CSharp.dll" />
     <Reference Include="Il2Cppmscorlib" HintPath="$(BepInExPath)/interop/Il2Cppmscorlib.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(BepInExPath)/interop/UnityEngine.CoreModule.dll" />
